@@ -1,0 +1,65 @@
+use axum::{
+    body::{to_bytes, Body},
+    http::{Request, StatusCode},
+};
+use hygienic_api::{
+    app::build_router,
+    config::{AppSettings, AuthSettings, DatabaseSettings, SecuritySettings, ServerSettings, Settings},
+};
+use secrecy::SecretString;
+use sqlx::postgres::PgPoolOptions;
+use tower::ServiceExt;
+use url::Url;
+
+fn test_settings() -> Settings {
+    Settings {
+        app: AppSettings {
+            env: "test".into(),
+            base_url: Url::parse("http://localhost:3000").unwrap(),
+            allowed_origins: vec!["http://localhost:3000".into()],
+        },
+        server: ServerSettings { port: 8080 },
+        database: DatabaseSettings {
+            url: SecretString::new("postgresql://hygienic_app:test@127.0.0.1:54322/postgres".into()),
+            max_connections: 1,
+            acquire_timeout_seconds: 1,
+        },
+        auth: AuthSettings {
+            supabase_url: Url::parse("https://project.supabase.co").unwrap(),
+            jwt_secret: SecretString::new("local-test-secret".into()),
+            jwt_audience: Some("authenticated".into()),
+            jwt_issuer: None,
+        },
+        security: SecuritySettings {
+            idempotency_ttl_hours: 24,
+            quote_ttl_minutes: 10,
+            pending_payment_expiry_minutes: 15,
+            max_checkout_lines: 100,
+            max_order_ugx_without_agent_confirmation: 0,
+        },
+    }
+}
+
+#[tokio::test]
+async fn health_endpoint_returns_process_liveness() {
+    let pool = PgPoolOptions::new()
+        .connect_lazy("postgresql://hygienic_app:test@127.0.0.1:54322/postgres")
+        .unwrap();
+    let app = build_router(test_settings(), pool);
+    let response = app.oneshot(Request::builder().uri("/healthz").body(Body::empty()).unwrap()).await.unwrap();
+    assert_eq!(response.status(), StatusCode::OK);
+
+    let body = to_bytes(response.into_body(), 1024).await.unwrap();
+    let value: serde_json::Value = serde_json::from_slice(&body).unwrap();
+    assert_eq!(value["data"]["status"], "ok");
+}
+
+#[tokio::test]
+async fn private_cart_route_rejects_anonymous_requests() {
+    let pool = PgPoolOptions::new()
+        .connect_lazy("postgresql://hygienic_app:test@127.0.0.1:54322/postgres")
+        .unwrap();
+    let app = build_router(test_settings(), pool);
+    let response = app.oneshot(Request::builder().uri("/v1/cart").body(Body::empty()).unwrap()).await.unwrap();
+    assert_eq!(response.status(), StatusCode::UNAUTHORIZED);
+}
