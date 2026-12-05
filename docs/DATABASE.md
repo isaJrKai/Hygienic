@@ -11,7 +11,7 @@
 
 ## Migrations
 
-Migrations 0001–0014 implement the Part 1 schema. Migration 0015 pins application function search paths, relocates citext/pg_trgm/btree_gist into the non-exposed `extensions` schema, and revokes CREATE on `app`. Migration 0016 makes the system-context check fail closed and allows the authenticated self-anonymisation path to pass the independent profile trigger. Migration 0017 corrects order-item ownership, rider-to-order matching, and consultation-review specialist matching in RLS policies.
+Migrations 0001–0014 implement the Part 1 schema. Migration 0015 pins application function search paths, relocates citext/pg_trgm/btree_gist into the non-exposed `extensions` schema, and revokes CREATE on `app`. Migration 0016 makes the system-context check fail closed and allows the authenticated self-anonymisation path to pass the independent profile trigger. Migration 0017 corrects order-item ownership and consultation-review specialist matching. Migration 0018 gives riders narrowly scoped order access through a SECURITY DEFINER predicate, avoiding recursive RLS between orders and deliveries.
 
 Intentional corrections to the source specification:
 
