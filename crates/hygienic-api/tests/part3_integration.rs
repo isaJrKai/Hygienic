@@ -7,7 +7,7 @@ use hygienic_api::{
         context::{Actor, RequestContext},
     },
     config::Settings,
-    db::{idempotency, pool::build_pool, rls::set_request_context},
+    db::{idempotency, rls::set_request_context},
     error::ApiError,
     http::extract::AgentAuthenticated,
 };
