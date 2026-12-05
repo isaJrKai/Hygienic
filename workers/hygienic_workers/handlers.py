@@ -139,6 +139,8 @@ class EventHandlers:
                 if row["status"] not in {"initiated", "pending"}:
                     return
                 provider = row["provider"]
+                if provider not in {"mtn_momo", "airtel_money"}:
+                    raise PermanentJobError("cash payments cannot use mobile-money reconciliation")
                 provider_request_id = row["provider_request_id"]
                 if provider_request_id is None:
                     provider_request_id = uuid.uuid4()
@@ -190,6 +192,8 @@ class EventHandlers:
                     "UPDATE app.payments SET last_checked_at = now() WHERE id = %s",
                     (payment_id,),
                 )
+                if observation_row is None:
+                    raise RetryableJobError("provider observation could not be persisted")
                 observation_id = observation_row["id"]
         if result.status in {"succeeded", "failed"}:
             if result.amount_ugx != expected_amount or result.currency != "UGX":

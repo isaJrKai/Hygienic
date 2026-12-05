@@ -23,7 +23,8 @@ async def enqueue_scheduled_work(settings: Settings) -> None:
                            jsonb_build_object('payment_id', p.id),
                            'payment.reconcile:' || p.id::text || ':' || %s
                       FROM app.payments p
-                     WHERE p.status IN ('initiated','pending')
+                     WHERE p.provider IN ('mtn_momo','airtel_money')
+                   AND p.status IN ('initiated','pending')
                        AND (p.last_checked_at IS NULL OR
                             p.last_checked_at < now() - interval '1 minute')
                     ON CONFLICT (dedupe_key) WHERE dedupe_key IS NOT NULL DO NOTHING

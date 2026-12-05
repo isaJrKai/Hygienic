@@ -44,6 +44,32 @@ BEGIN
     RAISE EXCEPTION 'worker queue privileges are incomplete';
   END IF;
 
+  IF NOT has_function_privilege(
+       current_user,
+       'app.record_verified_payment_result(uuid,text,text,bigint)',
+       'EXECUTE'
+     ) THEN
+    RAISE EXCEPTION 'worker must be allowed to call the guarded payment settlement function';
+  END IF;
+  IF has_function_privilege(
+       'hygienic_app',
+       'app.record_verified_payment_result(uuid,text,text,bigint)',
+       'EXECUTE'
+     ) THEN
+    RAISE EXCEPTION 'request API role must not call the guarded payment settlement function';
+  END IF;
+  IF NOT EXISTS (
+    SELECT 1 FROM information_schema.columns
+     WHERE table_schema = 'app' AND table_name = 'payments'
+       AND column_name = 'provider_request_id'
+  ) OR NOT EXISTS (
+    SELECT 1 FROM information_schema.columns
+     WHERE table_schema = 'app' AND table_name = 'payouts'
+       AND column_name = 'provider_request_id'
+  ) THEN
+    RAISE EXCEPTION 'stable provider request IDs must exist on payments and payouts';
+  END IF;
+
   IF NOT EXISTS (
     SELECT 1 FROM pg_indexes
      WHERE schemaname = 'app' AND indexname = 'outbox_dedupe_key_idx'
