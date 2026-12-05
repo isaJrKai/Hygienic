@@ -55,8 +55,8 @@ pub async fn moderate_product(
     payload.validate()?;
     let mut tx = state.pool.begin().await?;
     let ctx = enrich_user_context(&mut tx, &ctx).await?;
-    let actor = resolve_admin_actor(&mut tx, &ctx).await?;
-    repo::moderate_product(&mut tx, &actor, product_id, payload).await?;
+    resolve_admin_actor(&mut tx, &ctx).await?;
+    repo::moderate_product(&mut tx, product_id, payload).await?;
     tx.commit().await?;
     Ok(Json(ApiOk::new(serde_json::json!({ "updated": true }))))
 }
