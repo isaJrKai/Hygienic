@@ -7,7 +7,7 @@ use crate::{
     db::{idempotency, rls::{enrich_user_context, set_request_context}},
     error::ApiError,
     http::{extract::{Authenticated, IdempotencyKey}, response::ApiOk},
-    quote::{dto::*, service},
+    quote::dto::*,
 };
 
 pub mod dto;
