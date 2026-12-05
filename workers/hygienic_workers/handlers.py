@@ -84,9 +84,12 @@ class EventHandlers:
         if result.status not in {"pending", "succeeded", "failed"} or not result.provider_ref:
             raise RetryableJobError("provider returned an invalid canonical payment result")
         if result.amount_ugx != request.amount_ugx or result.currency != "UGX":
-            raise PermanentJobError("provider initiation amount or currency did not match the order")
+            raise PermanentJobError(
+                "provider initiation amount or currency did not match the order"
+            )
         # An initiation response is never proof of captured money.
-        status = "pending" if result.status == "succeeded" else result.status
+        # All initiation responses remain pending until independent status reconciliation.
+        status = "pending"
         async with connect(self.database_url) as conn:
             async with conn.transaction():
                 await set_system_context(conn)
@@ -171,8 +174,10 @@ class EventHandlers:
                            EXISTS (
                              SELECT 1 FROM app.payout_destination_changes c
                               WHERE c.status = 'pending'
-                                AND ((p.vendor_id IS NOT NULL AND c.vendor_id = p.vendor_id)
-                                  OR (p.specialist_id IS NOT NULL AND c.specialist_id = p.specialist_id))
+                                AND (
+                                  (p.vendor_id IS NOT NULL AND c.vendor_id = p.vendor_id)
+                                  OR (p.specialist_id IS NOT NULL AND c.specialist_id = p.specialist_id)
+                                )
                            ) AS pending_destination_change
                       FROM app.payouts p
                       LEFT JOIN app.vendors v ON v.id = p.vendor_id
