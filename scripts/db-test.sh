@@ -16,7 +16,6 @@ esac
 # The generated password exists only in this disposable local database.
 test_password="$(python3 -c 'import secrets; print(secrets.token_hex(24))')"
 psql "$db_url" -v ON_ERROR_STOP=1 -c "ALTER ROLE hygienic_app WITH PASSWORD '$test_password';"
-app_db_url="local-test-role-connection"
 export PGPASSWORD="$test_password"
 
 for fixture in supabase/tests/fixtures/*.sql; do
