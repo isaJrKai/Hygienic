@@ -8,3 +8,5 @@ Part 1 establishes the Supabase PostgreSQL foundation, row-level security, stora
 
 
 Production schema: PostgreSQL 17. CI pins Supabase CLI v3.5.0.
+
+Database CI resets a disposable local PostgreSQL 17 stack, applies all migrations and seeds, then runs isolation tests using the restricted `hygienic_app` role. Local fixtures are never applied to production.
