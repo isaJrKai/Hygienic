@@ -4,7 +4,7 @@ The Rust API is the authenticated application boundary over the Part 1 Supabase/
 
 ## Runtime configuration
 
-Copy `.env.example` to a local-only `.env` and populate secrets outside version control. Required values are `DATABASE_URL`, `SUPABASE_URL` and `SUPABASE_JWT_SECRET`. The database URL must authenticate as `hygienic_app`. The API refuses a URL containing the migration `postgres` role or a service-role credential marker.
+Copy `.env.example` to a local-only `.env` and populate secrets outside version control. Required values are `DATABASE_URL`, `SUPABASE_URL` and `SUPABASE_JWT_SECRET`. The database URL must authenticate as `hygienic_app`. The API refuses the migration `postgres` role, other runtime roles, and service-role credentials. Remote database hosts are blocked unless `HYGIENIC_ALLOW_REMOTE_DB=true` is explicitly set in a controlled deployment; local hosts are allowed by default.
 
 ## Authentication and request context
 
