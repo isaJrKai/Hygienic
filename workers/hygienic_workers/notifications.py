@@ -82,7 +82,7 @@ class NotificationWorker:
                 cur = await conn.execute(
                     """
                     WITH candidate AS (
-                      SELECT n.id
+                      SELECT n.id, p.phone_e164
                         FROM app.notifications n
                         JOIN app.notification_preferences pref ON pref.user_id = n.user_id
                         JOIN app.profiles p ON p.id = n.user_id
@@ -101,9 +101,8 @@ class NotificationWorker:
                        SET locked_until = now() + (%s * interval '1 second'),
                            claimed_by = %s, attempts = attempts + 1
                       FROM candidate c
-                      JOIN app.profiles p ON p.id = n.user_id
                      WHERE n.id = c.id
-                    RETURNING n.id, n.channel, n.template, n.payload, p.phone_e164, n.attempts
+                    RETURNING n.id, n.channel, n.template, n.payload, c.phone_e164, n.attempts
                     """,
                     (self.settings.lease_seconds, self.settings.worker_name),
                 )
@@ -168,6 +167,7 @@ class NotificationWorker:
         try:
             validate_notification(job.template, job.payload)
             provider_ref = await self.provider.send(
+                channel=job.channel,
                 destination=job.destination,
                 template=job.template,
                 payload=job.payload,
