@@ -17,7 +17,7 @@ BEGIN
     RAISE EXCEPTION 'runtime role is missing a constrained checkout function grant';
   END IF;
 
-  IF has_function_privilege('anon', 'app.reserve_checkout_stock(uuid,uuid,integer)', 'EXECUTE')
+  IF has_function_privilege('anon', 'app.reserve_checkout_stock(uuid,uuid,integer,bigint)', 'EXECUTE')
      OR has_function_privilege('authenticated', 'app.record_checkout_order(uuid)', 'EXECUTE')
      OR has_function_privilege('hygienic_worker', 'app.create_checkout_payment(uuid,text,text,text,text)', 'EXECUTE') THEN
     RAISE EXCEPTION 'checkout SECURITY DEFINER functions were exposed to an unintended role';
