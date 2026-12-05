@@ -126,8 +126,8 @@ pub async fn update_vendor(
                contact_phone_e164 = COALESCE($6, contact_phone_e164),
                agent_visible = COALESCE($7, agent_visible)
          WHERE id = $1
-         RETURNING id, slug::text AS slug, name, status, division, tagline,
-                   description, pickup_address, commission_bps, agent_visible
+         RETURNING id AS "id!", slug::text AS "slug!", name AS "name!", status::text AS "status!", division::text AS "division!", tagline,
+                   description, pickup_address AS "pickup_address!", commission_bps AS "commission_bps!", agent_visible AS "agent_visible!"
         "#,
         vendor_id,
         payload.name,

@@ -1,6 +1,19 @@
 use sqlx::{Postgres, Transaction};
 use uuid::Uuid;
 
+#[derive(Debug)]
+struct ServiceRow {
+    id: Uuid,
+    title: String,
+    mode: String,
+    duration_min: i32,
+    price_ugx: i64,
+    is_free: bool,
+    description: Option<String>,
+    is_active: bool,
+}
+
+
 use crate::{
     auth::context::RequestContext,
     crypto::ContentCipher,
@@ -255,7 +268,7 @@ pub async fn upsert_service(
 
     let row = match service_id {
         Some(id) => {
-            sqlx::query!(
+            sqlx::query_as!(ServiceRow,
                 r#"
                 UPDATE app.consult_services
                    SET title = $3,

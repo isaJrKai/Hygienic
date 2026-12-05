@@ -31,7 +31,7 @@ pub async fn search_specialists(
           AND ($1::text IS NULL OR s.specialist_type = $1)
           AND ($2::text IS NULL OR $2::app.consult_mode = ANY(s.consult_modes))
         GROUP BY s.id
-        ORDER BY average_rating DESC, s.display_name
+        ORDER BY COALESCE(AVG(r.rating) FILTER (WHERE r.status = 'published'), 0) DESC, s.display_name
         LIMIT $3 OFFSET $4
         "#,
         query.specialist_type,
@@ -345,9 +345,9 @@ pub async fn list_bookings(
     let rows = sqlx::query_as!(
         BookingDto,
         r#"
-        SELECT b.id AS "id!", b.booking_number AS "booking_number!", b.specialist_id AS "specialist_id!",
-               s.display_name AS "specialist_name!", cs.title AS "service_title!",
-               b.mode::text AS "mode!", b.status::text AS status,
+        SELECT b.id AS "id!", COALESCE(b.booking_number::text, '') AS "booking_number!", b.specialist_id AS "specialist_id!",
+               COALESCE(s.display_name, '') AS "specialist_name!", COALESCE(cs.title, '') AS "service_title!",
+               COALESCE(b.mode::text, '') AS "mode!", b.status::text AS status,
                b.scheduled_start, b.scheduled_end, b.price_ugx AS "price_ugx!", b.version AS "version!"
         FROM app.bookings b
         JOIN app.specialists s ON s.id = b.specialist_id
