@@ -31,6 +31,7 @@ class EventHandlers:
             "order.status_changed": self.order_status_changed,
             "consult.message_created": self.consult_message_created,
             "consult.completed": self.consult_completed,
+            "booking.status_changed": self.booking_status_changed,
             "vendor.registered": self.vendor_registered,
             "specialist.applied": self.specialist_applied,
             "payout.destination_change_requested": self.payout_destination_requested,
@@ -174,10 +175,45 @@ class EventHandlers:
                     (payment_id, provider, result.provider_ref, result.status, result.amount_ugx,
                      expected_amount, result.amount_ugx == expected_amount, result.currency),
                 )
+                observation = await conn.execute(
+                    """
+                    INSERT INTO app.payment_provider_observations
+                      (payment_id, provider, provider_ref, observed_status, amount_ugx,
+                       expected_amount_ugx, amount_matches, observed_currency)
+                    VALUES (%s, %s, %s, %s, %s, %s, %s, %s)
+                    ON CONFLICT (payment_id, provider_ref, observed_status) DO NOTHING
+                    RETURNING id
+                    """,
+                    (payment_id, provider, result.provider_ref, result.status, result.amount_ugx,
+                     expected_amount, result.amount_ugx == expected_amount, result.currency),
+                )
+                observation_row = await observation.fetchone()
+                if observation_row is None:
+                    observation = await conn.execute(
+                        """
+                        SELECT id FROM app.payment_provider_observations
+                         WHERE payment_id = %s AND provider_ref = %s AND observed_status = %s
+                        """,
+                        (payment_id, result.provider_ref, result.status),
+                    )
+                    observation_row = await observation.fetchone()
                 await conn.execute(
                     "UPDATE app.payments SET last_checked_at = now() WHERE id = %s",
                     (payment_id,),
                 )
+                observation_id = observation_row["id"]
+        if result.status in {"succeeded", "failed"}:
+            if result.amount_ugx != expected_amount or result.currency != "UGX":
+                raise PermanentJobError(
+                    "provider final status amount or currency did not match the payment"
+                )
+            async with connect(self.database_url) as conn:
+                async with conn.transaction():
+                    await set_system_context(conn)
+                    await conn.execute(
+                        "SELECT app.record_verified_payment_result(%s, %s, %s, %s)",
+                        (payment_id, result.provider_ref, result.status, observation_id),
+                    )
 
     async def payout_send(self, payload: dict[str, Any]) -> None:
         payout_id = str(payload.get("payout_id") or "")
@@ -314,6 +350,33 @@ class EventHandlers:
             )
             await self._in_app_notice(
                 str(recipient), "consultation_new_message", str(payload.get("message_id") or ""),
+                {"booking_id": booking_id},
+            )
+
+    async def booking_status_changed(self, payload: dict[str, Any]) -> None:
+        booking_id = str(payload.get("booking_id") or "")
+        if not booking_id:
+            raise PermanentJobError("booking.status_changed requires booking_id")
+        async with connect(self.database_url) as conn:
+            async with conn.transaction():
+                await set_system_context(conn)
+                cur = await conn.execute(
+                    """
+                    SELECT b.client_user_id, s.user_id AS specialist_user_id
+                      FROM app.bookings b
+                      JOIN app.specialists s ON s.id = b.specialist_id
+                     WHERE b.id = %s
+                    """,
+                    (booking_id,),
+                )
+                row = await cur.fetchone()
+        if row:
+            await self._in_app_notice(
+                str(row["client_user_id"]), "booking_status_update", booking_id,
+                {"booking_id": booking_id},
+            )
+            await self._in_app_notice(
+                str(row["specialist_user_id"]), "booking_status_update", booking_id,
                 {"booking_id": booking_id},
             )
 
