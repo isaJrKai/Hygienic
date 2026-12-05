@@ -36,6 +36,7 @@ BEGIN
     WHERE o.user_id = '00000000-0000-0000-0000-00000000000b'
   ) THEN
     RAISE EXCEPTION 'shopper A can read shopper B order items';
-  END IF;\nEND $$;
+  END IF;
+END $$;
 
 ROLLBACK;
