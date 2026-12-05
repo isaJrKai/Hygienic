@@ -25,6 +25,7 @@ BEGIN
     RAISE EXCEPTION 'vendor insert bypassed platform verification defaults';
   END IF;
 
+  PERFORM set_config('app.vendor_id',v_vendor::text,true);
   BEGIN
     UPDATE app.vendors SET status='approved' WHERE id=v_vendor;
     RAISE EXCEPTION 'vendor owner changed verification status';
@@ -50,6 +51,7 @@ BEGIN
     RAISE EXCEPTION 'specialist insert bypassed platform verification defaults';
   END IF;
 
+  PERFORM set_config('app.specialist_id',v_specialist::text,true);
   BEGIN
     UPDATE app.specialists SET status='approved' WHERE id=v_specialist;
     RAISE EXCEPTION 'specialist owner changed verification status';
