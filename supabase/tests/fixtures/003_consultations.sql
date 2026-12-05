@@ -1,9 +1,12 @@
 -- Synthetic consultation fixtures. All message bodies are deterministic ciphertext bytes.
+SELECT set_config('app.role','system',false);
+
 INSERT INTO app.specialists(id,user_id,slug,display_name,specialist_type,scope_flag,status)
 VALUES
  ('50000000-0000-0000-0000-00000000000a','00000000-0000-0000-0000-00000000000c','specialist-a','Fixture Specialist A','dentist','clinical','approved'),
  ('50000000-0000-0000-0000-00000000000b','00000000-0000-0000-0000-00000000000d','specialist-b','Fixture Specialist B','dentist','clinical','approved')
 ON CONFLICT (id) DO NOTHING;
+RESET app.role;
 
 INSERT INTO app.consult_services(id,specialist_id,title,mode,duration_min,price_ugx,is_free)
 VALUES
