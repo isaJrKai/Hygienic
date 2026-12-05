@@ -96,17 +96,17 @@ END $$;
 
 -- 7. Delivery converts reservation to physical stock decrement exactly once.
 UPDATE app.product_variants SET stock_qty=5,reserved_qty=1
- WHERE id='61000000-0000-0000-0000-000000000001';
-UPDATE app.orders SET status='paid' WHERE id='64000000-0000-0000-0000-000000000001';
-UPDATE app.orders SET status='packing' WHERE id='64000000-0000-0000-0000-000000000001';
-UPDATE app.orders SET status='out_for_delivery' WHERE id='64000000-0000-0000-0000-000000000001';
-UPDATE app.orders SET status='delivered' WHERE id='64000000-0000-0000-0000-000000000001';
-UPDATE app.orders SET status='delivered' WHERE id='64000000-0000-0000-0000-000000000001';
+ WHERE id='61000000-0000-0000-0000-000000000002';
+UPDATE app.orders SET status='paid' WHERE id='64000000-0000-0000-0000-000000000002';
+UPDATE app.orders SET status='packing' WHERE id='64000000-0000-0000-0000-000000000002';
+UPDATE app.orders SET status='out_for_delivery' WHERE id='64000000-0000-0000-0000-000000000002';
+UPDATE app.orders SET status='delivered' WHERE id='64000000-0000-0000-0000-000000000002';
+UPDATE app.orders SET status='delivered' WHERE id='64000000-0000-0000-0000-000000000002';
 DO $$
 DECLARE v_stock integer; v_reserved integer;
 BEGIN
   SELECT stock_qty,reserved_qty INTO v_stock,v_reserved FROM app.product_variants
-   WHERE id='61000000-0000-0000-0000-000000000001';
+   WHERE id='61000000-0000-0000-0000-000000000002';
   IF v_stock <> 4 OR v_reserved <> 0 THEN
     RAISE EXCEPTION 'delivery stock accounting incorrect (stock %, reserved %)',v_stock,v_reserved;
   END IF;
