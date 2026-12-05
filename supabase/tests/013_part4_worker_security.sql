@@ -1,0 +1,59 @@
+-- Part 4 worker boundary checks. This file runs as hygienic_worker.
+DO $$
+DECLARE
+  v_super boolean;
+  v_bypass boolean;
+  v_rls boolean;
+  v_force boolean;
+  v_id bigint;
+  v_blocked boolean := false;
+BEGIN
+  IF current_user <> 'hygienic_worker' THEN
+    RAISE EXCEPTION 'test must run as hygienic_worker, got %', current_user;
+  END IF;
+
+  SELECT rolsuper, rolbypassrls INTO v_super, v_bypass
+    FROM pg_roles WHERE rolname = current_user;
+  IF v_super OR v_bypass THEN
+    RAISE EXCEPTION 'worker role must not be superuser or bypass RLS';
+  END IF;
+
+  SELECT c.relrowsecurity, c.relforcerowsecurity INTO v_rls, v_force
+    FROM pg_class c WHERE c.oid = 'app.payment_provider_observations'::regclass;
+  IF NOT v_rls OR NOT v_force THEN
+    RAISE EXCEPTION 'payment provider observations must enforce RLS';
+  END IF;
+
+  IF NOT has_table_privilege(current_user, 'app.outbox', 'SELECT')
+     OR NOT has_table_privilege(current_user, 'app.outbox', 'UPDATE')
+     OR NOT has_table_privilege(current_user, 'app.outbox', 'DELETE')
+     OR NOT has_table_privilege(current_user, 'app.outbox_dead_letters', 'INSERT') THEN
+    RAISE EXCEPTION 'worker queue privileges are incomplete';
+  END IF;
+
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_indexes
+     WHERE schemaname = 'app' AND indexname = 'outbox_dedupe_key_idx'
+  ) OR NOT EXISTS (
+    SELECT 1 FROM pg_indexes
+     WHERE schemaname = 'app' AND indexname = 'notifications_idempotency_idx'
+  ) THEN
+    RAISE EXCEPTION 'outbox and notification idempotency indexes are required';
+  END IF;
+
+  INSERT INTO app.outbox(topic, aggregate_id, payload)
+  VALUES ('test.part4.identity', gen_random_uuid(), '{}'::jsonb)
+  RETURNING id INTO v_id;
+
+  BEGIN
+    UPDATE app.outbox SET payload = '{"tampered":true}'::jsonb WHERE id = v_id;
+  EXCEPTION WHEN insufficient_privilege THEN
+    v_blocked := true;
+  END;
+
+  IF NOT v_blocked THEN
+    RAISE EXCEPTION 'outbox event payload mutation was not blocked';
+  END IF;
+
+  DELETE FROM app.outbox WHERE id = v_id;
+END $$;
