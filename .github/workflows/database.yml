@@ -47,7 +47,3 @@ jobs:
       - name: Stop Supabase
         if: always()
         run: supabase stop --no-backup
-
-The agent must pin the Supabase CLI to the version proven during implementation instead of leaving latest before merging. Record that version in README.md and CI.
-
-8. Architecture and database documentation
