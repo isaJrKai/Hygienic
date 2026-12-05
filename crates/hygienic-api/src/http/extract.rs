@@ -1,6 +1,6 @@
 use axum::{
     async_trait,
-    extract::{FromRequestParts, State},
+    extract::FromRequestParts,
     http::{header, request::Parts},
 };
 use uuid::Uuid;
@@ -17,7 +17,7 @@ pub struct Authenticated(pub RequestContext);
 impl FromRequestParts<AppState> for Authenticated {
     type Rejection = ApiError;
 
-    async fn from_request_parts(parts: &mut Parts, State(state): &State<AppState>) -> Result<Self, Self::Rejection> {
+    async fn from_request_parts(parts: &mut Parts, state: &AppState) -> Result<Self, Self::Rejection> {
         let value = parts.headers.get(header::AUTHORIZATION)
             .and_then(|v| v.to_str().ok()).ok_or(ApiError::Unauthorized)?;
         let token = value.strip_prefix("Bearer ").ok_or(ApiError::Unauthorized)?;
@@ -36,7 +36,7 @@ pub struct OptionalAuth(pub Option<RequestContext>);
 #[async_trait]
 impl FromRequestParts<AppState> for OptionalAuth {
     type Rejection = ApiError;
-    async fn from_request_parts(parts: &mut Parts, state: &State<AppState>) -> Result<Self, Self::Rejection> {
+    async fn from_request_parts(parts: &mut Parts, state: &AppState) -> Result<Self, Self::Rejection> {
         match parts.headers.get(header::AUTHORIZATION) {
             Some(_) => Authenticated::from_request_parts(parts, state).await.map(|value| Self(Some(value.0))),
             None => Ok(Self(None)),
