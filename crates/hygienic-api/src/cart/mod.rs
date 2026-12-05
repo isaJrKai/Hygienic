@@ -2,7 +2,7 @@ use axum::{extract::{Path, State}, Json};
 use uuid::Uuid;
 use validator::Validate;
 use crate::{
-    app::AppState, cart::{dto::*, repo}, db::rls::{enrich_user_context, set_request_context},
+    app::AppState, cart::dto::*, db::rls::{enrich_user_context, set_request_context},
     error::ApiError, http::{extract::Authenticated, response::ApiOk},
 };
 
