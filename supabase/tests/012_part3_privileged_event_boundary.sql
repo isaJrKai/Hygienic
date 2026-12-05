@@ -44,7 +44,7 @@ DO $part3$
 BEGIN
   BEGIN
     PERFORM app.record_vendor_created('40000000-0000-0000-0000-00000000000b');
-    RAISE EXCEPTION 'vendor event was accepted for another owner's shop';
+    RAISE EXCEPTION 'vendor event was accepted for a shop owned by another user';
   EXCEPTION WHEN insufficient_privilege THEN
     NULL;
   END;
