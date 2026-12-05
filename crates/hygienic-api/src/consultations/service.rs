@@ -347,7 +347,7 @@ pub async fn list_bookings(
         r#"
         SELECT b.id AS "id!", b.booking_number AS "booking_number!", b.specialist_id AS "specialist_id!",
                s.display_name AS "specialist_name!", cs.title AS "service_title!",
-               b.mode::text AS "mode!", b.status::text AS "status!",
+               b.mode::text AS "mode!", b.status::text AS status,
                b.scheduled_start, b.scheduled_end, b.price_ugx AS "price_ugx!", b.version AS "version!"
         FROM app.bookings b
         JOIN app.specialists s ON s.id = b.specialist_id
@@ -373,7 +373,7 @@ pub async fn send_message(
 
     let booking = sqlx::query!(
         r#"
-        SELECT client_user_id AS "client_user_id!", specialist_id AS "specialist_id!", status::text AS "status!"
+        SELECT client_user_id AS "client_user_id!", specialist_id AS "specialist_id!", status::text AS status
         FROM app.bookings
         WHERE id = $1
         "#,
