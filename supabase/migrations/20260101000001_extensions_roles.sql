@@ -36,7 +36,10 @@ $$;
 
 CREATE OR REPLACE FUNCTION app.is_system() RETURNS boolean
 LANGUAGE sql STABLE AS $$
- SELECT NULLIF(current_setting('app.role', true), '') = 'system'
+  SELECT COALESCE(
+    NULLIF(current_setting('app.role', true), '') = 'system',
+    false
+  )
 $$;
 
 -- Generic updated_at trigger.
