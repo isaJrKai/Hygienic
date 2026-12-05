@@ -114,7 +114,6 @@ pub async fn moderate_specialist(
 
 pub async fn moderate_product(
     tx: &mut Transaction<'_, Postgres>,
-    actor: &AdminActor,
     product_id: Uuid,
     payload: ModerationRequest,
 ) -> Result<(), ApiError> {
