@@ -5,10 +5,7 @@ import json
 import logging
 import random
 from dataclasses import dataclass
-from datetime import datetime, timezone
 from typing import Any, Awaitable, Callable
-
-from psycopg.rows import dict_row
 
 from .config import Settings
 from .db import connect, set_system_context
@@ -49,12 +46,12 @@ class OutboxWorker:
                     )
                     UPDATE app.outbox o
                        SET locked_until = now() + (%s * interval '1 second'),
-                           attempts = attempts + 1
+                           claimed_by = %s, last_attempt_at = now(), attempts = attempts + 1
                       FROM candidate c
                      WHERE o.id = c.id
                     RETURNING o.id, o.topic, o.aggregate_id, o.payload, o.attempts
                     """,
-                    (self.settings.lease_seconds,),
+                    (self.settings.lease_seconds, self.settings.worker_name),
                 )
                 row = await cur.fetchone()
                 if row is None:
@@ -71,14 +68,13 @@ class OutboxWorker:
                 await conn.execute(
                     """
                     UPDATE app.outbox
-                       SET processed_at = now(), locked_until = NULL, last_error = NULL
-                     WHERE id = %s AND processed_at IS NULL
+                       SET processed_at = now(), locked_until = NULL, claimed_by = NULL, last_error = NULL
+                     WHERE id = %s AND processed_at IS NULL AND claimed_by = %s
                     """,
-                    (job.id,),
+                    (job.id, self.settings.worker_name),
                 )
 
     async def fail(self, job: Job, error: Exception, permanent: bool = False) -> None:
-        # Error strings are intentionally generic; provider responses may contain PII/secrets.
         code = type(error).__name__[:80]
         async with connect(self.settings.database_url) as conn:
             async with conn.transaction():
@@ -89,27 +85,33 @@ class OutboxWorker:
                         INSERT INTO app.outbox_dead_letters
                           (id, topic, aggregate_id, payload, attempts, last_error)
                         SELECT id, topic, aggregate_id, payload, attempts, %s
-                          FROM app.outbox WHERE id = %s
+                          FROM app.outbox WHERE id = %s AND claimed_by = %s
                         ON CONFLICT (id) DO UPDATE
                           SET attempts = EXCLUDED.attempts, last_error = EXCLUDED.last_error
                         """,
-                        (code, job.id),
+                        (code, job.id, self.settings.worker_name),
                     )
-                    await conn.execute("DELETE FROM app.outbox WHERE id = %s", (job.id,))
+                    await conn.execute(
+                        "DELETE FROM app.outbox WHERE id = %s AND claimed_by = %s",
+                        (job.id, self.settings.worker_name),
+                    )
                     log.error("job moved to dead letter id=%s topic=%s", job.id, job.topic)
                 else:
                     delay = min(3600, 2 ** min(job.attempts, 10)) + random.random()
                     await conn.execute(
                         """
                         UPDATE app.outbox
-                           SET locked_until = NULL,
+                           SET locked_until = NULL, claimed_by = NULL,
                                next_attempt_at = now() + (%s * interval '1 second'),
                                last_error = %s
-                         WHERE id = %s AND processed_at IS NULL
+                         WHERE id = %s AND processed_at IS NULL AND claimed_by = %s
                         """,
-                        (delay, code, job.id),
+                        (delay, code, job.id, self.settings.worker_name),
                     )
-                    log.warning("job retry scheduled id=%s topic=%s attempt=%s", job.id, job.topic, job.attempts)
+                    log.warning(
+                        "job retry scheduled id=%s topic=%s attempt=%s",
+                        job.id, job.topic, job.attempts,
+                    )
 
     async def run_once(self) -> bool:
         job = await self.claim()
@@ -123,7 +125,7 @@ class OutboxWorker:
             await self.acknowledge(job)
         except PermanentJobError as exc:
             await self.fail(job, exc, permanent=True)
-        except Exception as exc:  # worker boundary: keep process alive and retry the job
+        except Exception as exc:
             await self.fail(job, exc)
         return True
 

@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-import logging
 from typing import Any
 
 from psycopg.types.json import Jsonb
@@ -10,20 +9,24 @@ from .errors import PermanentJobError, RetryableJobError
 from .providers import (
     PaymentInitiation,
     PaymentProvider,
+    PayoutProvider,
     ProviderNotConfigured,
 )
 
-log = logging.getLogger("hygienic.workers.handlers")
-
 
 class EventHandlers:
-    def __init__(self, database_url: str, payments: PaymentProvider) -> None:
+    def __init__(
+        self, database_url: str, payments: PaymentProvider, payouts: PayoutProvider
+    ) -> None:
         self.database_url = database_url
         self.payments = payments
+        self.payouts = payouts
 
     def registry(self) -> dict[str, Any]:
         return {
             "payment.initiate": self.payment_initiate,
+            "payment.reconcile": self.payment_reconcile,
+            "payout.send": self.payout_send,
             "order.status_changed": self.order_status_changed,
             "consult.message_created": self.consult_message_created,
             "vendor.registered": self.vendor_registered,
@@ -33,18 +36,22 @@ class EventHandlers:
             "product.moderated": self.product_moderated,
         }
 
-    async def _in_app_notice(self, user_id: str, template: str, payload: dict[str, Any]) -> None:
+    async def _in_app_notice(
+        self, user_id: str, template: str, entity_id: str, payload: dict[str, Any]
+    ) -> None:
         # Only generic templates and opaque entity IDs are stored; never health details or product names.
+        key = f"{template}:{user_id}:{entity_id}"
         async with connect(self.database_url) as conn:
             async with conn.transaction():
                 await set_system_context(conn)
                 await conn.execute(
                     """
                     INSERT INTO app.notifications
-                      (user_id, channel, template, payload, status, sent_at)
-                    VALUES (%s, 'in_app', %s, %s, 'sent', now())
+                      (user_id, channel, template, payload, status, sent_at, idempotency_key)
+                    VALUES (%s, 'in_app', %s, %s, 'sent', now(), %s)
+                    ON CONFLICT (idempotency_key) WHERE idempotency_key IS NOT NULL DO NOTHING
                     """,
-                    (user_id, template, Jsonb(payload)),
+                    (user_id, template, Jsonb(payload), key),
                 )
 
     async def payment_initiate(self, payload: dict[str, Any]) -> None:
@@ -76,19 +83,119 @@ class EventHandlers:
             raise RetryableJobError(str(exc)) from exc
         if result.status not in {"pending", "succeeded", "failed"} or not result.provider_ref:
             raise RetryableJobError("provider returned an invalid canonical payment result")
-        # Provider response is authoritative only when returned by a configured adapter.
+        # An initiation response is never proof of captured money.
+        status = "pending" if result.status == "succeeded" else result.status
         async with connect(self.database_url) as conn:
             async with conn.transaction():
                 await set_system_context(conn)
                 await conn.execute(
                     """
                     UPDATE app.payments
-                       SET provider_ref = %s,
-                           status = CASE WHEN %s = 'succeeded' THEN 'pending' ELSE %s END,
-                           last_checked_at = now()
+                       SET provider_ref = %s, status = %s, last_checked_at = now()
                      WHERE id = %s AND status IN ('initiated','pending')
                     """,
-                    (result.provider_ref, result.status, result.status, payment_id),
+                    (result.provider_ref, status, payment_id),
+                )
+
+    async def payment_reconcile(self, payload: dict[str, Any]) -> None:
+        payment_id = str(payload.get("payment_id") or "")
+        if not payment_id:
+            raise PermanentJobError("payment.reconcile requires payment_id")
+        async with connect(self.database_url) as conn:
+            async with conn.transaction():
+                await set_system_context(conn)
+                cur = await conn.execute(
+                    """
+                    SELECT id, our_ref, provider, status, amount_ugx
+                      FROM app.payments WHERE id = %s FOR UPDATE
+                    """,
+                    (payment_id,),
+                )
+                row = await cur.fetchone()
+                if row is None:
+                    raise PermanentJobError("payment record does not exist")
+                if row["status"] not in {"initiated", "pending"}:
+                    return
+                our_ref = row["our_ref"]
+                provider = row["provider"]
+                amount = row["amount_ugx"]
+        try:
+            result = await self.payments.status(our_ref=our_ref)
+        except ProviderNotConfigured as exc:
+            raise RetryableJobError(str(exc)) from exc
+        if result.status not in {"pending", "succeeded", "failed"} or not result.provider_ref:
+            raise RetryableJobError("provider returned an invalid canonical payment result")
+        # Record an observation; settlement and ledger posting remain a separate atomic finance action.
+        async with connect(self.database_url) as conn:
+            async with conn.transaction():
+                await set_system_context(conn)
+                await conn.execute(
+                    """
+                    INSERT INTO app.payment_provider_observations
+                      (payment_id, provider, provider_ref, observed_status, amount_ugx)
+                    VALUES (%s, %s, %s, %s, %s)
+                    ON CONFLICT (payment_id, provider_ref, observed_status) DO NOTHING
+                    """,
+                    (payment_id, provider, result.provider_ref, result.status, amount),
+                )
+                await conn.execute(
+                    "UPDATE app.payments SET last_checked_at = now() WHERE id = %s",
+                    (payment_id,),
+                )
+
+    async def payout_send(self, payload: dict[str, Any]) -> None:
+        payout_id = str(payload.get("payout_id") or "")
+        if not payout_id:
+            raise PermanentJobError("payout.send requires payout_id")
+        async with connect(self.database_url) as conn:
+            async with conn.transaction():
+                await set_system_context(conn)
+                cur = await conn.execute(
+                    """
+                    SELECT id, vendor_id, specialist_id, amount_ugx, destination_phone_e164,
+                           network, status, our_ref, approved_by, second_approved_by,
+                           requires_second_approval
+                      FROM app.payouts WHERE id = %s FOR UPDATE
+                    """,
+                    (payout_id,),
+                )
+                row = await cur.fetchone()
+                if row is None:
+                    raise PermanentJobError("payout record does not exist")
+                if row["status"] != "approved":
+                    return
+                if row["approved_by"] is None:
+                    raise PermanentJobError("payout lacks first approval")
+                if row["requires_second_approval"] and (
+                    row["second_approved_by"] is None
+                    or row["second_approved_by"] == row["approved_by"]
+                ):
+                    raise PermanentJobError("payout lacks independent second approval")
+                details = row
+        try:
+            provider_ref = await self.payouts.send(
+                destination=details["destination_phone_e164"],
+                network=details["network"],
+                amount_ugx=details["amount_ugx"],
+                our_ref=details["our_ref"],
+            )
+        except ProviderNotConfigured as exc:
+            raise RetryableJobError(str(exc)) from exc
+        if not provider_ref:
+            raise RetryableJobError("payout provider returned no reference")
+        async with connect(self.database_url) as conn:
+            async with conn.transaction():
+                await set_system_context(conn)
+                await conn.execute(
+                    """
+                    UPDATE app.payouts
+                       SET status = 'sent', provider_ref = %s, sent_at = now()
+                     WHERE id = %s AND status = 'approved'
+                       AND approved_by IS NOT NULL
+                       AND (NOT requires_second_approval OR
+                            (second_approved_by IS NOT NULL AND second_approved_by <> approved_by))
+                    """,
+                    (provider_ref, payout_id),
                 )
 
     async def order_status_changed(self, payload: dict[str, Any]) -> None:
@@ -101,7 +208,9 @@ class EventHandlers:
                 cur = await conn.execute("SELECT user_id FROM app.orders WHERE id = %s", (order_id,))
                 row = await cur.fetchone()
         if row:
-            await self._in_app_notice(str(row["user_id"]), "order_status_update", {"order_id": order_id})
+            await self._in_app_notice(
+                str(row["user_id"]), "order_status_update", order_id, {"order_id": order_id}
+            )
 
     async def consult_message_created(self, payload: dict[str, Any]) -> None:
         booking_id = str(payload.get("booking_id") or "")
@@ -120,12 +229,16 @@ class EventHandlers:
                 )
                 row = await cur.fetchone()
         if row:
-            # Generic alert only. No message body, service name, sensitivity or clinical metadata.
-            await self._in_app_notice(str(row["client_user_id"]), "consultation_new_message", {"booking_id": booking_id})
-            await self._in_app_notice(str(row["specialist_user_id"]), "consultation_new_message", {"booking_id": booking_id})
+            await self._in_app_notice(
+                str(row["client_user_id"]), "consultation_new_message", booking_id,
+                {"booking_id": booking_id},
+            )
+            await self._in_app_notice(
+                str(row["specialist_user_id"]), "consultation_new_message", booking_id,
+                {"booking_id": booking_id},
+            )
 
     async def vendor_registered(self, payload: dict[str, Any]) -> None:
-        # This event is intentionally acknowledged; moderation is a human workflow.
         if not payload.get("vendor_id"):
             raise PermanentJobError("vendor.registered requires vendor_id")
 
@@ -134,7 +247,6 @@ class EventHandlers:
             raise PermanentJobError("specialist.applied requires specialist_id")
 
     async def payout_destination_requested(self, payload: dict[str, Any]) -> None:
-        # Never approve or change a payout destination in a background worker.
         if not payload.get("change_id"):
             raise PermanentJobError("payout destination event requires change_id")
 

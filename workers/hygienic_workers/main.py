@@ -6,14 +6,23 @@ import logging
 from .config import Settings
 from .handlers import EventHandlers
 from .outbox import OutboxWorker
-from .providers import UnconfiguredPaymentProvider
+from .providers import UnconfiguredPaymentProvider, UnconfiguredPayoutProvider
+from .scheduler import scheduler_forever
 
 
 def build_worker(settings: Settings) -> OutboxWorker:
-    # Provider adapters remain fail-closed until the official provider contracts and credentials
-    # are supplied. This prevents synthetic payment success or accidental money movement.
-    handlers = EventHandlers(settings.database_url, UnconfiguredPaymentProvider())
+    # Provider adapters remain fail-closed until official contracts and credentials are supplied.
+    handlers = EventHandlers(
+        settings.database_url,
+        UnconfiguredPaymentProvider(),
+        UnconfiguredPayoutProvider(),
+    )
     return OutboxWorker(settings, handlers.registry())
+
+
+async def serve(settings: Settings) -> None:
+    worker = build_worker(settings)
+    await asyncio.gather(worker.run_forever(), scheduler_forever(settings))
 
 
 def run() -> None:
@@ -22,7 +31,7 @@ def run() -> None:
         format="%(asctime)s %(levelname)s %(name)s %(message)s",
     )
     settings = Settings.from_env()
-    asyncio.run(build_worker(settings).run_forever())
+    asyncio.run(serve(settings))
 
 
 if __name__ == "__main__":

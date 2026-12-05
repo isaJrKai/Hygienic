@@ -20,16 +20,23 @@ class ProviderPaymentResult:
 
 
 class PaymentProvider(Protocol):
-    async def initiate(self, request: PaymentInitiation, *, idempotency_key: str) -> ProviderPaymentResult: ...
+    async def initiate(
+        self, request: PaymentInitiation, *, idempotency_key: str
+    ) -> ProviderPaymentResult: ...
+
     async def status(self, *, our_ref: str) -> ProviderPaymentResult: ...
 
 
 class NotificationProvider(Protocol):
-    async def send(self, *, destination: str, template: str, payload: dict, idempotency_key: str) -> str: ...
+    async def send(
+        self, *, destination: str, template: str, payload: dict, idempotency_key: str
+    ) -> str: ...
 
 
 class PayoutProvider(Protocol):
-    async def send(self, *, destination: str, network: str, amount_ugx: int, our_ref: str) -> str: ...
+    async def send(
+        self, *, destination: str, network: str, amount_ugx: int, our_ref: str
+    ) -> str: ...
 
 
 class ProviderNotConfigured(RuntimeError):
@@ -37,18 +44,17 @@ class ProviderNotConfigured(RuntimeError):
 
 
 class UnconfiguredPaymentProvider:
-    async def initiate(self, request: PaymentInitiation, *, idempotency_key: str) -> ProviderPaymentResult:
+    async def initiate(
+        self, request: PaymentInitiation, *, idempotency_key: str
+    ) -> ProviderPaymentResult:
         raise ProviderNotConfigured(f"{request.provider} payment adapter is not configured")
 
     async def status(self, *, our_ref: str) -> ProviderPaymentResult:
         raise ProviderNotConfigured("payment status adapter is not configured")
 
 
-class UnconfiguredNotificationProvider:
-    async def send(self, *, destination: str, template: str, payload: dict, idempotency_key: str) -> str:
-        raise ProviderNotConfigured("SMS/WhatsApp provider adapter is not configured")
-
-
 class UnconfiguredPayoutProvider:
-    async def send(self, *, destination: str, network: str, amount_ugx: int, our_ref: str) -> str:
+    async def send(
+        self, *, destination: str, network: str, amount_ugx: int, our_ref: str
+    ) -> str:
         raise ProviderNotConfigured("mobile-money disbursement adapter is not configured")
