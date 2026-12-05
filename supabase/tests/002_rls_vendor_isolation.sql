@@ -44,4 +44,17 @@ BEGIN
   END IF;
 END $$;
 
+
+DO $
+BEGIN
+  IF EXISTS (
+    SELECT 1
+    FROM app.order_items oi
+    JOIN app.orders o ON o.id = oi.order_id
+    WHERE o.vendor_id = '40000000-0000-0000-0000-00000000000b'
+  ) THEN
+    RAISE EXCEPTION 'vendor A can read vendor B order items';
+  END IF;
+END $;
+
 ROLLBACK;
