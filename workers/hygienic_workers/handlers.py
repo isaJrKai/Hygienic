@@ -29,6 +29,7 @@ class EventHandlers:
             "payout.send": self.payout_send,
             "order.status_changed": self.order_status_changed,
             "consult.message_created": self.consult_message_created,
+            "consult.completed": self.consult_completed,
             "vendor.registered": self.vendor_registered,
             "specialist.applied": self.specialist_applied,
             "payout.destination_change_requested": self.payout_destination_requested,
@@ -262,20 +263,51 @@ class EventHandlers:
                 await set_system_context(conn)
                 cur = await conn.execute(
                     """
+                    SELECT b.client_user_id, s.user_id AS specialist_user_id,
+                           m.sender_user_id
+                      FROM app.bookings b
+                      JOIN app.specialists s ON s.id = b.specialist_id
+                      JOIN app.consult_messages m ON m.booking_id = b.id
+                     WHERE b.id = %s AND m.id = %s
+                    """,
+                    (booking_id, str(payload.get("message_id") or "")),
+                )
+                row = await cur.fetchone()
+        if row:
+            recipient = (
+                row["specialist_user_id"]
+                if row["sender_user_id"] == row["client_user_id"]
+                else row["client_user_id"]
+            )
+            await self._in_app_notice(
+                str(recipient), "consultation_new_message", booking_id,
+                {"booking_id": booking_id},
+            )
+
+    async def consult_completed(self, payload: dict[str, Any]) -> None:
+        booking_id = str(payload.get("booking_id") or "")
+        if not booking_id:
+            raise PermanentJobError("consult.completed requires booking_id")
+        async with connect(self.database_url) as conn:
+            async with conn.transaction():
+                await set_system_context(conn)
+                cur = await conn.execute(
+                    """
                     SELECT b.client_user_id, s.user_id AS specialist_user_id
-                      FROM app.bookings b JOIN app.specialists s ON s.id = b.specialist_id
-                     WHERE b.id = %s
+                      FROM app.bookings b
+                      JOIN app.specialists s ON s.id = b.specialist_id
+                     WHERE b.id = %s AND b.status = 'completed'
                     """,
                     (booking_id,),
                 )
                 row = await cur.fetchone()
         if row:
             await self._in_app_notice(
-                str(row["client_user_id"]), "consultation_new_message", booking_id,
+                str(row["client_user_id"]), "consultation_completed", booking_id,
                 {"booking_id": booking_id},
             )
             await self._in_app_notice(
-                str(row["specialist_user_id"]), "consultation_new_message", booking_id,
+                str(row["specialist_user_id"]), "consultation_completed", booking_id,
                 {"booking_id": booking_id},
             )
 
@@ -292,9 +324,47 @@ class EventHandlers:
             raise PermanentJobError("payout destination event requires change_id")
 
     async def payout_destination_decided(self, payload: dict[str, Any]) -> None:
-        if not payload.get("change_id"):
+        change_id = str(payload.get("change_id") or "")
+        if not change_id:
             raise PermanentJobError("payout destination decision requires change_id")
+        async with connect(self.database_url) as conn:
+            async with conn.transaction():
+                await set_system_context(conn)
+                cur = await conn.execute(
+                    """
+                    SELECT COALESCE(v.owner_user_id, s.user_id) AS owner_user_id
+                      FROM app.payout_destination_changes c
+                      LEFT JOIN app.vendors v ON v.id = c.vendor_id
+                      LEFT JOIN app.specialists s ON s.id = c.specialist_id
+                     WHERE c.id = %s AND c.status IN ('approved','rejected')
+                    """,
+                    (change_id,),
+                )
+                row = await cur.fetchone()
+        if row and row["owner_user_id"]:
+            await self._in_app_notice(
+                str(row["owner_user_id"]), "payout_destination_decision", change_id,
+                {"change_id": change_id},
+            )
 
     async def product_moderated(self, payload: dict[str, Any]) -> None:
-        if not payload.get("product_id"):
+        product_id = str(payload.get("product_id") or "")
+        if not product_id:
             raise PermanentJobError("product.moderated requires product_id")
+        async with connect(self.database_url) as conn:
+            async with conn.transaction():
+                await set_system_context(conn)
+                cur = await conn.execute(
+                    """
+                    SELECT v.owner_user_id
+                      FROM app.products p JOIN app.vendors v ON v.id = p.vendor_id
+                     WHERE p.id = %s
+                    """,
+                    (product_id,),
+                )
+                row = await cur.fetchone()
+        if row:
+            await self._in_app_notice(
+                str(row["owner_user_id"]), "product_moderation_update", product_id,
+                {"product_id": product_id},
+            )
