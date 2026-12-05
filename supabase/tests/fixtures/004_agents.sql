@@ -18,6 +18,9 @@ VALUES
 ON CONFLICT (id) DO NOTHING;
 
 -- Agent A has a distinct delegated cart and an open quote that requires human confirmation.
+SELECT set_config('app.user_id','00000000-0000-0000-0000-00000000000a',false);
+SELECT set_config('app.agent_id','70000000-0000-0000-0000-00000000000a',false);
+SELECT set_config('app.role','shopper',false);
 INSERT INTO app.carts(id,user_id,agent_id)
 VALUES ('63000000-0000-0000-0000-000000000003',
         '00000000-0000-0000-0000-00000000000a',
@@ -35,3 +38,6 @@ VALUES
   '62000000-0000-0000-0000-000000000001',
   'mtn_momo','[]'::jsonb,'[]'::jsonb,10000,'open',true,now()+interval '1 hour')
 ON CONFLICT (id) DO NOTHING;
+SELECT set_config('app.user_id','',false);
+SELECT set_config('app.agent_id','',false);
+SELECT set_config('app.role','',false);
