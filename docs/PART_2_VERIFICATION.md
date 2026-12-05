@@ -8,6 +8,12 @@ The supplied Part 2 source text contains implementation sections through the API
 
 Part 1 is already applied to the dedicated Supabase project and its migration history is recorded. Its first migration must not be rewritten after application. Part 1's later hardening migration makes `app.is_system()` fail closed, and CI has verified all 20 ordered migrations plus fixture tests and a second clean reset. Replacing an applied historical migration would create drift and could undo those protections. Part 2 builds on the verified Part 1 history instead.
 
+## Additive Part 2 database migration
+
+Migration `20261205151206_checkout_privileged_writes.sql` adds three tightly scoped SECURITY DEFINER routines for stock reservation, order audit/outbox recording and payment initiation. The routines pin `search_path`, validate the current shopper/order relationship and are executable only by `hygienic_app`. The runtime role still has no direct INSERT privilege on `audit_log`, `payments` or `outbox`. Security Advisor returned zero findings after the migration.
+
+The Part 2 SQL regression test `008_checkout_write_boundary.sql` checks those grants, function privileges, pinned search paths and rejection of calls without authenticated user context.
+
 ## Security and trust boundaries
 
 - Runtime database access uses `hygienic_app`, not `postgres` or a Supabase service-role key.
