@@ -2,12 +2,12 @@ BEGIN;
 
 SELECT set_config('app.role','',true);
 
-DO $
+DO $$
 BEGIN
   IF app.is_system() IS DISTINCT FROM false THEN
     RAISE EXCEPTION 'missing system context must not be treated as system';
   END IF;
-END $;
+END $$;
 
 DO $$
 DECLARE
