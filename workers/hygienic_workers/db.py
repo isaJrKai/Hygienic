@@ -22,6 +22,6 @@ async def connect(
         await conn.close()
 
 
-async def set_system_context(conn: AsyncConnection) -> None:
+async def set_system_context(conn: AsyncConnection[dict[str, Any]]) -> None:
     # Transaction-local only. The worker role is separately constrained by SQL grants/RLS.
     await conn.execute("SELECT set_config('app.role', 'system', true)")
