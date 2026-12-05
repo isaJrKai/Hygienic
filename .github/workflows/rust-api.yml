@@ -102,7 +102,7 @@ jobs:
         env:
           DATABASE_URL: postgresql://hygienic_app:hygienic-local-ci-password@127.0.0.1:54322/postgres
           SQLX_OFFLINE: "false"
-        run: cargo sqlx prepare --workspace
+        run: cargo sqlx prepare --workspace -- --all-targets
 
       - name: Format and verify Rust workspace
         shell: bash
