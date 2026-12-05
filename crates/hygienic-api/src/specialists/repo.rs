@@ -297,7 +297,7 @@ pub async fn upsert_service(
             .ok_or(ApiError::NotFound)?
         }
         None => {
-            sqlx::query!(
+            sqlx::query_as!(ServiceRow,
                 r#"
                 INSERT INTO app.consult_services (
                   specialist_id, title, mode, duration_min, price_ugx,

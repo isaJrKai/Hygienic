@@ -347,7 +347,7 @@ pub async fn list_bookings(
         r#"
         SELECT b.id AS "id!", COALESCE(b.booking_number::text, '') AS "booking_number!", b.specialist_id AS "specialist_id!",
                COALESCE(s.display_name, '') AS "specialist_name!", COALESCE(cs.title, '') AS "service_title!",
-               COALESCE(b.mode::text, '') AS "mode!", b.status::text AS status,
+               COALESCE(b.mode::text, '') AS "mode!", b.status::text AS "status!",
                b.scheduled_start, b.scheduled_end, b.price_ugx AS "price_ugx!", b.version AS "version!"
         FROM app.bookings b
         JOIN app.specialists s ON s.id = b.specialist_id
@@ -383,7 +383,7 @@ pub async fn send_message(
     .await?
     .ok_or(ApiError::NotFound)?;
 
-    if !matches!(booking.status.as_deref(), Some("confirmed" | "in_progress")) {
+    if !matches!(booking.status.as_str(), "confirmed" | "in_progress") {
         return Err(ApiError::Conflict(
             "messages are available only during a confirmed consultation".to_string(),
         ));
