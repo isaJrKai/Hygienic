@@ -14,6 +14,8 @@ class Settings:
     lease_seconds: int = 90
     max_attempts: int = 12
     allow_remote_db: bool = False
+    payment_provider_enabled: bool = False
+    payout_provider_enabled: bool = False
 
     @classmethod
     def from_env(cls) -> "Settings":
@@ -29,10 +31,7 @@ class Settings:
         if parsed.hostname not in {"localhost", "127.0.0.1", "::1"} and not allow_remote:
             raise ValueError("remote database connections require WORKER_ALLOW_REMOTE_DB=true")
         if parsed.hostname not in {"localhost", "127.0.0.1", "::1"}:
-            if parsed.query and "sslmode=" in parsed.query:
-                if "sslmode=verify-full" not in parsed.query:
-                    raise ValueError("remote database connections require sslmode=verify-full")
-            else:
+            if "sslmode=verify-full" not in parsed.query:
                 raise ValueError("remote database connections require sslmode=verify-full")
         return cls(
             database_url=database_url,
@@ -42,4 +41,6 @@ class Settings:
             lease_seconds=int(os.environ.get("WORKER_LEASE_SECONDS", "90")),
             max_attempts=int(os.environ.get("WORKER_MAX_ATTEMPTS", "12")),
             allow_remote_db=allow_remote,
+            payment_provider_enabled=os.environ.get("PAYMENT_PROVIDER_ENABLED", "false").lower() == "true",
+            payout_provider_enabled=os.environ.get("PAYOUT_PROVIDER_ENABLED", "false").lower() == "true",
         )

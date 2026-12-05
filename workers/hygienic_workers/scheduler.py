@@ -3,45 +3,47 @@ from __future__ import annotations
 import asyncio
 from datetime import datetime, timezone
 
-from psycopg.types.json import Jsonb
-
 from .config import Settings
 from .db import connect, set_system_context
 
 
 async def enqueue_scheduled_work(settings: Settings) -> None:
-    """Enqueue idempotent reconciliation and already-approved payout work."""
+    """Enqueue only provider-backed work whose adapter has been deliberately enabled."""
     bucket = datetime.now(timezone.utc).strftime("%Y%m%d%H%M")
+    if not settings.payment_provider_enabled and not settings.payout_provider_enabled:
+        return
     async with connect(settings.database_url) as conn:
         async with conn.transaction():
             await set_system_context(conn)
-            await conn.execute(
-                """
-                INSERT INTO app.outbox (topic, aggregate_id, payload, dedupe_key)
-                SELECT 'payment.reconcile', p.id,
-                       jsonb_build_object('payment_id', p.id),
-                       'payment.reconcile:' || p.id::text || ':' || %s
-                  FROM app.payments p
-                 WHERE p.status IN ('initiated','pending')
-                   AND (p.last_checked_at IS NULL OR p.last_checked_at < now() - interval '1 minute')
-                ON CONFLICT (dedupe_key) WHERE dedupe_key IS NOT NULL DO NOTHING
-                """,
-                (bucket,),
-            )
-            await conn.execute(
-                """
-                INSERT INTO app.outbox (topic, aggregate_id, payload, dedupe_key)
-                SELECT 'payout.send', p.id,
-                       jsonb_build_object('payout_id', p.id),
-                       'payout.send:' || p.id::text
-                  FROM app.payouts p
-                 WHERE p.status = 'approved'
-                   AND p.approved_by IS NOT NULL
-                   AND (NOT p.requires_second_approval OR
-                        (p.second_approved_by IS NOT NULL AND p.second_approved_by <> p.approved_by))
-                ON CONFLICT (dedupe_key) WHERE dedupe_key IS NOT NULL DO NOTHING
-                """
-            )
+            if settings.payment_provider_enabled:
+                await conn.execute(
+                    """
+                    INSERT INTO app.outbox (topic, aggregate_id, payload, dedupe_key)
+                    SELECT 'payment.reconcile', p.id,
+                           jsonb_build_object('payment_id', p.id),
+                           'payment.reconcile:' || p.id::text || ':' || %s
+                      FROM app.payments p
+                     WHERE p.status IN ('initiated','pending')
+                       AND (p.last_checked_at IS NULL OR p.last_checked_at < now() - interval '1 minute')
+                    ON CONFLICT (dedupe_key) WHERE dedupe_key IS NOT NULL DO NOTHING
+                    """,
+                    (bucket,),
+                )
+            if settings.payout_provider_enabled:
+                await conn.execute(
+                    """
+                    INSERT INTO app.outbox (topic, aggregate_id, payload, dedupe_key)
+                    SELECT 'payout.send', p.id,
+                           jsonb_build_object('payout_id', p.id),
+                           'payout.send:' || p.id::text
+                      FROM app.payouts p
+                     WHERE p.status = 'approved'
+                       AND p.approved_by IS NOT NULL
+                       AND (NOT p.requires_second_approval OR
+                            (p.second_approved_by IS NOT NULL AND p.second_approved_by <> p.approved_by))
+                    ON CONFLICT (dedupe_key) WHERE dedupe_key IS NOT NULL DO NOTHING
+                    """
+                )
 
 
 async def scheduler_forever(settings: Settings) -> None:

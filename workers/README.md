@@ -8,17 +8,17 @@ The worker process is a separate backend runtime. It consumes the PostgreSQL tra
 - Acknowledge only after the handler completes; retry transient failures with bounded exponential backoff and jitter.
 - Move exhausted or unsupported events to `app.outbox_dead_letters`.
 - Materialise idempotent generic in-app notifications for order status and consultation-message events.
-- Periodically enqueue reconciliation for initiated/pending payments and processing for already-approved payouts.
+- Periodically enqueue reconciliation for initiated/pending payments and processing for already-approved payouts, only when the corresponding provider adapter is deliberately enabled.
 - Record provider status observations as immutable evidence. Observations do not themselves settle an order or post ledger entries.
-- Expose strict MTN/Airtel payment and payout provider contracts. No provider is enabled by default.
-- Payout actions require existing approval fields, including two distinct approvers above the database threshold.
+- Enforce payout approval fields, including two distinct approvers above the database threshold.
+- Keep provider integrations behind strict contracts; no provider is enabled by default.
 
 ## Run locally
 
 ```bash
 cd workers
 python -m venv .venv
-. . .venv/bin/activate
+. .venv/bin/activate
 pip install -e '.[dev]'
 export DATABASE_URL='postgresql://hygienic_worker:LOCAL_PASSWORD@127.0.0.1:54322/postgres'
 hygienic-worker
@@ -28,7 +28,7 @@ The worker refuses a superuser/service-role DSN. Remote database access addition
 
 ## Provider status
 
-The repository does not contain approved MTN MoMo/Airtel Money collection and disbursement API contracts or credentials. Their adapters therefore fail closed. A failed adapter call is retried; no worker marks a payment successful based on a request being initiated, and no payout is sent without a configured provider and the database approval gates.
+The repository does not contain approved MTN MoMo/Airtel Money collection and disbursement API contracts or credentials. Their adapters therefore fail closed. Provider reconciliation and payout scheduling are disabled by default and require explicit `PAYMENT_PROVIDER_ENABLED=true` or `PAYOUT_PROVIDER_ENABLED=true` after a real adapter is implemented and configured.
 
 SMS/WhatsApp are deliberately not sent until the correct provider contract and recipient-consent model are supplied. In-app notifications contain opaque entity IDs only; consultation text, health context and product names are excluded.
 
