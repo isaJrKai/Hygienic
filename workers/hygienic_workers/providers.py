@@ -43,6 +43,8 @@ class PayoutProvider(Protocol):
         amount_ugx: int, our_ref: str
     ) -> str: ...
 
+    async def status(self, *, provider_request_id: str) -> ProviderPaymentResult: ...
+
 
 class ProviderNotConfigured(RuntimeError):
     pass
@@ -72,3 +74,6 @@ class UnconfiguredPayoutProvider:
         amount_ugx: int, our_ref: str
     ) -> str:
         raise ProviderNotConfigured("mobile-money disbursement adapter is not configured")
+
+    async def status(self, *, provider_request_id: str) -> ProviderPaymentResult:
+        raise ProviderNotConfigured("payout status adapter is not configured")

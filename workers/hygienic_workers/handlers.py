@@ -28,6 +28,7 @@ class EventHandlers:
             "payment.initiate": self.payment_initiate,
             "payment.reconcile": self.payment_reconcile,
             "payout.send": self.payout_send,
+            "payout.reconcile": self.payout_reconcile,
             "order.status_changed": self.order_status_changed,
             "consult.message_created": self.consult_message_created,
             "consult.completed": self.consult_completed,
@@ -298,6 +299,87 @@ class EventHandlers:
                     """,
                     (provider_ref, payout_id),
                 )
+
+    async def payout_reconcile(self, payload: dict[str, Any]) -> None:
+        payout_id = str(payload.get("payout_id") or "")
+        if not payout_id:
+            raise PermanentJobError("payout.reconcile requires payout_id")
+        async with connect(self.database_url) as conn:
+            async with conn.transaction():
+                await set_system_context(conn)
+                cur = await conn.execute(
+                    """
+                    SELECT id, provider_request_id, status, amount_ugx
+                      FROM app.payouts WHERE id = %s FOR UPDATE
+                    """,
+                    (payout_id,),
+                )
+                row = await cur.fetchone()
+                if row is None:
+                    raise PermanentJobError("payout record does not exist")
+                if row["status"] != "sent":
+                    return
+                provider_request_id = row["provider_request_id"]
+                if provider_request_id is None:
+                    raise PermanentJobError("sent payout has no provider request ID")
+                expected_amount = row["amount_ugx"]
+        try:
+            result = await self.payouts.status(
+                provider_request_id=str(provider_request_id)
+            )
+        except ProviderNotConfigured as exc:
+            raise RetryableJobError(str(exc)) from exc
+        if (
+            result.status not in {"pending", "succeeded", "failed"}
+            or not result.provider_ref
+            or result.amount_ugx <= 0
+            or len(result.currency) != 3
+        ):
+            raise RetryableJobError("payout provider returned an invalid canonical status")
+        async with connect(self.database_url) as conn:
+            async with conn.transaction():
+                await set_system_context(conn)
+                observation = await conn.execute(
+                    """
+                    INSERT INTO app.payout_provider_observations
+                      (payout_id, provider_ref, observed_status, amount_ugx,
+                       expected_amount_ugx, amount_matches, observed_currency)
+                    VALUES (%s, %s, %s, %s, %s, %s, %s)
+                    ON CONFLICT (payout_id, provider_ref, observed_status) DO NOTHING
+                    RETURNING id
+                    """,
+                    (payout_id, result.provider_ref, result.status, result.amount_ugx,
+                     expected_amount, result.amount_ugx == expected_amount, result.currency),
+                )
+                observation_row = await observation.fetchone()
+                if observation_row is None:
+                    observation = await conn.execute(
+                        """
+                        SELECT id FROM app.payout_provider_observations
+                         WHERE payout_id = %s AND provider_ref = %s AND observed_status = %s
+                        """,
+                        (payout_id, result.provider_ref, result.status),
+                    )
+                    observation_row = await observation.fetchone()
+                if observation_row is None:
+                    raise RetryableJobError("payout provider observation could not be persisted")
+                await conn.execute(
+                    "UPDATE app.payouts SET last_checked_at = now() WHERE id = %s",
+                    (payout_id,),
+                )
+                observation_id = observation_row["id"]
+        if result.status in {"succeeded", "failed"}:
+            if result.amount_ugx != expected_amount or result.currency != "UGX":
+                raise PermanentJobError(
+                    "payout provider amount or currency did not match the approved payout"
+                )
+            async with connect(self.database_url) as conn:
+                async with conn.transaction():
+                    await set_system_context(conn)
+                    await conn.execute(
+                        "SELECT app.record_verified_payout_result(%s, %s, %s, %s)",
+                        (payout_id, result.provider_ref, result.status, observation_id),
+                    )
 
     async def order_status_changed(self, payload: dict[str, Any]) -> None:
         order_id = str(payload.get("order_id") or "")

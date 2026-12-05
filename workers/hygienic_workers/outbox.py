@@ -45,7 +45,7 @@ class OutboxWorker:
                           topic IN ('payment.initiate','payment.reconcile')
                           AND NOT %s
                         )
-                        AND NOT (topic = 'payout.send' AND NOT %s)
+                        AND NOT (topic IN ('payout.send','payout.reconcile') AND NOT %s)
                       ORDER BY created_at, id
                       FOR UPDATE SKIP LOCKED
                       LIMIT 1

@@ -36,6 +36,7 @@ def test_handlers_cover_database_outbox_topics() -> None:
     expected = {
         "vendor.registered",
         "payout.destination_change_requested",
+        "payout.reconcile",
         "order.status_changed",
         "specialist.applied",
         "consult.completed",
