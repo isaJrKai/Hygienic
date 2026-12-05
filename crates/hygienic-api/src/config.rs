@@ -49,8 +49,8 @@ impl Settings {
             },
             auth: AuthSettings {
                 supabase_url, jwt_secret,
-                jwt_audience: std::env::var("SUPABASE_JWT_AUDIENCE").ok(),
-                jwt_issuer: std::env::var("SUPABASE_JWT_ISSUER").ok(),
+                jwt_audience: std::env::var("SUPABASE_JWT_AUDIENCE").ok().filter(|value| !value.trim().is_empty()),
+                jwt_issuer: std::env::var("SUPABASE_JWT_ISSUER").ok().filter(|value| !value.trim().is_empty()),
             },
             security: SecuritySettings {
                 idempotency_ttl_hours: read_env("IDEMPOTENCY_TTL_HOURS", 24)?,
