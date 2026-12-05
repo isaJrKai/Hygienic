@@ -149,6 +149,7 @@ END $$;
 -- The runtime role deliberately has no direct SELECT grant on that table.
 
 -- 14. Agent spend limits are enforced atomically by PostgreSQL.
+SELECT set_config('app.role','system',true);
 UPDATE app.agents SET per_order_limit_ugx=10000,daily_limit_ugx=15000
  WHERE id='70000000-0000-0000-0000-00000000000a';
 DO $$
