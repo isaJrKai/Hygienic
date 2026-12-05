@@ -1,7 +1,7 @@
 from __future__ import annotations
 
-from typing import Any
 import uuid
+from typing import Any
 
 from psycopg.types.json import Jsonb
 
@@ -65,7 +65,8 @@ class EventHandlers:
                 await set_system_context(conn)
                 cur = await conn.execute(
                     """
-                    SELECT id, provider, our_ref, provider_request_id, payer_phone_e164, amount_ugx, status
+                    SELECT id, provider, our_ref, provider_request_id, payer_phone_e164,
+                           amount_ugx, status
                       FROM app.payments WHERE id = %s FOR UPDATE
                     """,
                     (payment_id,),
@@ -126,7 +127,7 @@ class EventHandlers:
                 await set_system_context(conn)
                 cur = await conn.execute(
                     """
-                    SELECT id, our_ref, provider, provider_request_id, status, amount_ugx
+                    SELECT id, provider, provider_request_id, status, amount_ugx
                       FROM app.payments WHERE id = %s FOR UPDATE
                     """,
                     (payment_id,),
@@ -136,7 +137,6 @@ class EventHandlers:
                     raise PermanentJobError("payment record does not exist")
                 if row["status"] not in {"initiated", "pending"}:
                     return
-                our_ref = row["our_ref"]
                 provider = row["provider"]
                 provider_request_id = row["provider_request_id"]
                 if provider_request_id is None:
@@ -190,7 +190,8 @@ class EventHandlers:
                     """
                     SELECT p.id, p.vendor_id, p.specialist_id, p.amount_ugx,
                            p.destination_phone_e164, p.network, p.status, p.our_ref,
-                           p.approved_by, p.second_approved_by, p.requires_second_approval, p.provider_request_id,
+                           p.approved_by, p.second_approved_by,
+                           p.requires_second_approval, p.provider_request_id,
                            CASE WHEN p.vendor_id IS NOT NULL THEN v.payout_phone_e164
                                 ELSE s.payout_phone_e164 END AS current_phone,
                            CASE WHEN p.vendor_id IS NOT NULL THEN v.payout_network
