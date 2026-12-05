@@ -37,7 +37,7 @@ jobs:
         run: supabase db lint --level warning
 
       - name: Run database tests
-        run: ./scripts/db-test.sh
+        run: bash ./scripts/db-test.sh
 
       - name: Verify migration reproducibility
         run: |
