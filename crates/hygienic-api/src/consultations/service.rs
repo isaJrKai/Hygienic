@@ -20,10 +20,10 @@ pub async fn search_specialists(
 
     let rows = sqlx::query!(
         r#"
-        SELECT s.id, s.slug::text AS slug, s.display_name,
-               s.specialist_type, s.scope_flag, s.headline, s.languages,
-               COALESCE(AVG(r.rating) FILTER (WHERE r.status = 'published'), 0)::numeric(3,2)
-                 AS average_rating
+        SELECT s.id AS "id!", s.slug::text AS "slug!", s.display_name AS "display_name!",
+               s.specialist_type::text AS "specialist_type!", s.scope_flag::text AS "scope_flag!",
+               s.headline, s.languages AS "languages!",
+               COALESCE(AVG(r.rating) FILTER (WHERE r.status = 'published'), 0)::float8 AS "average_rating!"
         FROM app.specialists s
         LEFT JOIN app.consult_reviews r ON r.specialist_id = s.id
         WHERE s.status = 'approved'
@@ -52,12 +52,7 @@ pub async fn search_specialists(
             scope_flag: row.scope_flag,
             headline: row.headline,
             languages: row.languages,
-            average_rating: row
-                .average_rating
-                .unwrap_or_default()
-                .to_string()
-                .parse()
-                .unwrap_or(0.0),
+            average_rating: row.average_rating,
         })
         .collect())
 }
@@ -76,7 +71,7 @@ pub async fn slots(
     let rows = sqlx::query_as!(
         SlotDto,
         r#"
-        SELECT slot_start, slot_end
+        SELECT slot_start AS "slot_start!", slot_end AS "slot_end!"
         FROM app.available_slots($1,$2,$3,$4)
         "#,
         specialist_id,
@@ -113,7 +108,7 @@ pub async fn create_booking(
     .await?
     .ok_or(ApiError::NotFound)?;
 
-    if service.specialist_status != "approved" {
+    if service.specialist_status.as_deref() != Some("approved") {
         return Err(ApiError::Conflict(
             "this specialist is not accepting bookings".to_string(),
         ));
@@ -162,7 +157,7 @@ pub async fn create_booking(
 
     if category
         .as_ref()
-        .is_some_and(|row| row.age_scope == "adult_only" && !payload.age_confirmed)
+        .is_some_and(|row| row.age_scope.as_deref() == Some("adult_only") && !payload.age_confirmed)
     {
         return Err(ApiError::Validation(
             "confirm that the client is at least 18 for this consultation".to_string(),
@@ -171,7 +166,7 @@ pub async fn create_booking(
 
     let sensitivity = category
         .as_ref()
-        .map(|row| row.sensitivity.as_str())
+        .map(|row| row.sensitivity.as_deref().unwrap_or("standard"))
         .unwrap_or("standard");
 
     let payment_method = if service.is_free {
@@ -211,8 +206,8 @@ pub async fn create_booking(
               age_confirmed, guardian_user_id, confirmed_at
             )
             VALUES (
-              $1,$2,$3,$4,$5,$6::app.consult_mode,$7::app.booking_status,
-              $8,$9::app.sensitivity,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,
+              $1,$2,$3,$4,$5,$6::text::app.consult_mode,$7::text::app.booking_status,
+              $8,$9::text::app.sensitivity,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,
               CASE WHEN $7 = 'confirmed' THEN now() ELSE NULL END
             )
             "#,
@@ -350,10 +345,10 @@ pub async fn list_bookings(
     let rows = sqlx::query_as!(
         BookingDto,
         r#"
-        SELECT b.id, b.booking_number, b.specialist_id,
-               s.display_name AS specialist_name, cs.title AS service_title,
-               b.mode::text AS mode, b.status::text AS status,
-               b.scheduled_start, b.scheduled_end, b.price_ugx, b.version
+        SELECT b.id AS "id!", b.booking_number AS "booking_number!", b.specialist_id AS "specialist_id!",
+               s.display_name AS "specialist_name!", cs.title AS "service_title!",
+               b.mode::text AS "mode!", b.status::text AS "status!",
+               b.scheduled_start, b.scheduled_end, b.price_ugx AS "price_ugx!", b.version AS "version!"
         FROM app.bookings b
         JOIN app.specialists s ON s.id = b.specialist_id
         JOIN app.consult_services cs ON cs.id = b.service_id
@@ -378,7 +373,7 @@ pub async fn send_message(
 
     let booking = sqlx::query!(
         r#"
-        SELECT client_user_id, specialist_id, status::text AS status
+        SELECT client_user_id AS "client_user_id!", specialist_id AS "specialist_id!", status::text AS "status!"
         FROM app.bookings
         WHERE id = $1
         "#,
@@ -388,7 +383,7 @@ pub async fn send_message(
     .await?
     .ok_or(ApiError::NotFound)?;
 
-    if !matches!(booking.status.as_str(), "confirmed" | "in_progress") {
+    if !matches!(booking.status.as_deref(), Some("confirmed" | "in_progress")) {
         return Err(ApiError::Conflict(
             "messages are available only during a confirmed consultation".to_string(),
         ));
@@ -518,7 +513,7 @@ pub async fn change_status(
     let changed = sqlx::query!(
         r#"
         UPDATE app.bookings
-           SET status = $2::app.booking_status,
+           SET status = $2::text::app.booking_status,
                cancel_reason = COALESCE($3, cancel_reason)
          WHERE id = $1 AND version = $4
         "#,

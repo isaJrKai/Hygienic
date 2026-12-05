@@ -54,7 +54,7 @@ pub async fn apply(
           id_doc_key, indemnity_doc_key
         )
         VALUES (
-          $1,$2,$3,$4,$5,$6,$7,$8,
+          $1,$2::text,$3,$4,$5,$6,$7,$8,
           $9::text[]::app.consult_mode[],$10,$11,$12,$13,$14,$15
         )
         RETURNING id AS "id!", slug::text AS "slug!", display_name AS "display_name!", specialist_type::text AS "specialist_type!",
@@ -169,9 +169,9 @@ pub async fn update_profile(
                in_person_address = COALESCE($7, in_person_address),
                agent_visible = COALESCE($8, agent_visible)
          WHERE id = $1 AND deleted_at IS NULL
-         RETURNING id, slug::text AS slug, display_name, specialist_type,
-                   scope_flag, status::text AS status, headline, bio,
-                   languages, commission_bps
+         RETURNING id AS "id!", slug::text AS "slug!", display_name AS "display_name!", specialist_type::text AS "specialist_type!",
+                   scope_flag::text AS "scope_flag!", status::text AS "status!", headline, bio,
+                   languages AS "languages!", commission_bps AS "commission_bps!"
         "#,
         specialist_id,
         payload.display_name,
@@ -259,15 +259,15 @@ pub async fn upsert_service(
                 r#"
                 UPDATE app.consult_services
                    SET title = $3,
-                       mode = $4::app.consult_mode,
+                       mode = $4::text::app.consult_mode,
                        duration_min = $5,
                        price_ugx = $6,
                        is_free = $7,
                        description = $8,
                        is_active = $9
                  WHERE id = $2 AND specialist_id = $1
-                 RETURNING id, title, mode::text AS mode, duration_min,
-                           price_ugx, is_free, description, is_active
+                 RETURNING id AS "id!", title AS "title!", mode::text AS "mode!", duration_min AS "duration_min!",
+                           price_ugx AS "price_ugx!", is_free AS "is_free!", description, is_active AS "is_active!"
                 "#,
                 specialist_id,
                 id,
@@ -290,7 +290,7 @@ pub async fn upsert_service(
                   specialist_id, title, mode, duration_min, price_ugx,
                   is_free, description, is_active
                 )
-                VALUES ($1,$2,$3::app.consult_mode,$4,$5,$6,$7,$8)
+                VALUES ($1,$2,$3::text::app.consult_mode,$4,$5,$6,$7,$8)
                 RETURNING id AS "id!", title AS "title!", mode::text AS "mode!", duration_min AS "duration_min!",
                           price_ugx AS "price_ugx!", is_free AS "is_free!", description, is_active AS "is_active!"
                 "#,
@@ -438,7 +438,7 @@ pub async fn complete_consultation(
     .await?
     .ok_or(ApiError::NotFound)?;
 
-    if booking.status.as_deref() != Some("in_progress") {
+    if booking.status.as_str() != "in_progress" {
         return Err(ApiError::Conflict(
             "only an active consultation can be completed".to_string(),
         ));

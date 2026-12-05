@@ -90,7 +90,7 @@ pub async fn moderate_specialist(
     sqlx::query!(
         r#"
         UPDATE app.specialists
-           SET status = $2::app.specialist_status,
+           SET status = $2::text::app.specialist_status,
                verified_by = $3,
                verified_at = CASE WHEN $2 = 'approved' THEN now() ELSE verified_at END,
                review_note = $4

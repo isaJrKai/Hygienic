@@ -35,9 +35,9 @@ pub async fn create_vendor(
         INSERT INTO app.vendors
           (slug, name, tagline, description, owner_user_id, division,
            pickup_address, contact_phone_e164)
-        VALUES ($1,$2,$3,$4,$5,$6,$7,$8)
-        RETURNING id, slug::text AS slug, name, status, division, tagline,
-                  description, pickup_address, commission_bps, agent_visible
+        VALUES ($1::text,$2,$3,$4,$5,$6,$7,$8)
+        RETURNING id AS "id!", slug::text AS "slug!", name AS "name!", status::text AS "status!", division::text AS "division!", tagline,
+                  description, pickup_address AS "pickup_address!", commission_bps AS "commission_bps!", agent_visible AS "agent_visible!"
         "#,
         slug,
         payload.name,
@@ -195,7 +195,7 @@ pub async fn create_product(
         INSERT INTO app.products
           (vendor_id, category_id, slug, name, brand, description,
            ingredients, usage_notes, attributes, agent_visible, status)
-        VALUES ($1,$2,$3,$4,$5,$6,$7,$8,COALESCE($9,'{}'::jsonb),$10,'draft')
+        VALUES ($1,$2,$3::text,$4,$5,$6,$7,$8,COALESCE($9,'{}'::jsonb),$10,'draft')
         RETURNING id AS "id!", slug::text AS "slug!", name AS "name!", status::text AS "status!", category_id AS "category_id!",
                   agent_visible AS "agent_visible!", updated_at AS "updated_at!"
         "#,
@@ -235,7 +235,7 @@ pub async fn update_product(
         r#"
         UPDATE app.products
            SET category_id = $3,
-               slug = $4,
+               slug = $4::text,
                name = $5,
                brand = $6,
                description = $7,
@@ -245,8 +245,8 @@ pub async fn update_product(
                agent_visible = $11,
                status = CASE WHEN status = 'active' THEN 'pending_review' ELSE status END
          WHERE id = $2 AND vendor_id = $1 AND deleted_at IS NULL
-         RETURNING id, slug::text AS "slug!", name, status, category_id,
-                   agent_visible, updated_at
+         RETURNING id AS "id!", slug::text AS "slug!", name AS "name!", status::text AS "status!", category_id AS "category_id!",
+                   agent_visible AS "agent_visible!", updated_at AS "updated_at!"
         "#,
         vendor_id,
         product_id,
@@ -543,8 +543,8 @@ pub async fn request_payout_destination(
     sqlx::query!(
         r#"
         INSERT INTO app.outbox (topic, aggregate_id, payload)
-        VALUES ('payout.destination_change_requested', $1,
-                jsonb_build_object('vendor_id', $1))
+        VALUES ('payout.destination_change_requested', $1::uuid,
+                jsonb_build_object('vendor_id', $1::uuid))
         "#,
         vendor_id
     )
