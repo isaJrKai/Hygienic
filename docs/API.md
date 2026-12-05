@@ -63,7 +63,7 @@ Success responses use `{ "data": ... }`. Errors use `{ "error": { "code": ..., "
   }
   ```
 
-Every state-changing request should include an `Idempotency-Key` header (8–128 characters). Checkout rechecks locked stock and frozen prices, reserves stock and writes order, audit and outbox records in the same database transaction. Since the runtime role has no direct write grants on inventory ledger, payments, audit or outbox tables, narrowly scoped SECURITY DEFINER routines validate ownership and checkout parameters before performing those writes. Mobile-money initiation remains pending until a later provider callback/reconciliation component confirms it. The API never declares mobile-money successful.
+Every state-changing request should include an `Idempotency-Key` header (8–128 characters). Checkout rechecks frozen prices and atomically reserves stock only when the current variant price still equals the quoted unit price. The reservation function takes the row lock through its conditional update. Orders, audit and outbox records are written in the same database transaction. Quote snapshots are immutable after creation; shoppers can only confirm an open quote and checkout can only consume a confirmed quote with that shopper's own orders. Since the runtime role has no direct write grants on inventory ledger, payments, audit or outbox tables, narrowly scoped SECURITY DEFINER routines validate ownership and checkout parameters before performing those writes. Mobile-money initiation remains pending until a later provider callback/reconciliation component confirms it. The API never declares mobile-money successful.
 
 ### Orders
 
