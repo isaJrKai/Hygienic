@@ -88,6 +88,11 @@ jobs:
           DATABASE_URL: postgresql://hygienic_app:hygienic-local-ci-password@127.0.0.1:54322/postgres
         run: cargo test --workspace --all-targets
 
+      - name: Run Part 3 database-backed integration tests
+        env:
+          DATABASE_URL: postgresql://hygienic_app:hygienic-local-ci-password@127.0.0.1:54322/postgres
+        run: cargo test --workspace --all-targets -- --ignored
+
       - name: Upload generated Cargo lockfile
         uses: actions/upload-artifact@v4
         with:
