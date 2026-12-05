@@ -64,7 +64,3 @@ VALUES
 ON CONFLICT (id) DO NOTHING;
 
 Seed users, vendors, specialists, orders and payments through a separate test fixture, not the general seed file. Creating rows in auth.users directly is version-sensitive and must use the current Supabase test helpers or Auth Admin API.
-
-5. Database tests
-
-The SQL tests run inside transactions and roll back. They use direct profile fixture rows with deferred constraints only where the local Supabase Auth schema permits it. If the installed Supabase version rejects direct identity fixtures, the agent must create identities with the local Auth Admin endpoint before invoking these files.
