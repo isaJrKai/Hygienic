@@ -62,5 +62,3 @@ VALUES
 ('30000000-0000-0000-0000-000000000005','kawempe','Kawempe','kawempe',7000,150000,75,180,true),
 ('30000000-0000-0000-0000-000000000006','wakiso-edge','Wakiso edge','wakiso',10000,200000,90,240,false)
 ON CONFLICT (id) DO NOTHING;
-
-Seed users, vendors, specialists, orders and payments through a separate test fixture, not the general seed file. Creating rows in auth.users directly is version-sensitive and must use the current Supabase test helpers or Auth Admin API.
