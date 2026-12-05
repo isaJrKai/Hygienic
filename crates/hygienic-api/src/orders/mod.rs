@@ -6,7 +6,7 @@ use crate::{
     db::rls::{enrich_user_context, set_request_context},
     error::ApiError,
     http::{extract::Authenticated, response::ApiOk},
-    orders::{dto::*, repo},
+    orders::dto::*,
     pagination::{Page, PageQuery},
 };
 
