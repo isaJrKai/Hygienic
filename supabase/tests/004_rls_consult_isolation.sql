@@ -40,7 +40,7 @@ SELECT set_config('app.user_id','00000000-0000-0000-0000-00000000000f',true);
 SELECT set_config('app.specialist_id','',true);
 SELECT set_config('app.role','shopper',true);
 
-DO $
+DO $$
 BEGIN
   BEGIN
     INSERT INTO app.consult_reviews
@@ -53,7 +53,6 @@ BEGIN
     RAISE EXCEPTION 'client attached a review to the wrong specialist';
   EXCEPTION WHEN insufficient_privilege THEN
     NULL;
-  END;
-END $;
+  END;\nEND $$;
 
 ROLLBACK;
