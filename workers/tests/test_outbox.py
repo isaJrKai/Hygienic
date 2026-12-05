@@ -37,6 +37,7 @@ def test_handlers_cover_database_outbox_topics() -> None:
         "vendor.registered",
         "payout.destination_change_requested",
         "payout.reconcile",
+        "payout.status_changed",
         "order.status_changed",
         "specialist.applied",
         "consult.completed",

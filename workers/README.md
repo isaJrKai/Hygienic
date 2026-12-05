@@ -10,7 +10,7 @@ The worker process is a separate backend runtime. It consumes the PostgreSQL tra
 - Materialise idempotent generic in-app notifications for order status and consultation-message events.
 - Dispatch queued SMS/WhatsApp notifications only with explicit per-channel recipient opt-in and an enabled provider adapter.
 - Periodically enqueue reconciliation for initiated/pending payments and processing for already-approved payouts, only when the corresponding provider adapter is deliberately enabled.
-- Record provider status observations as immutable evidence, including provider-reported amount/currency and an expected-amount match flag. Observations do not themselves settle an order or post ledger entries.
+- Record provider status observations as immutable evidence, including provider-reported amount/currency and an expected-amount match flag. A worker-only database function atomically settles verified payments and posts balanced ledger entries; payout settlement allocates the exact outstanding earnings before confirming a transfer.
 - Enforce payout approval fields, including two distinct approvers above the database threshold.
 - Keep provider integrations behind strict contracts; no provider is enabled by default.
 
