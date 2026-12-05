@@ -167,22 +167,12 @@ pub async fn moderate_product(
     )
     .await?;
 
-    sqlx::query!(
-        r#"
-        INSERT INTO app.outbox (topic, aggregate_id, payload)
-        VALUES (
-          'product.moderated', $1,
-          jsonb_build_object(
-            'product_id', $1::uuid, 'vendor_id', $2::uuid, 'status', $3::text
-          )
-        )
-        "#,
-        product_id,
-        before.vendor_id,
-        status
-    )
-    .execute(&mut **tx)
-    .await?;
+    sqlx::query("SELECT app.enqueue_product_moderated($1, $2, $3)")
+        .bind(product_id)
+        .bind(before.vendor_id)
+        .bind(status)
+        .execute(&mut **tx)
+        .await?;
 
     Ok(())
 }
@@ -296,7 +286,7 @@ pub async fn decide_payout_destination(
 
 async fn audit_decision(
     tx: &mut Transaction<'_, Postgres>,
-    ctx: &crate::auth::context::RequestContext,
+    _ctx: &crate::auth::context::RequestContext,
     action: &str,
     entity_type: &str,
     entity_id: Uuid,
@@ -304,28 +294,14 @@ async fn audit_decision(
     after: &str,
     reason: &str,
 ) -> Result<(), ApiError> {
-    sqlx::query!(
-        r#"
-        INSERT INTO app.audit_log (
-          actor_user_id, actor_role, action, entity_type, entity_id,
-          reason, before, after, request_id
-        )
-        VALUES (
-          $1, app.current_role_name(), $2, $3, $4, $5,
-          jsonb_build_object('status', $6::text),
-          jsonb_build_object('status', $7::text),
-          current_setting('app.request_id', true)
-        )
-        "#,
-        ctx.user_id(),
-        action,
-        entity_type,
-        entity_id,
-        reason,
-        before,
-        after
-    )
-    .execute(&mut **tx)
-    .await?;
+    sqlx::query("SELECT app.record_admin_decision($1, $2, $3, $4, $5, $6)")
+        .bind(action)
+        .bind(entity_type)
+        .bind(entity_id)
+        .bind(reason)
+        .bind(before)
+        .bind(after)
+        .execute(&mut **tx)
+        .await?;
     Ok(())
 }
