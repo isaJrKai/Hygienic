@@ -41,6 +41,11 @@ class OutboxWorker:
                       WHERE processed_at IS NULL
                         AND next_attempt_at <= now()
                         AND (locked_until IS NULL OR locked_until < now())
+                        AND NOT (
+                          topic IN ('payment.initiate','payment.reconcile')
+                          AND NOT %s
+                        )
+                        AND NOT (topic = 'payout.send' AND NOT %s)
                       ORDER BY created_at, id
                       FOR UPDATE SKIP LOCKED
                       LIMIT 1
@@ -52,7 +57,12 @@ class OutboxWorker:
                      WHERE o.id = c.id
                     RETURNING o.id, o.topic, o.aggregate_id, o.payload, o.attempts
                     """,
-                    (self.settings.lease_seconds, self.settings.worker_name),
+                    (
+                        self.settings.payment_provider_enabled,
+                        self.settings.payout_provider_enabled,
+                        self.settings.lease_seconds,
+                        self.settings.worker_name,
+                    ),
                 )
                 row = await cur.fetchone()
                 if row is None:
