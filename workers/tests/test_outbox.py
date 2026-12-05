@@ -3,6 +3,8 @@ from __future__ import annotations
 import pytest
 
 from hygienic_workers.errors import PermanentJobError
+from hygienic_workers.handlers import EventHandlers
+from hygienic_workers.providers import UnconfiguredPaymentProvider, UnconfiguredPayoutProvider
 
 
 def test_unknown_event_is_permanent() -> None:
@@ -22,3 +24,24 @@ async def test_notification_payload_contract_is_generic() -> None:
     payload = {"booking_id": "opaque-id"}
     assert set(payload) == {"booking_id"}
     assert not {"message", "body", "diagnosis", "service_name"}.intersection(payload)
+
+
+
+def test_handlers_cover_database_outbox_topics() -> None:
+    registry = EventHandlers(
+        "postgresql://hygienic_worker:test@127.0.0.1:5432/postgres",
+        UnconfiguredPaymentProvider(),
+        UnconfiguredPayoutProvider(),
+    ).registry()
+    expected = {
+        "vendor.registered",
+        "payout.destination_change_requested",
+        "order.status_changed",
+        "specialist.applied",
+        "consult.completed",
+        "payment.initiate",
+        "consult.message_created",
+        "product.moderated",
+        "payout.destination_change_decided",
+    }
+    assert expected.issubset(registry)
