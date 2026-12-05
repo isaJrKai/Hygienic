@@ -31,7 +31,7 @@ BEGIN
       ('00000000-0000-0000-0000-00000000000a',
        'Unsafe Agent',
        'unsafe-test',
-       digest('test-token','sha256'),
+       extensions.digest('test-token','sha256'),
        ARRAY['order:create'],
        0,
        0,
