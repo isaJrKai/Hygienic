@@ -11,7 +11,7 @@ BEGIN
     RAISE EXCEPTION 'hygienic_app must not receive direct INSERT on audit, payments or outbox';
   END IF;
 
-  IF NOT has_function_privilege(current_user, 'app.reserve_checkout_stock(uuid,uuid,integer)', 'EXECUTE')
+  IF NOT has_function_privilege(current_user, 'app.reserve_checkout_stock(uuid,uuid,integer,bigint)', 'EXECUTE')
      OR NOT has_function_privilege(current_user, 'app.record_checkout_order(uuid)', 'EXECUTE')
      OR NOT has_function_privilege(current_user, 'app.create_checkout_payment(uuid,text,text,text,text)', 'EXECUTE') THEN
     RAISE EXCEPTION 'runtime role is missing a constrained checkout function grant';
@@ -39,7 +39,8 @@ BEGIN
     PERFORM app.reserve_checkout_stock(
       '00000000-0000-0000-0000-000000000001',
       '00000000-0000-0000-0000-000000000002',
-      1
+      1,
+      5000
     );
     RAISE EXCEPTION 'stock reservation must reject missing user context';
   EXCEPTION WHEN insufficient_privilege THEN
