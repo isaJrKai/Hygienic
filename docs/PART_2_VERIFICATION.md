@@ -12,7 +12,7 @@ Part 1 is already applied to the dedicated Supabase project and its migration hi
 
 Migration `20261205151206_checkout_privileged_writes.sql` adds three tightly scoped SECURITY DEFINER routines for stock reservation, order audit/outbox recording and payment initiation. The routines pin `search_path`, validate the current shopper/order relationship and are executable only by `hygienic_app`. The runtime role still has no direct INSERT privilege on `audit_log`, `payments` or `outbox`. Security Advisor returned zero findings after the migration.
 
-The Part 2 SQL regression test `008_checkout_write_boundary.sql` checks those grants, function privileges, pinned search paths and rejection of calls without authenticated user context.
+The Part 2 SQL regression tests `008_checkout_write_boundary.sql` and `009_quote_snapshot_immutability.sql` check those grants, function privileges, pinned search paths, rejection of calls without authenticated user context, immutability of the quote snapshot, the permitted confirmation/consumption transitions, and rejection of quote total/line changes. Checkout stock reservation compares the stored variant price against the quoted unit price in the same conditional update that reserves stock.
 
 ## Security and trust boundaries
 
