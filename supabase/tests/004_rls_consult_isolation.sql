@@ -53,6 +53,7 @@ BEGIN
     RAISE EXCEPTION 'client attached a review to the wrong specialist';
   EXCEPTION WHEN insufficient_privilege THEN
     NULL;
-  END;\nEND $$;
+  END;
+END $$;
 
 ROLLBACK;
