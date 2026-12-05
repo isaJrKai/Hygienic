@@ -1,0 +1,99 @@
+name: Rust API
+
+on:
+  pull_request:
+    branches:
+      - build/hygienic-marketplace
+    paths:
+      - "Cargo.toml"
+      - "Cargo.lock"
+      - "crates/**"
+      - "supabase/**"
+      - "docs/API.md"
+      - "docs/PART_2_VERIFICATION.md"
+      - ".github/workflows/rust-api.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: hygienic-rust-api-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  rust-api:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      APP_ENV: test
+      APP_BASE_URL: http://localhost:3000
+      APP_ALLOWED_ORIGINS: http://localhost:3000
+      SUPABASE_URL: http://127.0.0.1:54321
+      SUPABASE_JWT_SECRET: local-ci-only-jwt-secret-never-use-outside-ci-0123456789
+      SUPABASE_JWT_AUDIENCE: authenticated
+      SUPABASE_JWT_ISSUER: ""
+      DB_MAX_CONNECTIONS: 4
+      DB_ACQUIRE_TIMEOUT_SECONDS: 5
+      IDEMPOTENCY_TTL_HOURS: 24
+      QUOTE_TTL_MINUTES: 10
+      PENDING_PAYMENT_EXPIRY_MINUTES: 15
+      MAX_CHECKOUT_LINES: 100
+      MAX_ORDER_UGX_WITHOUT_AGENT_CONFIRMATION: 0
+      RUST_LOG: hygienic_api=info,tower_http=info,sqlx=warn
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install Rust toolchain
+        uses: actions-rust-lang/setup-rust-toolchain@v1
+        with:
+          toolchain: stable
+          components: clippy, rustfmt
+
+      - name: Cache Rust dependencies
+        uses: Swatinem/rust-cache@v2
+
+      - name: Install Supabase CLI
+        uses: supabase/setup-cli@v1
+        with:
+          version: 3.5.0
+
+      - name: Start local Supabase
+        run: supabase start
+
+      - name: Reset local database and apply all migrations
+        run: supabase db reset
+
+      - name: Run restricted-role database tests
+        run: bash ./scripts/db-test.sh
+
+      - name: Set local-only runtime role password
+        run: |
+          psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" -v ON_ERROR_STOP=1 \
+            -c "ALTER ROLE hygienic_app WITH PASSWORD 'hygienic-local-ci-password';"
+
+      - name: Verify Rust formatting
+        run: cargo fmt --all -- --check
+
+      - name: Run Clippy
+        env:
+          DATABASE_URL: postgresql://hygienic_app:hygienic-local-ci-password@127.0.0.1:54322/postgres
+        run: cargo clippy --workspace --all-targets -- -D warnings
+
+      - name: Run Rust tests
+        env:
+          DATABASE_URL: postgresql://hygienic_app:hygienic-local-ci-password@127.0.0.1:54322/postgres
+        run: cargo test --workspace --all-targets
+
+      - name: Upload generated Cargo lockfile
+        uses: actions/upload-artifact@v4
+        with:
+          name: hygienic-cargo-lock
+          path: Cargo.lock
+          if-no-files-found: error
+          retention-days: 7
+
+      - name: Stop local Supabase
+        if: always()
+        run: supabase stop --no-backup
