@@ -5,8 +5,13 @@ import logging
 
 from .config import Settings
 from .handlers import EventHandlers
+from .notifications import NotificationWorker
 from .outbox import OutboxWorker
-from .providers import UnconfiguredPaymentProvider, UnconfiguredPayoutProvider
+from .providers import (
+    UnconfiguredNotificationProvider,
+    UnconfiguredPaymentProvider,
+    UnconfiguredPayoutProvider,
+)
 from .scheduler import scheduler_forever
 
 
@@ -22,7 +27,13 @@ def build_worker(settings: Settings) -> OutboxWorker:
 
 async def serve(settings: Settings) -> None:
     worker = build_worker(settings)
-    await asyncio.gather(worker.run_forever(), scheduler_forever(settings))
+    tasks = [worker.run_forever(), scheduler_forever(settings)]
+    if settings.notification_provider_enabled:
+        notifier = NotificationWorker(
+            settings, UnconfiguredNotificationProvider()
+        )
+        tasks.append(notifier.run_forever())
+    await asyncio.gather(*tasks)
 
 
 def run() -> None:

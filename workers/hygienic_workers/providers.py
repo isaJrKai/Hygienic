@@ -35,6 +35,12 @@ class NotificationProvider(Protocol):
     ) -> str: ...
 
 
+class NotificationProvider(Protocol):
+    async def send(
+        self, *, destination: str, template: str, payload: dict, idempotency_key: str
+    ) -> str: ...
+
+
 class PayoutProvider(Protocol):
     async def send(
         self, *, destination: str, network: str, amount_ugx: int, our_ref: str
@@ -53,6 +59,13 @@ class UnconfiguredPaymentProvider:
 
     async def status(self, *, our_ref: str) -> ProviderPaymentResult:
         raise ProviderNotConfigured("payment status adapter is not configured")
+
+
+class UnconfiguredNotificationProvider:
+    async def send(
+        self, *, destination: str, template: str, payload: dict, idempotency_key: str
+    ) -> str:
+        raise ProviderNotConfigured("SMS/WhatsApp provider adapter is not configured")
 
 
 class UnconfiguredPayoutProvider:

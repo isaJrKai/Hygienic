@@ -16,6 +16,7 @@ class Settings:
     allow_remote_db: bool = False
     payment_provider_enabled: bool = False
     payout_provider_enabled: bool = False
+    notification_provider_enabled: bool = False
 
     @classmethod
     def from_env(cls) -> Settings:

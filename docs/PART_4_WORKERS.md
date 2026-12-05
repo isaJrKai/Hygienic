@@ -15,6 +15,7 @@ The worker connects only as `hygienic_worker`. Each database transaction sets tr
 - `payout.send`: only considers a payout in `approved` state, requires a first approver and enforces two distinct approvers when the DB marks second approval required. The provider call is idempotent on `our_ref`.
 - `order.status_changed`: creates a generic, idempotent in-app notice for the shopper.
 - `consult.message_created`: creates generic, idempotent in-app notices for both participants. It never reads encrypted message content.
+- The notification dispatcher leases queued SMS/WhatsApp rows only when the recipient has opted in to that exact channel; unconsented or unreachable messages are suppressed. Provider transport is disabled by default.
 - Vendor/specialist moderation and payout-destination events are acknowledged for human workflows; workers do not approve identities or payout destinations.
 
 ## Payment and payout invariants
@@ -28,4 +29,4 @@ The worker connects only as `hygienic_worker`. Each database transaction sets tr
 
 The Part 4 migrations add outbox deduplication, notification idempotency/lease fields and an immutable payment-provider-observation ledger. Existing RLS and least-privilege grants are retained. Python CI runs Ruff, mypy and pytest; database CI applies all migrations and executes SQL security tests.
 
-Provider-specific MTN MoMo/Airtel Money callbacks, SMS/WhatsApp transports, production credentials, containers and scheduler deployment require official provider contracts and release configuration. Those are not fabricated as part of this source stage.
+Provider-specific MTN MoMo/Airtel Money callbacks, SMS/WhatsApp provider transports, production credentials, containers and scheduler deployment require official provider contracts and release configuration. Those are not fabricated as part of this source stage.
