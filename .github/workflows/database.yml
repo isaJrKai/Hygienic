@@ -13,8 +13,8 @@ on:
       - "scripts/db-*.sh"
 
 concurrency:
-  group: hygienic-database-${{ github.ref }}
-  cancel-in-progress: true
+  group: hygienic-supabase-${{ github.ref }}
+  cancel-in-progress: false
 
 permissions:
   contents: read
@@ -30,6 +30,9 @@ jobs:
       - uses: supabase/setup-cli@v1
         with:
           version: 3.5.0
+
+      - name: Clean stale local Supabase
+        run: supabase stop --no-backup || true
 
       - name: Start local Supabase
         run: supabase start
