@@ -38,7 +38,7 @@ pub async fn list_orders(
 
 pub async fn set_status(
     tx: &mut Transaction<'_, Postgres>,
-    ctx: &RequestContext,
+    _ctx: &RequestContext,
     vendor_id: Uuid,
     order_id: Uuid,
     payload: VendorOrderStatusRequest,
@@ -90,36 +90,13 @@ pub async fn set_status(
     .map_err(map_transition_error)?
     .ok_or(ApiError::Conflict("order was modified concurrently".to_string()))?;
 
-    sqlx::query!(
-        r#"
-        INSERT INTO app.audit_log
-          (actor_user_id, actor_role, vendor_id, action, entity_type, entity_id,
-           before, after, request_id)
-        VALUES ($1, app.current_role_name(), $2, 'order.status_changed', 'order', $3,
-                jsonb_build_object('status', $4::text),
-                jsonb_build_object('status', $5::text),
-                current_setting('app.request_id', true))
-        "#,
-        ctx.user_id(),
-        vendor_id,
-        order_id,
-        before.status,
-        payload.status
-    )
-    .execute(&mut **tx)
-    .await?;
-
-    sqlx::query!(
-        r#"
-        INSERT INTO app.outbox (topic, aggregate_id, payload)
-        VALUES ('order.status_changed', $1,
-                jsonb_build_object('order_id', $1::uuid, 'status', $2::text))
-        "#,
-        order_id,
-        payload.status
-    )
-    .execute(&mut **tx)
-    .await?;
+    sqlx::query("SELECT app.record_vendor_order_status($1, $2, $3, $4)")
+        .bind(order_id)
+        .bind(vendor_id)
+        .bind(&before.status)
+        .bind(&payload.status)
+        .execute(&mut **tx)
+        .await?;
 
     Ok(updated)
 }

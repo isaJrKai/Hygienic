@@ -106,38 +106,10 @@ pub async fn apply(
         _ => ApiError::Database(error),
     })?;
 
-    sqlx::query!(
-        r#"
-        INSERT INTO app.audit_log (
-          actor_user_id, actor_role, specialist_id, action,
-          entity_type, entity_id, after, request_id
-        )
-        VALUES (
-          $1, app.current_role_name(), $2, 'specialist.applied',
-          'specialist', $2,
-          jsonb_build_object('specialist_type', $3::text),
-          current_setting('app.request_id', true)
-        )
-        "#,
-        user_id,
-        row.id,
-        payload.specialist_type
-    )
-    .execute(&mut **tx)
-    .await?;
-
-    sqlx::query!(
-        r#"
-        INSERT INTO app.outbox (topic, aggregate_id, payload)
-        VALUES (
-          'specialist.applied', $1,
-          jsonb_build_object('specialist_id', $1::uuid)
-        )
-        "#,
-        row.id
-    )
-    .execute(&mut **tx)
-    .await?;
+    sqlx::query("SELECT app.record_specialist_application($1)")
+        .bind(row.id)
+        .execute(&mut **tx)
+        .await?;
 
     Ok(SpecialistDto {
         id: row.id,
@@ -431,7 +403,7 @@ pub async fn add_exception(
 pub async fn complete_consultation(
     tx: &mut Transaction<'_, Postgres>,
     cipher: &ContentCipher,
-    ctx: &RequestContext,
+    _ctx: &RequestContext,
     specialist_id: Uuid,
     booking_id: Uuid,
     expected_version: i32,
@@ -509,40 +481,12 @@ pub async fn complete_consultation(
     .await
     .map_err(map_transition_error)?;
 
-    sqlx::query!(
-        r#"
-        INSERT INTO app.audit_log (
-          actor_user_id, actor_role, specialist_id, action,
-          entity_type, entity_id, after, request_id
-        )
-        VALUES (
-          $1, app.current_role_name(), $2, 'consult.completed',
-          'booking', $3,
-          jsonb_build_object('escalated', $4::boolean),
-          current_setting('app.request_id', true)
-        )
-        "#,
-        ctx.user_id(),
-        specialist_id,
-        booking_id,
-        payload.escalated
-    )
-    .execute(&mut **tx)
-    .await?;
-
-    sqlx::query!(
-        r#"
-        INSERT INTO app.outbox (topic, aggregate_id, payload)
-        VALUES (
-          'consult.completed', $1,
-          jsonb_build_object('booking_id', $1::uuid, 'specialist_id', $2::uuid)
-        )
-        "#,
-        booking_id,
-        specialist_id
-    )
-    .execute(&mut **tx)
-    .await?;
+    sqlx::query("SELECT app.record_specialist_completion($1, $2, $3)")
+        .bind(booking_id)
+        .bind(specialist_id)
+        .bind(payload.escalated)
+        .execute(&mut **tx)
+        .await?;
 
     Ok(())
 }

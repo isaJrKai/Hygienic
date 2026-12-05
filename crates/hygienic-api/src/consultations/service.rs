@@ -252,80 +252,30 @@ pub async fn create_booking(
         }
     }
 
-    let payment_id = if service.is_free {
-        None
+    let (provider, our_ref, payer) = if service.is_free {
+        (None, None, None)
     } else {
         let payer = payload
             .payer_phone
             .as_deref()
             .ok_or_else(|| ApiError::Validation("payer phone is required".to_string()))
             .and_then(phone::normalise_ug)?;
-
-        let id = Uuid::new_v4();
         let provider = if payment_method == "mtn_momo" {
-            "mtn_momo"
+            "mtn_momo".to_string()
         } else {
-            "airtel_money"
+            "airtel_money".to_string()
         };
-
-        sqlx::query!(
-            r#"
-            INSERT INTO app.payments (
-              id, booking_id, provider, our_ref,
-              payer_phone_e164, amount_ugx, status
-            )
-            VALUES ($1,$2,$3,$4,$5,$6,'initiated')
-            "#,
-            id,
-            booking_id,
-            provider,
-            ids::payment_ref(),
-            payer,
-            service.price_ugx
-        )
-        .execute(&mut **tx)
-        .await?;
-
-        sqlx::query!(
-            r#"
-            INSERT INTO app.outbox (topic, aggregate_id, payload)
-            VALUES (
-              'payment.initiate', $1,
-              jsonb_build_object(
-                'payment_id', $1::uuid, 'booking_id', $2::uuid, 'provider', $3::text
-              )
-            )
-            "#,
-            id,
-            booking_id,
-            provider
-        )
-        .execute(&mut **tx)
-        .await?;
-
-        Some(id)
+        (Some(provider), Some(ids::payment_ref()), Some(payer))
     };
 
-    sqlx::query!(
-        r#"
-        INSERT INTO app.audit_log (
-          actor_user_id, actor_role, specialist_id, action,
-          entity_type, entity_id, after, request_id
-        )
-        VALUES (
-          $1, app.current_role_name(), $2, 'booking.created',
-          'booking', $3,
-          jsonb_build_object('status', $4::text, 'price_ugx', $5::bigint),
-          current_setting('app.request_id', true)
-        )
-        "#,
-        user_id,
-        payload.specialist_id,
-        booking_id,
-        status,
-        service.price_ugx
+    let payment_id = sqlx::query_scalar::<_, Option<Uuid>>(
+        "SELECT app.record_consult_booking($1, $2, $3, $4)"
     )
-    .execute(&mut **tx)
+    .bind(booking_id)
+    .bind(provider.as_deref())
+    .bind(our_ref.as_deref())
+    .bind(payer.as_deref())
+    .fetch_one(&mut **tx)
     .await?;
 
     Ok(BookingCreatedDto {
@@ -373,7 +323,7 @@ pub async fn send_message(
 
     let booking = sqlx::query!(
         r#"
-        SELECT client_user_id AS "client_user_id!", specialist_id AS "specialist_id!", status::text AS status
+        SELECT client_user_id AS "client_user_id!", specialist_id AS "specialist_id!", status::text AS "status!"
         FROM app.bookings
         WHERE id = $1
         "#,
@@ -433,19 +383,11 @@ pub async fn send_message(
     .fetch_one(&mut **tx)
     .await?;
 
-    sqlx::query!(
-        r#"
-        INSERT INTO app.outbox (topic, aggregate_id, payload)
-        VALUES (
-          'consult.message_created', $1,
-          jsonb_build_object('booking_id', $1::uuid, 'message_id', $2::uuid)
-        )
-        "#,
-        booking_id,
-        row.id
-    )
-    .execute(&mut **tx)
-    .await?;
+    sqlx::query("SELECT app.record_consult_message_created($1, $2)")
+        .bind(booking_id)
+        .bind(row.id)
+        .execute(&mut **tx)
+        .await?;
 
     Ok(MessageDto {
         id: row.id,
@@ -492,7 +434,7 @@ pub async fn list_messages(
 
 pub async fn change_status(
     tx: &mut Transaction<'_, Postgres>,
-    ctx: &RequestContext,
+    _ctx: &RequestContext,
     booking_id: Uuid,
     payload: BookingStatusRequest,
 ) -> Result<(), ApiError> {
@@ -542,26 +484,12 @@ pub async fn change_status(
         ));
     }
 
-    sqlx::query!(
-        r#"
-        INSERT INTO app.audit_log (
-          actor_user_id, actor_role, specialist_id, action,
-          entity_type, entity_id, before, after, request_id
-        )
-        SELECT $1, app.current_role_name(), specialist_id,
-               'booking.status_changed', 'booking', id,
-               jsonb_build_object('status', $2::text),
-               jsonb_build_object('status', $3::text),
-               current_setting('app.request_id', true)
-        FROM app.bookings WHERE id = $4
-        "#,
-        ctx.user_id(),
-        before.status,
-        payload.status,
-        booking_id
-    )
-    .execute(&mut **tx)
-    .await?;
+    sqlx::query("SELECT app.record_booking_status_changed($1, $2, $3)")
+        .bind(booking_id)
+        .bind(&before.status)
+        .bind(&payload.status)
+        .execute(&mut **tx)
+        .await?;
 
     Ok(())
 }

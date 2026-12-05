@@ -68,29 +68,10 @@ pub async fn create_vendor(
     .execute(&mut **tx)
     .await?;
 
-    sqlx::query!(
-        r#"
-        INSERT INTO app.audit_log
-          (actor_user_id, actor_role, vendor_id, action, entity_type, entity_id, after, request_id)
-        VALUES ($1, app.current_role_name(), $2, 'vendor.created', 'vendor', $2,
-                jsonb_build_object('slug', $3::text), current_setting('app.request_id', true))
-        "#,
-        user_id,
-        vendor.id,
-        slug
-    )
-    .execute(&mut **tx)
-    .await?;
-
-    sqlx::query!(
-        r#"
-        INSERT INTO app.outbox (topic, aggregate_id, payload)
-        VALUES ('vendor.registered', $1, jsonb_build_object('vendor_id', $1::uuid))
-        "#,
-        vendor.id
-    )
-    .execute(&mut **tx)
-    .await?;
+    sqlx::query("SELECT app.record_vendor_created($1)")
+        .bind(vendor.id)
+        .execute(&mut **tx)
+        .await?;
 
     Ok(VendorDto {
         id: vendor.id,
@@ -525,11 +506,12 @@ pub async fn request_payout_destination(
     .fetch_one(&mut **tx)
     .await?;
 
-    sqlx::query!(
+    let change = sqlx::query!(
         r#"
         INSERT INTO app.payout_destination_changes
           (vendor_id, old_phone_e164, new_phone_e164, new_network, requested_by)
         VALUES ($1,$2,$3,$4,$5)
+        RETURNING id AS "id!"
         "#,
         vendor_id,
         current.payout_phone_e164,
@@ -537,19 +519,13 @@ pub async fn request_payout_destination(
         network,
         ctx.user_id().ok_or(ApiError::Unauthorized)?
     )
-    .execute(&mut **tx)
+    .fetch_one(&mut **tx)
     .await?;
 
-    sqlx::query!(
-        r#"
-        INSERT INTO app.outbox (topic, aggregate_id, payload)
-        VALUES ('payout.destination_change_requested', $1::uuid,
-                jsonb_build_object('vendor_id', $1::uuid))
-        "#,
-        vendor_id
-    )
-    .execute(&mut **tx)
-    .await?;
+    sqlx::query("SELECT app.enqueue_vendor_payout_destination_change($1)")
+        .bind(change.id)
+        .execute(&mut **tx)
+        .await?;
 
     Ok(())
 }
