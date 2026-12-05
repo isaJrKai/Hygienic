@@ -1,10 +1,13 @@
 -- Synthetic marketplace fixtures. Requires supabase/seed.sql to have run.
+SELECT set_config('app.role','system',false);
+
 INSERT INTO app.vendors
   (id,slug,name,owner_user_id,status,division,pickup_address,contact_phone_e164)
 VALUES
   ('40000000-0000-0000-0000-00000000000a','vendor-a','Fixture Vendor A','00000000-0000-0000-0000-00000000000a','approved','central','Kampala Central test pickup',NULL),
   ('40000000-0000-0000-0000-00000000000b','vendor-b','Fixture Vendor B','00000000-0000-0000-0000-00000000000b','approved','nakawa','Nakawa test pickup',NULL)
 ON CONFLICT (id) DO NOTHING;
+RESET app.role;
 
 INSERT INTO app.vendor_members(vendor_id,user_id,member_role)
 VALUES
