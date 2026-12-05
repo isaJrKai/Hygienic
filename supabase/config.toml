@@ -59,7 +59,3 @@ file_size_limit = "5MiB"
 
 [analytics]
 enabled = false
-
-3. Migrations
-
-Apply in filename order. Each file is idempotent where PostgreSQL allows it.
