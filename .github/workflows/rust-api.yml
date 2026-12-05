@@ -109,11 +109,11 @@ jobs:
           cargo fmt --all
           cargo fmt --all -- --check
 
-          if [[ -n "${GITHUB_HEAD_REF:-}" ]] && ! git diff --quiet -- '*.rs' Cargo.lock; then
+          if [[ -n "${GITHUB_HEAD_REF:-}" ]] && [[ -n "$(git status --porcelain -- '*.rs' Cargo.lock .sqlx/)" ]]; then
             git config user.name "github-actions[bot]"
             git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-            git add -- '*.rs' Cargo.lock
-            git commit -m "style(rust): format workspace"
+            git add -- '*.rs' Cargo.lock .sqlx/
+            git commit -m "chore(rust): format workspace and pin SQLx metadata"
             git push origin "HEAD:${GITHUB_HEAD_REF}"
           fi
 
