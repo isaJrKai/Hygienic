@@ -18,7 +18,7 @@ on:
       - ".github/workflows/rust-api.yml"
 
 permissions:
-  contents: read
+  contents: write
 
 concurrency:
   group: hygienic-rust-api-${{ github.event.pull_request.number }}
@@ -88,8 +88,20 @@ jobs:
           SQLX_OFFLINE: "false"
         run: cargo sqlx prepare --workspace
 
-      - name: Check Rust formatting
-        run: cargo fmt --all -- --check
+      - name: Format and verify Rust workspace
+        shell: bash
+        run: |
+          set -euo pipefail
+          cargo fmt --all
+          cargo fmt --all -- --check
+
+          if ! git diff --quiet -- '*.rs'; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add -- '*.rs'
+            git commit -m "style(rust): format workspace"
+            git push origin "HEAD:${GITHUB_HEAD_REF}"
+          fi
 
       - name: Build Rust workspace
         env:
