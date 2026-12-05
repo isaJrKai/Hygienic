@@ -12,7 +12,23 @@ case "$db_url" in
     ;;
 esac
 
-export PGPASSWORD="${HYGIENIC_APP_DB_PASSWORD:-local-app-password}"
+# Test as the actual restricted runtime role, not SET ROLE from postgres.
+# The generated password exists only in this disposable local database.
+test_password="$(python3 -c 'import secrets; print(secrets.token_hex(24))')"
+psql "$db_url" -v ON_ERROR_STOP=1 -c "ALTER ROLE hygienic_app WITH PASSWORD '$test_password';"
+app_db_url="$(python3 - "$db_url" "$test_password" <<'PY'
+import sys
+from urllib.parse import urlsplit, urlunsplit
+source = urlsplit(sys.argv[1])
+userinfo = "hygienic_app:" + sys.argv[2]
+host = source.hostname or "127.0.0.1"
+if source.port:
+    host += ":" + str(source.port)
+if ":" in host and not host.startswith("["):
+    host = "[" + host + "]"
+print(urlunsplit((source.scheme, userinfo + "@" + host, source.path, source.query, source.fragment)))
+PY
+)"
 
 for fixture in supabase/tests/fixtures/*.sql; do
   [[ -f "$fixture" ]] || continue
@@ -20,8 +36,6 @@ for fixture in supabase/tests/fixtures/*.sql; do
 done
 
 for test_file in supabase/tests/[0-9][0-9][0-9]_*.sql; do
-  echo "Running $test_file"
-  psql "$db_url" -v ON_ERROR_STOP=1 \
-    -c "SET ROLE hygienic_app;" \
-    -f "$test_file"
+  echo "Running $test_file as hygienic_app"
+  psql "$app_db_url" -v ON_ERROR_STOP=1 -f "$test_file"
 done
