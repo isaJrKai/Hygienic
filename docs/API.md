@@ -63,7 +63,7 @@ Success responses use `{ "data": ... }`. Errors use `{ "error": { "code": ..., "
   }
   ```
 
-Every state-changing request should include an `Idempotency-Key` header (8–128 characters). Checkout rechecks locked stock and frozen prices, reserves stock and writes order, audit and outbox records in the same database transaction. Mobile-money initiation remains pending until a later provider callback/reconciliation component confirms it. The API never declares mobile-money successful.
+Every state-changing request should include an `Idempotency-Key` header (8–128 characters). Checkout rechecks locked stock and frozen prices, reserves stock and writes order, audit and outbox records in the same database transaction. Since the runtime role has no direct write grants on inventory ledger, payments, audit or outbox tables, narrowly scoped SECURITY DEFINER routines validate ownership and checkout parameters before performing those writes. Mobile-money initiation remains pending until a later provider callback/reconciliation component confirms it. The API never declares mobile-money successful.
 
 ### Orders
 
