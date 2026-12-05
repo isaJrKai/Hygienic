@@ -4,6 +4,18 @@ BEGIN;
 
 DO $part3$
 BEGIN
+  IF NOT EXISTS (
+       SELECT 1
+         FROM pg_index i
+         JOIN pg_class idx ON idx.oid = i.indexrelid
+         JOIN pg_namespace ns ON ns.oid = idx.relnamespace
+        WHERE ns.nspname = 'app'
+          AND idx.relname = 'carts_agent_unique'
+          AND i.indisunique
+     ) THEN
+    RAISE EXCEPTION 'agent cart uniqueness index is missing';
+  END IF;
+
   IF has_table_privilege(current_user, 'app.audit_log', 'INSERT')
      OR has_table_privilege(current_user, 'app.outbox', 'INSERT')
      OR has_table_privilege(current_user, 'app.payments', 'INSERT')
