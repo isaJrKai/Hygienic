@@ -34,6 +34,9 @@ BEGIN
     IF v_payment.status = p_status THEN RETURN; END IF;
     RAISE EXCEPTION 'payment already has a conflicting final status' USING ERRCODE = '23514';
   END IF;
+  IF v_payment.status NOT IN ('initiated','pending') THEN
+    RAISE EXCEPTION 'payment is not awaiting provider settlement' USING ERRCODE = '23514';
+  END IF;
 
   IF v_payment.provider NOT IN ('mtn_momo','airtel_money') THEN
     RAISE EXCEPTION 'only mobile-money payments may be settled by provider evidence' USING ERRCODE = '42501';
@@ -49,14 +52,16 @@ BEGIN
      OR NOT v_observation.amount_matches
      OR v_observation.amount_ugx <> v_payment.amount_ugx
      OR v_observation.expected_amount_ugx <> v_payment.amount_ugx
-     OR v_observation.observed_currency <> 'UGX' THEN
+     OR v_observation.observed_currency <> 'UGX'
+     OR v_observation.provider <> v_payment.provider THEN
     RAISE EXCEPTION 'provider observation does not prove the expected UGX amount' USING ERRCODE = '42501';
   END IF;
 
   IF v_payment.order_id IS NOT NULL THEN
     SELECT * INTO v_order FROM app.orders WHERE id = v_payment.order_id FOR UPDATE;
-    IF NOT FOUND OR v_order.status <> 'pending_payment' THEN
-      RAISE EXCEPTION 'order is not awaiting payment' USING ERRCODE = '23514';
+    IF NOT FOUND OR v_order.status <> 'pending_payment'
+       OR v_order.total_ugx <> v_payment.amount_ugx THEN
+      RAISE EXCEPTION 'order is not awaiting the exact verified payment amount' USING ERRCODE = '23514';
     END IF;
     UPDATE app.payments
        SET status = p_status, provider_ref = p_provider_ref,
@@ -95,8 +100,9 @@ BEGIN
     END IF;
   ELSE
     SELECT * INTO v_booking FROM app.bookings WHERE id = v_payment.booking_id FOR UPDATE;
-    IF NOT FOUND OR v_booking.status <> 'pending_payment' THEN
-      RAISE EXCEPTION 'booking is not awaiting payment' USING ERRCODE = '23514';
+    IF NOT FOUND OR v_booking.status <> 'pending_payment'
+       OR v_booking.price_ugx <> v_payment.amount_ugx THEN
+      RAISE EXCEPTION 'booking is not awaiting the exact verified payment amount' USING ERRCODE = '23514';
     END IF;
     UPDATE app.payments
        SET status = p_status, provider_ref = p_provider_ref,

@@ -160,21 +160,10 @@ class EventHandlers:
             or len(result.currency) != 3
         ):
             raise RetryableJobError("provider returned an invalid canonical payment result")
-        # Record evidence only; settlement and ledger posting are a separate finance action.
+        # Persist immutable provider evidence before invoking the atomic settlement function.
         async with connect(self.database_url) as conn:
             async with conn.transaction():
                 await set_system_context(conn)
-                await conn.execute(
-                    """
-                    INSERT INTO app.payment_provider_observations
-                      (payment_id, provider, provider_ref, observed_status, amount_ugx,
-                       expected_amount_ugx, amount_matches, observed_currency)
-                    VALUES (%s, %s, %s, %s, %s, %s, %s, %s)
-                    ON CONFLICT (payment_id, provider_ref, observed_status) DO NOTHING
-                    """,
-                    (payment_id, provider, result.provider_ref, result.status, result.amount_ugx,
-                     expected_amount, result.amount_ugx == expected_amount, result.currency),
-                )
                 observation = await conn.execute(
                     """
                     INSERT INTO app.payment_provider_observations
