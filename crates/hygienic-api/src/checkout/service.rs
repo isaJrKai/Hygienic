@@ -80,8 +80,6 @@ pub async fn checkout(
         };
 
         for line in lines.iter().filter(|l| l.vendor_id == vendor_total.vendor_id) {
-            sqlx::query!("UPDATE app.product_variants SET reserved_qty = reserved_qty + $2 WHERE id = $1", line.variant_id, line.qty)
-                .execute(&mut **tx).await?;
             sqlx::query!(
                 r#"INSERT INTO app.order_items
                      (order_id, vendor_id, variant_id, product_id, product_name, variant_label, unit_price_ugx, qty, line_total_ugx)
@@ -89,25 +87,19 @@ pub async fn checkout(
                 order_id, vendor_total.vendor_id, line.variant_id, line.product_id,
                 line.product_name, line.variant_label, line.unit_price_ugx, line.qty, line.line_total_ugx
             ).execute(&mut **tx).await?;
+
+            // The SECURITY DEFINER routine validates ownership and the order line before
+            // changing reserved stock. It does not create a sale movement before payment.
             sqlx::query!(
-                r#"INSERT INTO app.inventory_movements (variant_id, vendor_id, delta, reason, order_id, actor_user_id, note)
-                   VALUES ($1, $2, $3, 'sale', $4, $5, 'reserved at checkout')"#,
-                line.variant_id, vendor_total.vendor_id, -line.qty, order_id, user_id
+                "SELECT app.reserve_checkout_stock($1, $2, $3)",
+                order_id, line.variant_id, line.qty
             ).execute(&mut **tx).await?;
         }
 
-        sqlx::query!(
-            r#"INSERT INTO app.outbox (topic, aggregate_id, payload)
-               VALUES ('order.created', $1, jsonb_build_object('order_id', $1, 'vendor_id', $2, 'user_id', $3))"#,
-            order_id, vendor_total.vendor_id, user_id
-        ).execute(&mut **tx).await?;
-        sqlx::query!(
-            r#"INSERT INTO app.audit_log
-                 (actor_user_id, actor_role, agent_id, vendor_id, action, entity_type, entity_id, after, request_id)
-               VALUES ($1, app.current_role_name(), app.current_agent_id(), $2, 'order.created', 'order', $3,
-                       jsonb_build_object('total_ugx', $4, 'payment_method', $5), current_setting('app.request_id', true))"#,
-            user_id, vendor_total.vendor_id, order_id, vendor_total.total_ugx, quote.payment_method
-        ).execute(&mut **tx).await?;
+        // Audit and outbox are written by a narrowly scoped database function because
+        // the runtime role intentionally has no direct INSERT privilege on those tables.
+        sqlx::query!("SELECT app.record_checkout_order($1)", order_id)
+            .execute(&mut **tx).await?;
 
         created_orders.push(CheckoutOrderDto {
             order_id, order_number: order_row.order_number, vendor_id: vendor_total.vendor_id,
@@ -120,20 +112,13 @@ pub async fn checkout(
             "cash_on_delivery" => "cash",
             other => return Err(ApiError::Validation(format!("unsupported payment method: {other}"))),
         };
-        let payment_id = Uuid::new_v4();
         let our_ref = ids::payment_ref();
         let payment_status = if provider == "cash" { "pending" } else { "initiated" };
-
-        sqlx::query!(
-            r#"INSERT INTO app.payments (id, order_id, provider, our_ref, payer_phone_e164, amount_ugx, status)
-               VALUES ($1,$2,$3,$4,$5,$6,$7)"#,
-            payment_id, order_id, provider, our_ref, payload.payer_phone_e164, vendor_total.total_ugx, payment_status
-        ).execute(&mut **tx).await?;
-        sqlx::query!(
-            r#"INSERT INTO app.outbox (topic, aggregate_id, payload)
-               VALUES ('payment.initiate', $1, jsonb_build_object('payment_id', $1, 'order_id', $2, 'provider', $3))"#,
-            payment_id, order_id, provider
-        ).execute(&mut **tx).await?;
+        let payment = sqlx::query!(
+            "SELECT app.create_checkout_payment($1, $2, $3, $4, $5) AS payment_id",
+            order_id, provider, our_ref, payload.payer_phone_e164, payment_status
+        ).fetch_one(&mut **tx).await?;
+        let payment_id = payment.payment_id;
 
         created_payments.push(CheckoutPaymentDto {
             payment_id, order_id, provider: provider.to_string(), our_ref,
