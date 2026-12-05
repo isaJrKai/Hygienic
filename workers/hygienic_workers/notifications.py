@@ -71,7 +71,8 @@ class NotificationWorker:
                            locked_until = NULL, claimed_by = NULL
                       FROM app.profiles p
                      WHERE p.id = n.user_id AND n.status = 'queued'
-                       AND n.channel IN ('sms','whatsapp') AND p.phone_e164 IS NULL
+                       AND n.channel IN ('sms','whatsapp')
+                       AND (p.phone_e164 IS NULL OR p.status <> 'active')
                     """
                 )
 
@@ -90,7 +91,7 @@ class NotificationWorker:
                          AND n.channel IN ('sms','whatsapp')
                          AND n.next_attempt_at <= now()
                          AND (n.locked_until IS NULL OR n.locked_until < now())
-                         AND p.phone_e164 IS NOT NULL
+                         AND p.phone_e164 IS NOT NULL AND p.status = 'active'
                          AND ((n.channel = 'sms' AND pref.sms_enabled)
                            OR (n.channel = 'whatsapp' AND pref.whatsapp_enabled))
                        ORDER BY n.created_at, n.id
