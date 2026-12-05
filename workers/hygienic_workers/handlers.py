@@ -251,7 +251,8 @@ class EventHandlers:
                 row = await cur.fetchone()
         if row:
             await self._in_app_notice(
-                str(row["user_id"]), "order_status_update", order_id, {"order_id": order_id}
+                str(row["user_id"]), "order_status_update",
+                f"{order_id}:{payload.get('status', 'changed')}", {"order_id": order_id}
             )
 
     async def consult_message_created(self, payload: dict[str, Any]) -> None:
@@ -280,7 +281,7 @@ class EventHandlers:
                 else row["client_user_id"]
             )
             await self._in_app_notice(
-                str(recipient), "consultation_new_message", booking_id,
+                str(recipient), "consultation_new_message", str(payload.get("message_id") or ""),
                 {"booking_id": booking_id},
             )
 
@@ -365,6 +366,7 @@ class EventHandlers:
                 row = await cur.fetchone()
         if row:
             await self._in_app_notice(
-                str(row["owner_user_id"]), "product_moderation_update", product_id,
+                str(row["owner_user_id"]), "product_moderation_update",
+                f"{product_id}:{payload.get('status', 'changed')}",
                 {"product_id": product_id},
             )
