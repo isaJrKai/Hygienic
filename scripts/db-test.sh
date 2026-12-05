@@ -25,6 +25,7 @@ done
 
 for test_file in supabase/tests/[0-9][0-9][0-9]_*.sql; do
   [[ "$test_file" == "supabase/tests/011_payout_guard.sql" ]] && continue
+  [[ "$test_file" == "supabase/tests/013_part4_worker_security.sql" ]] && continue
   echo "Running $test_file as hygienic_app"
   psql -h 127.0.0.1 -p 54322 -U hygienic_app -d postgres -v ON_ERROR_STOP=1 -f "$test_file"
 done
@@ -35,3 +36,5 @@ worker_password="$(python3 -c 'import secrets; print(secrets.token_hex(24))')"
 psql "$db_url" -v ON_ERROR_STOP=1 -c "ALTER ROLE hygienic_worker WITH PASSWORD '$worker_password';"
 PGPASSWORD="$worker_password" psql -h 127.0.0.1 -p 54322 -U hygienic_worker -d postgres -v ON_ERROR_STOP=1 \
   -f supabase/tests/011_payout_guard.sql
+PGPASSWORD="$worker_password" psql -h 127.0.0.1 -p 54322 -U hygienic_worker -d postgres -v ON_ERROR_STOP=1 \
+  -f supabase/tests/013_part4_worker_security.sql

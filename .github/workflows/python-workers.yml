@@ -1,0 +1,42 @@
+name: Python Workers
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "workers/**"
+      - "supabase/**"
+      - "docs/PART_4_WORKERS.md"
+      - ".github/workflows/python-workers.yml"
+  push:
+    branches: [main]
+    paths:
+      - "workers/**"
+      - "supabase/**"
+      - "docs/PART_4_WORKERS.md"
+      - ".github/workflows/python-workers.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  workers:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: workers/pyproject.toml
+      - name: Install worker package
+        run: |
+          python -m pip install --upgrade pip
+          pip install -e "workers[dev]"
+      - name: Ruff
+        run: ruff check workers
+      - name: Type check
+        run: mypy workers/hygienic_workers
+      - name: Unit tests
+        run: pytest workers/tests

@@ -1,0 +1,34 @@
+from __future__ import annotations
+
+import pytest
+
+from hygienic_workers.config import Settings
+
+
+def test_worker_requires_restricted_database_role(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("DATABASE_URL", "postgresql://postgres:secret@localhost:5432/postgres")
+    with pytest.raises(ValueError, match="hygienic_worker"):
+        Settings.from_env()
+
+
+def test_local_worker_database_is_allowed(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv(
+        "DATABASE_URL", "postgresql://hygienic_worker:secret@127.0.0.1:5432/postgres"
+    )
+    assert Settings.from_env().worker_name == "hygienic-worker-1"
+
+
+def test_remote_database_requires_explicit_opt_in_and_tls(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv(
+        "DATABASE_URL", "postgresql://hygienic_worker:secret@db.example.com:5432/postgres"
+    )
+    with pytest.raises(ValueError, match="WORKER_ALLOW_REMOTE_DB"):
+        Settings.from_env()
+    monkeypatch.setenv("WORKER_ALLOW_REMOTE_DB", "true")
+    with pytest.raises(ValueError, match="sslmode=verify-full"):
+        Settings.from_env()
+    monkeypatch.setenv(
+        "DATABASE_URL",
+        "postgresql://hygienic_worker:secret@db.example.com:5432/postgres?sslmode=verify-full",
+    )
+    assert Settings.from_env().allow_remote_db

@@ -35,8 +35,8 @@ permissions:
   contents: write
 
 concurrency:
-  group: hygienic-rust-api-${{ github.event.pull_request.number }}
-  cancel-in-progress: true
+  group: hygienic-supabase-${{ github.ref }}
+  cancel-in-progress: false
 
 jobs:
   rust-api:
@@ -80,6 +80,9 @@ jobs:
         uses: supabase/setup-cli@v1
         with:
           version: 3.5.0
+
+      - name: Clean stale local Supabase
+        run: supabase stop --no-backup || true
 
       - name: Start local Supabase
         run: supabase start
