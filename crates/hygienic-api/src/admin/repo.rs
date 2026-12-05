@@ -281,6 +281,12 @@ pub async fn decide_payout_destination(
     .execute(&mut **tx)
     .await?;
 
+    sqlx::query("SELECT app.record_payout_destination_decision($1, $2)")
+        .bind(change_id)
+        .bind(status)
+        .execute(&mut **tx)
+        .await?;
+
     Ok(())
 }
 
