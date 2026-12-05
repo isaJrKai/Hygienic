@@ -72,6 +72,23 @@ BEGIN
      ) THEN
     RAISE EXCEPTION 'request API role must not call the guarded payment settlement function';
   END IF;
+  BEGIN
+    PERFORM app.record_verified_payment_result(
+      gen_random_uuid(), 'missing-provider-ref', 'succeeded', 1
+    );
+    RAISE EXCEPTION 'payment settlement unexpectedly accepted a missing payment';
+  EXCEPTION WHEN SQLSTATE 'P0002' THEN
+    NULL;
+  END;
+  BEGIN
+    PERFORM app.record_verified_payout_result(
+      gen_random_uuid(), 'missing-provider-ref', 'succeeded', 1
+    );
+    RAISE EXCEPTION 'payout settlement unexpectedly accepted a missing payout';
+  EXCEPTION WHEN SQLSTATE 'P0002' THEN
+    NULL;
+  END;
+
   IF NOT EXISTS (
     SELECT 1 FROM information_schema.columns
      WHERE table_schema = 'app' AND table_name = 'payments'
