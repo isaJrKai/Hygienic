@@ -12,6 +12,7 @@ use tower::ServiceExt;
 use url::Url;
 
 fn test_settings() -> Settings {
+    std::env::set_var("CONTENT_ENCRYPTION_KEY_V1", "BwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwc=");
     Settings {
         app: AppSettings {
             env: "test".into(),

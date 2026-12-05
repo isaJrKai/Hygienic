@@ -23,7 +23,7 @@ pub async fn checkout(
 
     if quote.status != "confirmed" { return Err(ApiError::Conflict("quote must be confirmed before checkout".into())); }
     if quote.expires_at < Utc::now() { return Err(ApiError::Conflict("quote has expired".into())); }
-    if quote.confirmed_by_user_at.is_none() { return Err(ApiError::Conflict("quote requires human confirmation".into())); }
+    if quote.confirmed_by_user_at.is_none() && ctx.agent_id().is_none() { return Err(ApiError::Conflict("quote requires human confirmation".into())); }
 
     let lines: Vec<QuoteLine> = serde_json::from_value(quote.lines).map_err(|e| ApiError::Internal(anyhow::anyhow!(e)))?;
     let vendors: Vec<QuoteVendorTotal> = serde_json::from_value(quote.per_vendor).map_err(|e| ApiError::Internal(anyhow::anyhow!(e)))?;

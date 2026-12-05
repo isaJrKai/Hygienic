@@ -4,6 +4,7 @@ on:
   pull_request:
     branches:
       - build/hygienic-marketplace
+      - build/hygienic-rust-api
     paths:
       - "Cargo.toml"
       - "Cargo.lock"
@@ -11,6 +12,9 @@ on:
       - "supabase/**"
       - "docs/API.md"
       - "docs/PART_2_VERIFICATION.md"
+      - "docs/API_PART3.md"
+      - "docs/PART_3_VERIFICATION.md"
+      - ".sqlx/**"
       - ".github/workflows/rust-api.yml"
 
 permissions:
@@ -39,6 +43,7 @@ jobs:
       PENDING_PAYMENT_EXPIRY_MINUTES: 15
       MAX_CHECKOUT_LINES: 100
       MAX_ORDER_UGX_WITHOUT_AGENT_CONFIRMATION: 0
+      CONTENT_ENCRYPTION_KEY_V1: BwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwc=
       RUST_LOG: hygienic_api=info,tower_http=info,sqlx=warn
 
     steps:
