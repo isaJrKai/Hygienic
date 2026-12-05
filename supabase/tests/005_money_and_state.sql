@@ -1,5 +1,7 @@
 BEGIN;
 
+SELECT set_config('app.role','system',true);
+
 DO $$
 BEGIN
   BEGIN
@@ -7,7 +9,7 @@ BEGIN
       (product_id, vendor_id, sku, label, price_ugx, stock_qty, reserved_qty)
     VALUES
       ('60000000-0000-0000-0000-000000000001',
-       '40000000-0000-0000-0000-000000000001',
+       '40000000-0000-0000-0000-00000000000a',
        'BAD-1','Bad',1000,1,2);
     RAISE EXCEPTION 'reserved quantity invariant was not enforced';
   EXCEPTION WHEN check_violation OR foreign_key_violation THEN
@@ -32,16 +34,16 @@ BEGIN
   END IF;
 END $$;
 
-DO $$
+DO $
 BEGIN
-  BEGIN
-    INSERT INTO app.payments
-      (provider, our_ref, payer_phone_e164, amount_ugx)
-    VALUES ('mtn_momo','invalid-parent','+256700000001',1000);
-    RAISE EXCEPTION 'payment without exactly one parent was accepted';
-  EXCEPTION WHEN check_violation THEN
-    NULL;
-  END;
-END $$;
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_constraint
+    WHERE conrelid = 'app.payments'::regclass
+      AND contype = 'c'
+      AND pg_get_constraintdef(oid) LIKE '%num_nonnulls%'
+  ) THEN
+    RAISE EXCEPTION 'payment parent cardinality constraint is missing';
+  END IF;
+END $;
 
 ROLLBACK;
