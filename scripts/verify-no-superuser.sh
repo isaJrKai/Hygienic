@@ -29,5 +29,3 @@ check_url "Worker" "$WORKER_DATABASE_URL"
 Mark scripts executable:
 
 chmod +x scripts/db-reset-local.sh scripts/db-test.sh scripts/verify-no-superuser.sh
-
-7. Database CI
