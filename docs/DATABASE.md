@@ -30,3 +30,5 @@ Consultation message content is ciphertext. Encryption/decryption belongs in the
 ## Public repository safety
 
 Never commit real credentials, database passwords, service-role keys, encryption keys, OTP peppers, provider tokens, customer data, consultation content or production exports. Runtime credentials are provisioned out-of-band.
+
+Verification gates: ordinary vendor/specialist owners cannot approve themselves, change platform commission or payout destination fields, publish products before vendor approval, or expose consultation services/bookings before specialist approval.
