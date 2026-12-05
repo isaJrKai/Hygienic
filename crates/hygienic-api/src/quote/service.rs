@@ -14,6 +14,22 @@ pub async fn create_quote(
     ctx: &RequestContext, payload: CreateQuoteRequest,
 ) -> Result<CreateQuoteResponse, ApiError> {
     let user_id = ctx.user_id().ok_or(ApiError::Unauthorized)?;
+
+    let requires_human_confirmation = if let Some(agent_id) = ctx.agent_id() {
+        sqlx::query_scalar!(
+            r#"SELECT requires_confirmation
+                 FROM app.agents
+                WHERE id = $1 AND owner_user_id = $2
+                  AND status = 'active' AND expires_at > now()"#,
+            agent_id,
+            user_id
+        )
+        .fetch_optional(&mut **tx)
+        .await?
+        .ok_or(ApiError::Unauthorized)?
+    } else {
+        true
+    };
     let cart_id = cart_repo::get_or_create_cart(tx, ctx).await?;
     let address = sqlx::query!(
         r#"SELECT a.id, z.fee_ugx, z.cod_allowed
@@ -86,13 +102,13 @@ pub async fn create_quote(
         r#"INSERT INTO app.quotes
              (id, cart_id, user_id, agent_id, address_id, payment_method, lines, per_vendor,
               grand_total_ugx, requires_human_confirmation, expires_at)
-           VALUES ($1, $2, $3, app.current_agent_id(), $4, $5, $6, $7, $8, true, $9)"#,
+           VALUES ($1, $2, $3, app.current_agent_id(), $4, $5, $6, $7, $8, $9, $10)"#,
         quote_id, cart_id, user_id, payload.address_id, payload.payment_method.as_db(),
-        lines_json, vendor_json, grand_total_ugx, expires_at
+        lines_json, vendor_json, grand_total_ugx, requires_human_confirmation, expires_at
     ).execute(&mut **tx).await?;
 
     Ok(CreateQuoteResponse {
-        quote_id, expires_at, requires_human_confirmation: true, lines, per_vendor, grand_total_ugx,
+        quote_id, expires_at, requires_human_confirmation, lines, per_vendor, grand_total_ugx,
     })
 }
 
