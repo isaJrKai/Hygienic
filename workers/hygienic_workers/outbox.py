@@ -5,7 +5,8 @@ import json
 import logging
 import random
 from dataclasses import dataclass
-from typing import Any, Awaitable, Callable
+from collections.abc import Awaitable, Callable
+from typing import Any
 
 from .config import Settings
 from .db import connect, set_system_context
@@ -59,7 +60,9 @@ class OutboxWorker:
                 payload = row["payload"]
                 if isinstance(payload, str):
                     payload = json.loads(payload)
-                return Job(row["id"], row["topic"], str(row["aggregate_id"]), payload, row["attempts"])
+                return Job(
+                    row["id"], row["topic"], str(row["aggregate_id"]), payload, row["attempts"]
+                )
 
     async def acknowledge(self, job: Job) -> None:
         async with connect(self.settings.database_url) as conn:
@@ -68,7 +71,8 @@ class OutboxWorker:
                 await conn.execute(
                     """
                     UPDATE app.outbox
-                       SET processed_at = now(), locked_until = NULL, claimed_by = NULL, last_error = NULL
+                       SET processed_at = now(), locked_until = NULL,
+                           claimed_by = NULL, last_error = NULL
                      WHERE id = %s AND processed_at IS NULL AND claimed_by = %s
                     """,
                     (job.id, self.settings.worker_name),

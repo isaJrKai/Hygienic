@@ -39,7 +39,7 @@ class EventHandlers:
     async def _in_app_notice(
         self, user_id: str, template: str, entity_id: str, payload: dict[str, Any]
     ) -> None:
-        # Only generic templates and opaque entity IDs are stored; never health details or product names.
+        # Store only generic templates and opaque IDs; never health details or product names.
         key = f"{template}:{user_id}:{entity_id}"
         async with connect(self.database_url) as conn:
             async with conn.transaction():
@@ -125,7 +125,7 @@ class EventHandlers:
             raise RetryableJobError(str(exc)) from exc
         if result.status not in {"pending", "succeeded", "failed"} or not result.provider_ref:
             raise RetryableJobError("provider returned an invalid canonical payment result")
-        # Record an observation; settlement and ledger posting remain a separate atomic finance action.
+        # Record evidence only; settlement and ledger posting are a separate finance action.
         async with connect(self.database_url) as conn:
             async with conn.transaction():
                 await set_system_context(conn)
@@ -205,7 +205,9 @@ class EventHandlers:
         async with connect(self.database_url) as conn:
             async with conn.transaction():
                 await set_system_context(conn)
-                cur = await conn.execute("SELECT user_id FROM app.orders WHERE id = %s", (order_id,))
+                cur = await conn.execute(
+                    "SELECT user_id FROM app.orders WHERE id = %s", (order_id,)
+                )
                 row = await cur.fetchone()
         if row:
             await self._in_app_notice(

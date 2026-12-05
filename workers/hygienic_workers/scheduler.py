@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 import asyncio
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 from .config import Settings
 from .db import connect, set_system_context
@@ -9,7 +9,7 @@ from .db import connect, set_system_context
 
 async def enqueue_scheduled_work(settings: Settings) -> None:
     """Enqueue only provider-backed work whose adapter has been deliberately enabled."""
-    bucket = datetime.now(timezone.utc).strftime("%Y%m%d%H%M")
+    bucket = datetime.now(UTC).strftime("%Y%m%d%H%M")
     if not settings.payment_provider_enabled and not settings.payout_provider_enabled:
         return
     async with connect(settings.database_url) as conn:
@@ -24,7 +24,8 @@ async def enqueue_scheduled_work(settings: Settings) -> None:
                            'payment.reconcile:' || p.id::text || ':' || %s
                       FROM app.payments p
                      WHERE p.status IN ('initiated','pending')
-                       AND (p.last_checked_at IS NULL OR p.last_checked_at < now() - interval '1 minute')
+                       AND (p.last_checked_at IS NULL OR
+                            p.last_checked_at < now() - interval '1 minute')
                     ON CONFLICT (dedupe_key) WHERE dedupe_key IS NOT NULL DO NOTHING
                     """,
                     (bucket,),
@@ -40,7 +41,8 @@ async def enqueue_scheduled_work(settings: Settings) -> None:
                      WHERE p.status = 'approved'
                        AND p.approved_by IS NOT NULL
                        AND (NOT p.requires_second_approval OR
-                            (p.second_approved_by IS NOT NULL AND p.second_approved_by <> p.approved_by))
+                            (p.second_approved_by IS NOT NULL
+                             AND p.second_approved_by <> p.approved_by))
                     ON CONFLICT (dedupe_key) WHERE dedupe_key IS NOT NULL DO NOTHING
                     """
                 )

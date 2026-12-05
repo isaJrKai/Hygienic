@@ -18,7 +18,7 @@ class Settings:
     payout_provider_enabled: bool = False
 
     @classmethod
-    def from_env(cls) -> "Settings":
+    def from_env(cls) -> Settings:
         database_url = os.environ.get("DATABASE_URL", "").strip()
         if not database_url:
             raise ValueError("DATABASE_URL is required")
@@ -41,6 +41,10 @@ class Settings:
             lease_seconds=int(os.environ.get("WORKER_LEASE_SECONDS", "90")),
             max_attempts=int(os.environ.get("WORKER_MAX_ATTEMPTS", "12")),
             allow_remote_db=allow_remote,
-            payment_provider_enabled=os.environ.get("PAYMENT_PROVIDER_ENABLED", "false").lower() == "true",
-            payout_provider_enabled=os.environ.get("PAYOUT_PROVIDER_ENABLED", "false").lower() == "true",
+            payment_provider_enabled=(
+                os.environ.get("PAYMENT_PROVIDER_ENABLED", "false").lower() == "true"
+            ),
+            payout_provider_enabled=(
+                os.environ.get("PAYOUT_PROVIDER_ENABLED", "false").lower() == "true"
+            ),
         )
