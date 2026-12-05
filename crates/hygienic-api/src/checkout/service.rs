@@ -35,7 +35,7 @@ pub async fn checkout(
     for vendor_total in &vendors {
         for line in lines.iter().filter(|l| l.vendor_id == vendor_total.vendor_id) {
             let stock = sqlx::query!(
-                "SELECT stock_qty, reserved_qty, price_ugx FROM app.product_variants WHERE id = $1 FOR UPDATE",
+                "SELECT stock_qty, reserved_qty, price_ugx FROM app.product_variants WHERE id = $1",
                 line.variant_id
             ).fetch_optional(&mut **tx).await?.ok_or(ApiError::NotFound)?;
             let available = stock.stock_qty - stock.reserved_qty;
@@ -47,7 +47,7 @@ pub async fn checkout(
             }
         }
 
-        let vendor = sqlx::query!("SELECT commission_bps FROM app.vendors WHERE id = $1 FOR UPDATE", vendor_total.vendor_id)
+        let vendor = sqlx::query!("SELECT commission_bps FROM app.vendors WHERE id = $1", vendor_total.vendor_id)
             .fetch_optional(&mut **tx).await?.ok_or(ApiError::NotFound)?;
         let commission_ugx = vendor_total.subtotal_ugx.checked_mul(i64::from(vendor.commission_bps))
             .ok_or_else(|| ApiError::Conflict("commission calculation exceeds supported amount".into()))? / 10_000;
@@ -91,8 +91,8 @@ pub async fn checkout(
             // The SECURITY DEFINER routine validates ownership and the order line before
             // changing reserved stock. It does not create a sale movement before payment.
             sqlx::query!(
-                "SELECT app.reserve_checkout_stock($1, $2, $3)",
-                order_id, line.variant_id, line.qty
+                "SELECT app.reserve_checkout_stock($1, $2, $3, $4)",
+                order_id, line.variant_id, line.qty, line.unit_price_ugx
             ).execute(&mut **tx).await?;
         }
 
