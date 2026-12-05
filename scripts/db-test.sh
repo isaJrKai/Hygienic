@@ -25,5 +25,3 @@ for test_file in supabase/tests/[0-9][0-9][0-9]_*.sql; do
     -c "SET ROLE hygienic_app;" \
     -f "$test_file"
 done
-
-Because SET ROLE hygienic_app does not use the role password, this script may connect locally as the Supabase database owner and immediately reduce privileges. The test itself executes under hygienic_app.
