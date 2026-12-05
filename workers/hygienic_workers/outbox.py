@@ -4,8 +4,8 @@ import asyncio
 import json
 import logging
 import random
-from dataclasses import dataclass
 from collections.abc import Awaitable, Callable
+from dataclasses import dataclass
 from typing import Any
 
 from .config import Settings
