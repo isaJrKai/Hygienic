@@ -24,4 +24,4 @@ esac
 
 supabase db reset
 supabase db lint --level warning
-./scripts/db-test.sh
+bash ./scripts/db-test.sh
