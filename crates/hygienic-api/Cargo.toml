@@ -8,6 +8,7 @@ authors.workspace = true
 
 [dependencies]
 anyhow.workspace = true
+async-trait.workspace = true
 axum.workspace = true
 chrono.workspace = true
 jsonwebtoken.workspace = true
@@ -29,3 +30,4 @@ validator.workspace = true
 [dev-dependencies]
 http-body-util = "0.1.2"
 hyper = "1.5.1"
+tower = { version = "0.5.2", features = ["util"] }
