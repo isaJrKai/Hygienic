@@ -12,6 +12,10 @@ on:
       - "supabase/**"
       - "scripts/db-*.sh"
 
+concurrency:
+  group: hygienic-database-${{ github.ref }}
+  cancel-in-progress: true
+
 permissions:
   contents: read
 
