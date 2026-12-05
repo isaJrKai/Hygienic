@@ -25,7 +25,3 @@ check_url() {
 
 check_url "API" "$DATABASE_URL"
 check_url "Worker" "$WORKER_DATABASE_URL"
-
-Mark scripts executable:
-
-chmod +x scripts/db-reset-local.sh scripts/db-test.sh scripts/verify-no-superuser.sh
