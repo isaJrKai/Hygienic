@@ -24,7 +24,7 @@ pub async fn upsert_item(tx: &mut Transaction<'_, Postgres>, cart_id: Uuid, vari
             WHERE pv.id = $1 AND pv.is_active AND p.status = 'active' AND p.deleted_at IS NULL
               AND v.status = 'approved' AND v.deleted_at IS NULL"#, variant_id
     ).fetch_optional(&mut **tx).await?.ok_or(ApiError::NotFound)?;
-    if row.available_qty.unwrap_or(0) < qty { return Err(ApiError::Conflict("not enough stock available".into())); }
+    if row.available_qty < qty { return Err(ApiError::Conflict("not enough stock available".into())); }
     sqlx::query!(
         r#"INSERT INTO app.cart_items (cart_id, variant_id, qty) VALUES ($1, $2, $3)
            ON CONFLICT (cart_id, variant_id) DO UPDATE SET qty = EXCLUDED.qty, added_at = now()"#,
@@ -46,9 +46,9 @@ pub async fn cart_detail(tx: &mut Transaction<'_, Postgres>, cart_id: Uuid) -> R
     let items = sqlx::query_as!(
         CartItemDto,
         r#"SELECT pv.id AS variant_id, p.id AS product_id, v.id AS vendor_id, p.name AS product_name,
-                  pv.label AS variant_label, pv.price_ugx, ci.qty,
-                  (pv.price_ugx * ci.qty)::bigint AS line_total_ugx,
-                  GREATEST(pv.stock_qty - pv.reserved_qty, 0)::int AS available_qty,
+                  pv.label AS variant_label, pv.price_ugx AS "price_ugx!", ci.qty AS "qty!",
+                  (pv.price_ugx * ci.qty)::bigint AS "line_total_ugx!",
+                  GREATEST(pv.stock_qty - pv.reserved_qty, 0)::int AS "available_qty!",
                   (SELECT i.object_key FROM app.product_images i WHERE i.product_id = p.id
                    ORDER BY i.sort_order, i.created_at LIMIT 1) AS image_key
              FROM app.cart_items ci
