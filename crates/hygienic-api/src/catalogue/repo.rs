@@ -31,7 +31,7 @@ pub async fn search_products(pool: &PgPool, query: ProductSearchQuery) -> Result
         r#"SELECT p.id AS product_id, pv.id AS variant_id, p.slug::text AS product_slug,
                   p.name, p.brand, v.name AS vendor_name, v.slug::text AS vendor_slug,
                   c.slug::text AS category_slug, pv.price_ugx, pv.compare_at_ugx,
-                  GREATEST(pv.stock_qty - pv.reserved_qty, 0)::int AS available_qty,
+                  GREATEST(pv.stock_qty - pv.reserved_qty, 0)::int AS available_qty!,
                   (SELECT i.object_key FROM app.product_images i WHERE i.product_id = p.id
                    ORDER BY i.sort_order, i.created_at LIMIT 1) AS image_key
              FROM app.products p
