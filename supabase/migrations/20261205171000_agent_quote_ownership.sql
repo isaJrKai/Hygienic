@@ -1,5 +1,6 @@
--- Permit a delegated agent to create a quote only for its owner's cart and address.
--- The quote still requires explicit human confirmation by default.
+-- Permit delegated agents to quote only against their owner's cart/address.
+-- Human confirmation follows the stored agent policy; autonomous confirmation is a
+-- narrowly-scoped transition requiring an active agent explicitly configured for it.
 CREATE OR REPLACE FUNCTION app.protect_quote_snapshot()
 RETURNS trigger
 LANGUAGE plpgsql
@@ -12,8 +13,15 @@ BEGIN
 
   IF TG_OP = 'INSERT' THEN
     IF NEW.user_id IS DISTINCT FROM app.current_user_id()
-       OR NEW.requires_human_confirmation IS DISTINCT FROM true
        OR NEW.agent_id IS DISTINCT FROM app.current_agent_id()
+       OR NEW.requires_human_confirmation IS DISTINCT FROM COALESCE((
+         SELECT a.requires_confirmation
+           FROM app.agents a
+          WHERE a.id = NEW.agent_id
+            AND a.owner_user_id = NEW.user_id
+            AND a.status = 'active'
+            AND a.expires_at > now()
+       ), true)
        OR NOT EXISTS (
          SELECT 1
            FROM app.carts c
@@ -33,6 +41,7 @@ BEGIN
     RETURN NEW;
   END IF;
 
+  -- Shopper confirmation: only the status and confirmation timestamp may change.
   IF OLD.status = 'open'
      AND NEW.status = 'confirmed'
      AND OLD.confirmed_by_user_at IS NULL
@@ -42,6 +51,30 @@ BEGIN
     RETURN NEW;
   END IF;
 
+  -- Autonomous agent confirmation: the agent must own the quote and be explicitly
+  -- configured for autonomous checkout. No human timestamp is fabricated.
+  IF OLD.status = 'open'
+     AND NEW.status = 'confirmed'
+     AND OLD.agent_id IS NOT NULL
+     AND OLD.requires_human_confirmation = false
+     AND OLD.confirmed_by_user_at IS NULL
+     AND NEW.confirmed_by_user_at IS NULL
+     AND app.current_agent_id() = OLD.agent_id
+     AND EXISTS (
+       SELECT 1
+         FROM app.agents a
+        WHERE a.id = OLD.agent_id
+          AND a.owner_user_id = OLD.user_id
+          AND a.requires_confirmation = false
+          AND a.status = 'active'
+          AND a.expires_at > now()
+     )
+     AND (to_jsonb(NEW) - ARRAY['status'])
+         = (to_jsonb(OLD) - ARRAY['status']) THEN
+    RETURN NEW;
+  END IF;
+
+  -- Checkout may consume a confirmed quote and attach only its owner's orders.
   IF OLD.status = 'confirmed'
      AND NEW.status = 'consumed'
      AND OLD.consumed_order_ids = ARRAY[]::uuid[]
