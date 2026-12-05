@@ -2,7 +2,7 @@ use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
 #[derive(Debug, Serialize)]
-pub struct DomainDto { pub id: Uuid, pub slug: String, pub name: String, pub icon: String, pub blurb: Option<String> }
+pub struct DomainDto { pub id: Uuid, pub slug: String, pub name: String, pub icon: Option<String>, pub blurb: Option<String> }
 #[derive(Debug, Deserialize)]
 pub struct CategoryQuery { pub domain_slug: Option<String> }
 #[derive(Debug, Serialize)]
