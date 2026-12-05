@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from typing import Any
+import uuid
 
 from psycopg.types.json import Jsonb
 
@@ -64,7 +65,7 @@ class EventHandlers:
                 await set_system_context(conn)
                 cur = await conn.execute(
                     """
-                    SELECT id, provider, our_ref, payer_phone_e164, amount_ugx, status
+                    SELECT id, provider, our_ref, provider_request_id, payer_phone_e164, amount_ugx, status
                       FROM app.payments WHERE id = %s FOR UPDATE
                     """,
                     (payment_id,),
@@ -74,12 +75,25 @@ class EventHandlers:
                     raise PermanentJobError("payment record does not exist")
                 if row["status"] not in {"initiated", "pending"}:
                     return
+                provider_request_id = row["provider_request_id"]
+                if provider_request_id is None:
+                    provider_request_id = uuid.uuid4()
+                    await conn.execute(
+                        "UPDATE app.payments SET provider_request_id = %s WHERE id = %s",
+                        (provider_request_id, payment_id),
+                    )
                 request = PaymentInitiation(
-                    payment_id=str(row["id"]), provider=row["provider"], our_ref=row["our_ref"],
-                    phone_e164=row["payer_phone_e164"], amount_ugx=row["amount_ugx"],
+                    payment_id=str(row["id"]),
+                    provider=row["provider"],
+                    our_ref=row["our_ref"],
+                    provider_request_id=str(provider_request_id),
+                    phone_e164=row["payer_phone_e164"],
+                    amount_ugx=row["amount_ugx"],
                 )
         try:
-            result = await self.payments.initiate(request, idempotency_key=request.our_ref)
+            result = await self.payments.initiate(
+                request, idempotency_key=request.provider_request_id
+            )
         except ProviderNotConfigured as exc:
             raise RetryableJobError(str(exc)) from exc
         if result.status not in {"pending", "succeeded", "failed"} or not result.provider_ref:
@@ -112,7 +126,7 @@ class EventHandlers:
                 await set_system_context(conn)
                 cur = await conn.execute(
                     """
-                    SELECT id, our_ref, provider, status, amount_ugx
+                    SELECT id, our_ref, provider, provider_request_id, status, amount_ugx
                       FROM app.payments WHERE id = %s FOR UPDATE
                     """,
                     (payment_id,),
@@ -124,9 +138,18 @@ class EventHandlers:
                     return
                 our_ref = row["our_ref"]
                 provider = row["provider"]
+                provider_request_id = row["provider_request_id"]
+                if provider_request_id is None:
+                    provider_request_id = uuid.uuid4()
+                    await conn.execute(
+                        "UPDATE app.payments SET provider_request_id = %s WHERE id = %s",
+                        (provider_request_id, payment_id),
+                    )
                 expected_amount = row["amount_ugx"]
         try:
-            result = await self.payments.status(our_ref=our_ref)
+            result = await self.payments.status(
+                provider_request_id=str(provider_request_id)
+            )
         except ProviderNotConfigured as exc:
             raise RetryableJobError(str(exc)) from exc
         if (
@@ -167,7 +190,7 @@ class EventHandlers:
                     """
                     SELECT p.id, p.vendor_id, p.specialist_id, p.amount_ugx,
                            p.destination_phone_e164, p.network, p.status, p.our_ref,
-                           p.approved_by, p.second_approved_by, p.requires_second_approval,
+                           p.approved_by, p.second_approved_by, p.requires_second_approval, p.provider_request_id,
                            CASE WHEN p.vendor_id IS NOT NULL THEN v.payout_phone_e164
                                 ELSE s.payout_phone_e164 END AS current_phone,
                            CASE WHEN p.vendor_id IS NOT NULL THEN v.payout_network
@@ -211,9 +234,17 @@ class EventHandlers:
                     or row["second_approved_by"] == row["approved_by"]
                 ):
                     raise PermanentJobError("payout lacks independent second approval")
+                provider_request_id = row["provider_request_id"]
+                if provider_request_id is None:
+                    provider_request_id = uuid.uuid4()
+                    await conn.execute(
+                        "UPDATE app.payouts SET provider_request_id = %s WHERE id = %s",
+                        (provider_request_id, payout_id),
+                    )
                 details = row
         try:
             provider_ref = await self.payouts.send(
+                provider_request_id=str(provider_request_id),
                 destination=details["destination_phone_e164"],
                 network=details["network"],
                 amount_ugx=details["amount_ugx"],

@@ -9,6 +9,7 @@ class PaymentInitiation:
     payment_id: str
     provider: str
     our_ref: str
+    provider_request_id: str
     phone_e164: str
     amount_ugx: int
 
@@ -26,7 +27,7 @@ class PaymentProvider(Protocol):
         self, request: PaymentInitiation, *, idempotency_key: str
     ) -> ProviderPaymentResult: ...
 
-    async def status(self, *, our_ref: str) -> ProviderPaymentResult: ...
+    async def status(self, *, provider_request_id: str) -> ProviderPaymentResult: ...
 
 
 class NotificationProvider(Protocol):
@@ -38,7 +39,8 @@ class NotificationProvider(Protocol):
 
 class PayoutProvider(Protocol):
     async def send(
-        self, *, destination: str, network: str, amount_ugx: int, our_ref: str
+        self, *, provider_request_id: str, destination: str, network: str,
+        amount_ugx: int, our_ref: str
     ) -> str: ...
 
 
@@ -52,7 +54,7 @@ class UnconfiguredPaymentProvider:
     ) -> ProviderPaymentResult:
         raise ProviderNotConfigured(f"{request.provider} payment adapter is not configured")
 
-    async def status(self, *, our_ref: str) -> ProviderPaymentResult:
+    async def status(self, *, provider_request_id: str) -> ProviderPaymentResult:
         raise ProviderNotConfigured("payment status adapter is not configured")
 
 
@@ -66,6 +68,7 @@ class UnconfiguredNotificationProvider:
 
 class UnconfiguredPayoutProvider:
     async def send(
-        self, *, destination: str, network: str, amount_ugx: int, our_ref: str
+        self, *, provider_request_id: str, destination: str, network: str,
+        amount_ugx: int, our_ref: str
     ) -> str:
         raise ProviderNotConfigured("mobile-money disbursement adapter is not configured")
