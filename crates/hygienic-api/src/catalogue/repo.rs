@@ -5,7 +5,8 @@ use crate::{catalogue::dto::*, error::ApiError};
 pub async fn list_domains(pool: &PgPool) -> Result<Vec<DomainDto>, ApiError> {
     let rows = sqlx::query_as!(
         DomainDto,
-        "SELECT id, slug::text, name, icon, blurb FROM app.hygiene_domains ORDER BY sort_order, name"
+        r#"SELECT id, slug::text AS "slug!", name AS "name!", icon, blurb
+             FROM app.hygiene_domains ORDER BY sort_order, name"#
     ).fetch_all(pool).await?;
     Ok(rows)
 }
@@ -13,8 +14,8 @@ pub async fn list_domains(pool: &PgPool) -> Result<Vec<DomainDto>, ApiError> {
 pub async fn list_categories(pool: &PgPool, query: CategoryQuery) -> Result<Vec<CategoryDto>, ApiError> {
     let rows = sqlx::query_as!(
         CategoryDto,
-        r#"SELECT c.id, c.domain_id, c.slug::text, c.name,
-                  c.sensitivity::text AS sensitivity, c.age_scope::text AS age_scope,
+        r#"SELECT c.id, c.domain_id, c.slug::text AS "slug!", c.name AS "name!",
+                  c.sensitivity::text AS "sensitivity!", c.age_scope::text AS "age_scope!",
                   c.allows_consultation, c.restricted
              FROM app.categories c
              JOIN app.hygiene_domains d ON d.id = c.domain_id
@@ -28,9 +29,9 @@ pub async fn list_categories(pool: &PgPool, query: CategoryQuery) -> Result<Vec<
 pub async fn search_products(pool: &PgPool, query: ProductSearchQuery) -> Result<ProductSearchResponse, ApiError> {
     let rows = sqlx::query_as!(
         ProductCardDto,
-        r#"SELECT p.id AS product_id, pv.id AS variant_id, p.slug::text AS product_slug,
-                  p.name, p.brand, v.name AS vendor_name, v.slug::text AS vendor_slug,
-                  c.slug::text AS category_slug, pv.price_ugx, pv.compare_at_ugx,
+        r#"SELECT p.id AS product_id, pv.id AS variant_id, p.slug::text AS "product_slug!",
+                  p.name AS "name!", p.brand, v.name AS "vendor_name!", v.slug::text AS "vendor_slug!",
+                  c.slug::text AS "category_slug!", pv.price_ugx, pv.compare_at_ugx,
                   GREATEST(pv.stock_qty - pv.reserved_qty, 0)::int AS "available_qty!",
                   (SELECT i.object_key FROM app.product_images i WHERE i.product_id = p.id
                    ORDER BY i.sort_order, i.created_at LIMIT 1) AS image_key
@@ -55,10 +56,10 @@ pub async fn search_products(pool: &PgPool, query: ProductSearchQuery) -> Result
 
 pub async fn product_detail(pool: &PgPool, product_id: Uuid) -> Result<Option<ProductDetailDto>, ApiError> {
     let product = sqlx::query!(
-        r#"SELECT p.id AS product_id, p.vendor_id, v.slug::text AS vendor_slug, v.name AS vendor_name,
-                  c.slug::text AS category_slug, d.slug::text AS domain_slug,
-                  c.sensitivity::text AS sensitivity, c.age_scope::text AS age_scope,
-                  p.slug::text AS slug, p.name, p.brand, p.description, p.ingredients, p.usage_notes, p.attributes
+        r#"SELECT p.id AS product_id, p.vendor_id, v.slug::text AS "vendor_slug!", v.name AS "vendor_name!",
+                  c.slug::text AS "category_slug!", d.slug::text AS "domain_slug!",
+                  c.sensitivity::text AS "sensitivity!", c.age_scope::text AS "age_scope!",
+                  p.slug::text AS "slug!", p.name AS "name!", p.brand, p.description, p.ingredients, p.usage_notes, p.attributes
              FROM app.products p
              JOIN app.vendors v ON v.id = p.vendor_id
              JOIN app.categories c ON c.id = p.category_id
@@ -72,7 +73,7 @@ pub async fn product_detail(pool: &PgPool, product_id: Uuid) -> Result<Option<Pr
     let variants = sqlx::query_as!(
         ProductVariantDto,
         r#"SELECT id, sku, label, price_ugx, compare_at_ugx,
-                  GREATEST(stock_qty - reserved_qty, 0)::int AS available_qty, is_active
+                  GREATEST(stock_qty - reserved_qty, 0)::int AS "available_qty!", is_active
              FROM app.product_variants WHERE product_id = $1 AND is_active
             ORDER BY price_ugx, label"#,
         product_id
