@@ -4,6 +4,7 @@ ALTER TABLE app.payouts ADD COLUMN last_checked_at timestamptz;
 CREATE TABLE app.payout_provider_observations (
   id bigserial PRIMARY KEY,
   payout_id uuid NOT NULL REFERENCES app.payouts(id) ON DELETE RESTRICT,
+  network text NOT NULL CHECK (network IN ('mtn','airtel')),
   provider_ref text NOT NULL,
   observed_status text NOT NULL CHECK (observed_status IN ('pending','succeeded','failed')),
   amount_ugx bigint NOT NULL CHECK (amount_ugx > 0),
@@ -104,7 +105,8 @@ BEGIN
      OR NOT v_observation.amount_matches
      OR v_observation.amount_ugx <> v_payout.amount_ugx
      OR v_observation.expected_amount_ugx <> v_payout.amount_ugx
-     OR v_observation.observed_currency <> 'UGX' THEN
+     OR v_observation.observed_currency <> 'UGX'
+     OR v_observation.network <> v_payout.network THEN
     RAISE EXCEPTION 'payout observation does not prove the approved UGX amount'
       USING ERRCODE = '42501';
   END IF;

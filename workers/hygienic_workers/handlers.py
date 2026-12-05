@@ -153,7 +153,7 @@ class EventHandlers:
                 expected_amount = row["amount_ugx"]
         try:
             result = await self.payments.status(
-                provider_request_id=str(provider_request_id)
+                provider=provider, provider_request_id=str(provider_request_id)
             )
         except ProviderNotConfigured as exc:
             raise RetryableJobError(str(exc)) from exc
@@ -310,7 +310,7 @@ class EventHandlers:
                 await set_system_context(conn)
                 cur = await conn.execute(
                     """
-                    SELECT id, provider_request_id, status, amount_ugx
+                    SELECT id, provider_request_id, network, status, amount_ugx
                       FROM app.payouts WHERE id = %s FOR UPDATE
                     """,
                     (payout_id,),
@@ -324,9 +324,10 @@ class EventHandlers:
                 if provider_request_id is None:
                     raise PermanentJobError("sent payout has no provider request ID")
                 expected_amount = row["amount_ugx"]
+                network = row["network"]
         try:
             result = await self.payouts.status(
-                provider_request_id=str(provider_request_id)
+                network=network, provider_request_id=str(provider_request_id)
             )
         except ProviderNotConfigured as exc:
             raise RetryableJobError(str(exc)) from exc
@@ -343,13 +344,13 @@ class EventHandlers:
                 observation = await conn.execute(
                     """
                     INSERT INTO app.payout_provider_observations
-                      (payout_id, provider_ref, observed_status, amount_ugx,
+                      (payout_id, network, provider_ref, observed_status, amount_ugx,
                        expected_amount_ugx, amount_matches, observed_currency)
-                    VALUES (%s, %s, %s, %s, %s, %s, %s)
+                    VALUES (%s, %s, %s, %s, %s, %s, %s, %s)
                     ON CONFLICT (payout_id, provider_ref, observed_status) DO NOTHING
                     RETURNING id
                     """,
-                    (payout_id, result.provider_ref, result.status, result.amount_ugx,
+                    (payout_id, network, result.provider_ref, result.status, result.amount_ugx,
                      expected_amount, result.amount_ugx == expected_amount, result.currency),
                 )
                 observation_row = await observation.fetchone()
