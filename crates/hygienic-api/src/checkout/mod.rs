@@ -1,7 +1,7 @@
 use axum::{extract::State, Json};
 use validator::Validate;
 use crate::{
-    app::AppState, checkout::{dto::*, service}, db::{idempotency, rls::{enrich_user_context, set_request_context}},
+    app::AppState, checkout::dto::*, db::{idempotency, rls::{enrich_user_context, set_request_context}},
     error::ApiError, http::{extract::{Authenticated, IdempotencyKey}, response::ApiOk},
 };
 pub mod dto;
