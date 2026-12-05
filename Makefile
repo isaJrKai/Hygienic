@@ -5,10 +5,10 @@ db-up:
 	supabase db reset
 
 db-reset:
-	./scripts/db-reset-local.sh
+	bash ./scripts/db-reset-local.sh
 
 db-test:
-	./scripts/db-test.sh
+	bash ./scripts/db-test.sh
 
 db-lint:
 	supabase db lint --level warning
@@ -17,4 +17,4 @@ db-stop:
 	supabase stop
 
 verify-roles:
-	./scripts/verify-no-superuser.sh
+	bash ./scripts/verify-no-superuser.sh
