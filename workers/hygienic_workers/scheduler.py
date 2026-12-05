@@ -27,6 +27,11 @@ async def enqueue_scheduled_work(settings: Settings) -> None:
                    AND p.status IN ('initiated','pending')
                        AND (p.last_checked_at IS NULL OR
                             p.last_checked_at < now() - interval '1 minute')
+                       AND NOT EXISTS (
+                         SELECT 1 FROM app.payout_provider_observations o
+                          WHERE o.payout_id = p.id
+                            AND (NOT o.amount_matches OR o.observed_currency <> 'UGX')
+                       )
                     ON CONFLICT (dedupe_key) WHERE dedupe_key IS NOT NULL DO NOTHING
                     """,
                     (bucket,),
