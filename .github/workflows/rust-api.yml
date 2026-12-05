@@ -3,8 +3,22 @@ name: Rust API
 on:
   pull_request:
     branches:
+      - main
       - build/hygienic-marketplace
       - build/hygienic-rust-api
+    paths:
+      - "Cargo.toml"
+      - "Cargo.lock"
+      - "crates/**"
+      - "supabase/**"
+      - "docs/API.md"
+      - "docs/PART_2_VERIFICATION.md"
+      - "docs/API_PART3.md"
+      - "docs/PART_3_VERIFICATION.md"
+      - ".sqlx/**"
+      - ".github/workflows/rust-api.yml"
+  push:
+    branches: [main]
     paths:
       - "Cargo.toml"
       - "Cargo.lock"
@@ -95,7 +109,7 @@ jobs:
           cargo fmt --all
           cargo fmt --all -- --check
 
-          if ! git diff --quiet -- '*.rs' Cargo.lock; then
+          if [[ -n "${GITHUB_HEAD_REF:-}" ]] && ! git diff --quiet -- '*.rs' Cargo.lock; then
             git config user.name "github-actions[bot]"
             git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
             git add -- '*.rs' Cargo.lock
