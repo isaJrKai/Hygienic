@@ -33,7 +33,7 @@ refresh_token_reuse_interval = 10
 enable_signup = true
 
 [auth.sms]
-enable_signup = true
+enabled = true
 enable_confirmations = true
 template = "Your Hygienic code is {{ .Code }}. It expires in 5 minutes."
 max_frequency = "1m0s"
