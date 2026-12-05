@@ -115,7 +115,7 @@ pub async fn checkout(
         let our_ref = ids::payment_ref();
         let payment_status = if provider == "cash" { "pending" } else { "initiated" };
         let payment = sqlx::query!(
-            "SELECT app.create_checkout_payment($1, $2, $3, $4, $5) AS payment_id",
+            r#"SELECT app.create_checkout_payment($1, $2, $3, $4, $5) AS "payment_id!""#,
             order_id, provider, our_ref, payload.payer_phone_e164, payment_status
         ).fetch_one(&mut **tx).await?;
         let payment_id = payment.payment_id;
