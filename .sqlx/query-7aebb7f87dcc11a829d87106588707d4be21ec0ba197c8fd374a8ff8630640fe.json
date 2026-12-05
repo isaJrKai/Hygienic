@@ -1,0 +1,35 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT a.id, z.fee_ugx, z.cod_allowed\n             FROM app.addresses a JOIN app.delivery_zones z ON z.id = a.zone_id\n            WHERE a.id = $1 AND a.user_id = $2 AND z.is_active",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid"
+      },
+      {
+        "ordinal": 1,
+        "name": "fee_ugx",
+        "type_info": "Int8"
+      },
+      {
+        "ordinal": 2,
+        "name": "cod_allowed",
+        "type_info": "Bool"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false
+    ]
+  },
+  "hash": "7aebb7f87dcc11a829d87106588707d4be21ec0ba197c8fd374a8ff8630640fe"
+}

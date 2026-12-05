@@ -1,0 +1,67 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n        SELECT s.id AS \"id!\", s.slug::text AS \"slug!\", s.display_name AS \"display_name!\",\n               s.specialist_type::text AS \"specialist_type!\", s.scope_flag::text AS \"scope_flag!\",\n               s.headline, s.languages AS \"languages!\",\n               COALESCE(AVG(r.rating) FILTER (WHERE r.status = 'published'), 0)::float8 AS \"average_rating!\"\n        FROM app.specialists s\n        LEFT JOIN app.consult_reviews r ON r.specialist_id = s.id\n        WHERE s.status = 'approved'\n          AND s.deleted_at IS NULL\n          AND ($1::text IS NULL OR s.specialist_type = $1)\n          AND ($2::text IS NULL OR $2::app.consult_mode = ANY(s.consult_modes))\n        GROUP BY s.id\n        ORDER BY COALESCE(AVG(r.rating) FILTER (WHERE r.status = 'published'), 0) DESC, s.display_name\n        LIMIT $3 OFFSET $4\n        ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id!",
+        "type_info": "Uuid"
+      },
+      {
+        "ordinal": 1,
+        "name": "slug!",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 2,
+        "name": "display_name!",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 3,
+        "name": "specialist_type!",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 4,
+        "name": "scope_flag!",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 5,
+        "name": "headline",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 6,
+        "name": "languages!",
+        "type_info": "TextArray"
+      },
+      {
+        "ordinal": 7,
+        "name": "average_rating!",
+        "type_info": "Float8"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text",
+        "Int8",
+        "Int8"
+      ]
+    },
+    "nullable": [
+      false,
+      null,
+      false,
+      false,
+      false,
+      true,
+      false,
+      null
+    ]
+  },
+  "hash": "59c31831b187ca7d4f2b96509b9de1a5c033989cdede75b6226bfe6242ea948a"
+}

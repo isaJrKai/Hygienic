@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "DELETE FROM app.cart_items WHERE cart_id = $1 AND variant_id = $2",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "14bd36c2d85a181a1682841b9ede13df719b5d7281cd1a65b0b0f986ae55cde5"
+}

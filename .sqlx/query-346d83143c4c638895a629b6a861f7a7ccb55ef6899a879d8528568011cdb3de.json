@@ -1,0 +1,64 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n        SELECT specialist_id AS \"specialist_id!\", display_name AS \"display_name!\", status::text AS \"status!\",\n               upcoming_bookings, active_consultations,\n               completed_consultations, average_rating::float8 AS \"average_rating!\",\n               payable_balance_ugx\n        FROM app.specialist_dashboard\n        WHERE specialist_id = $1\n        ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "specialist_id!",
+        "type_info": "Uuid"
+      },
+      {
+        "ordinal": 1,
+        "name": "display_name!",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 2,
+        "name": "status!",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 3,
+        "name": "upcoming_bookings",
+        "type_info": "Int8"
+      },
+      {
+        "ordinal": 4,
+        "name": "active_consultations",
+        "type_info": "Int8"
+      },
+      {
+        "ordinal": 5,
+        "name": "completed_consultations",
+        "type_info": "Int8"
+      },
+      {
+        "ordinal": 6,
+        "name": "average_rating!",
+        "type_info": "Float8"
+      },
+      {
+        "ordinal": 7,
+        "name": "payable_balance_ugx",
+        "type_info": "Int8"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      true,
+      true,
+      null,
+      true,
+      true,
+      true,
+      null,
+      true
+    ]
+  },
+  "hash": "346d83143c4c638895a629b6a861f7a7ccb55ef6899a879d8528568011cdb3de"
+}

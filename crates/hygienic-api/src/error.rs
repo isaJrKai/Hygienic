@@ -1,25 +1,43 @@
-use axum::{http::StatusCode, response::{IntoResponse, Response}, Json};
+use axum::{
+    http::StatusCode,
+    response::{IntoResponse, Response},
+    Json,
+};
 use serde::Serialize;
 use tracing::error;
 use validator::ValidationErrors;
 
 #[derive(Debug, thiserror::Error)]
 pub enum ApiError {
-    #[error("authentication is required")] Unauthorized,
-    #[error("you are not allowed to perform this action")] Forbidden,
-    #[error("resource was not found")] NotFound,
-    #[error("request validation failed: {0}")] Validation(String),
-    #[error("conflict: {0}")] Conflict(String),
-    #[error("idempotency key was reused with a different request body")] IdempotencyConflict,
-    #[error("payment provider is not configured")] PaymentProviderNotConfigured,
-    #[error("database error")] Database(#[from] sqlx::Error),
-    #[error("internal server error")] Internal(#[from] anyhow::Error),
+    #[error("authentication is required")]
+    Unauthorized,
+    #[error("you are not allowed to perform this action")]
+    Forbidden,
+    #[error("resource was not found")]
+    NotFound,
+    #[error("request validation failed: {0}")]
+    Validation(String),
+    #[error("conflict: {0}")]
+    Conflict(String),
+    #[error("idempotency key was reused with a different request body")]
+    IdempotencyConflict,
+    #[error("payment provider is not configured")]
+    PaymentProviderNotConfigured,
+    #[error("database error")]
+    Database(#[from] sqlx::Error),
+    #[error("internal server error")]
+    Internal(#[from] anyhow::Error),
 }
 
 #[derive(Serialize)]
-struct ErrorBody<'a> { error: ErrorDetail<'a> }
+struct ErrorBody<'a> {
+    error: ErrorDetail<'a>,
+}
 #[derive(Serialize)]
-struct ErrorDetail<'a> { code: &'a str, message: String }
+struct ErrorDetail<'a> {
+    code: &'a str,
+    message: String,
+}
 
 impl ApiError {
     fn status_code(&self) -> StatusCode {
@@ -55,12 +73,22 @@ impl IntoResponse for ApiError {
         let code = self.code();
         let status = self.status_code();
         let message = match &self {
-            Self::Database(_) | Self::Internal(_) => "Something went wrong. Please try again.".to_string(),
+            Self::Database(_) | Self::Internal(_) => {
+                "Something went wrong. Please try again.".to_string()
+            }
             other => other.to_string(),
         };
-        (status, Json(ErrorBody { error: ErrorDetail { code, message } })).into_response()
+        (
+            status,
+            Json(ErrorBody {
+                error: ErrorDetail { code, message },
+            }),
+        )
+            .into_response()
     }
 }
 impl From<ValidationErrors> for ApiError {
-    fn from(value: ValidationErrors) -> Self { Self::Validation(value.to_string()) }
+    fn from(value: ValidationErrors) -> Self {
+        Self::Validation(value.to_string())
+    }
 }

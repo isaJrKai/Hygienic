@@ -24,6 +24,14 @@ for fixture in supabase/tests/fixtures/*.sql; do
 done
 
 for test_file in supabase/tests/[0-9][0-9][0-9]_*.sql; do
+  [[ "$test_file" == "supabase/tests/011_payout_guard.sql" ]] && continue
   echo "Running $test_file as hygienic_app"
   psql -h 127.0.0.1 -p 54322 -U hygienic_app -d postgres -v ON_ERROR_STOP=1 -f "$test_file"
 done
+
+# Payout execution is a worker responsibility. Verify its database guard as the
+# restricted worker role, never as postgres or the request API role.
+worker_password="$(python3 -c 'import secrets; print(secrets.token_hex(24))')"
+psql "$db_url" -v ON_ERROR_STOP=1 -c "ALTER ROLE hygienic_worker WITH PASSWORD '$worker_password';"
+PGPASSWORD="$worker_password" psql -h 127.0.0.1 -p 54322 -U hygienic_worker -d postgres -v ON_ERROR_STOP=1 \
+  -f supabase/tests/011_payout_guard.sql

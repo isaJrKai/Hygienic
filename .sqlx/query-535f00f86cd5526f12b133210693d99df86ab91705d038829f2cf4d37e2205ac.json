@@ -1,0 +1,36 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE app.quotes SET status = 'confirmed', confirmed_by_user_at = $3\n            WHERE id = $1 AND user_id = $2 AND status = 'open' AND expires_at > now()\n            RETURNING id, status, confirmed_by_user_at",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid"
+      },
+      {
+        "ordinal": 1,
+        "name": "status",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 2,
+        "name": "confirmed_by_user_at",
+        "type_info": "Timestamptz"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Timestamptz"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      true
+    ]
+  },
+  "hash": "535f00f86cd5526f12b133210693d99df86ab91705d038829f2cf4d37e2205ac"
+}

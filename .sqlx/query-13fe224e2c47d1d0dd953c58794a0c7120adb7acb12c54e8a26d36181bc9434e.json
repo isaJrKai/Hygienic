@@ -1,0 +1,14 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "DELETE FROM app.availability_rules WHERE specialist_id = $1",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "13fe224e2c47d1d0dd953c58794a0c7120adb7acb12c54e8a26d36181bc9434e"
+}

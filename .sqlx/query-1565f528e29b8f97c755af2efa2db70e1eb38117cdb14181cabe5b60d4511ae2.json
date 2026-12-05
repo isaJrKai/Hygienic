@@ -1,0 +1,58 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT id, sku, label, price_ugx, compare_at_ugx,\n                  GREATEST(stock_qty - reserved_qty, 0)::int AS \"available_qty!\", is_active\n             FROM app.product_variants WHERE product_id = $1 AND is_active\n            ORDER BY price_ugx, label",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid"
+      },
+      {
+        "ordinal": 1,
+        "name": "sku",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 2,
+        "name": "label",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 3,
+        "name": "price_ugx",
+        "type_info": "Int8"
+      },
+      {
+        "ordinal": 4,
+        "name": "compare_at_ugx",
+        "type_info": "Int8"
+      },
+      {
+        "ordinal": 5,
+        "name": "available_qty!",
+        "type_info": "Int4"
+      },
+      {
+        "ordinal": 6,
+        "name": "is_active",
+        "type_info": "Bool"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      true,
+      null,
+      false
+    ]
+  },
+  "hash": "1565f528e29b8f97c755af2efa2db70e1eb38117cdb14181cabe5b60d4511ae2"
+}

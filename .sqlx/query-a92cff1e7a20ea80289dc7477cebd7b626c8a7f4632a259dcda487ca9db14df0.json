@@ -1,0 +1,16 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO app.cart_items (cart_id, variant_id, qty) VALUES ($1, $2, $3)\n           ON CONFLICT (cart_id, variant_id) DO UPDATE SET qty = EXCLUDED.qty, added_at = now()",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Int4"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "a92cff1e7a20ea80289dc7477cebd7b626c8a7f4632a259dcda487ca9db14df0"
+}

@@ -3,7 +3,9 @@ name: Rust API
 on:
   pull_request:
     branches:
+      - main
       - build/hygienic-marketplace
+      - build/hygienic-rust-api
     paths:
       - "Cargo.toml"
       - "Cargo.lock"
@@ -11,10 +13,26 @@ on:
       - "supabase/**"
       - "docs/API.md"
       - "docs/PART_2_VERIFICATION.md"
+      - "docs/API_PART3.md"
+      - "docs/PART_3_VERIFICATION.md"
+      - ".sqlx/**"
+      - ".github/workflows/rust-api.yml"
+  push:
+    branches: [main]
+    paths:
+      - "Cargo.toml"
+      - "Cargo.lock"
+      - "crates/**"
+      - "supabase/**"
+      - "docs/API.md"
+      - "docs/PART_2_VERIFICATION.md"
+      - "docs/API_PART3.md"
+      - "docs/PART_3_VERIFICATION.md"
+      - ".sqlx/**"
       - ".github/workflows/rust-api.yml"
 
 permissions:
-  contents: read
+  contents: write
 
 concurrency:
   group: hygienic-rust-api-${{ github.event.pull_request.number }}
@@ -39,11 +57,15 @@ jobs:
       PENDING_PAYMENT_EXPIRY_MINUTES: 15
       MAX_CHECKOUT_LINES: 100
       MAX_ORDER_UGX_WITHOUT_AGENT_CONFIRMATION: 0
+      CONTENT_ENCRYPTION_KEY_V1: BwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwc=
       RUST_LOG: hygienic_api=info,tower_http=info,sqlx=warn
+      SQLX_OFFLINE: "true"
 
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+        with:
+          ref: ${{ github.head_ref || github.ref_name }}
 
       - name: Install Rust toolchain
         uses: actions-rust-lang/setup-rust-toolchain@v1
@@ -73,6 +95,35 @@ jobs:
           psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" -v ON_ERROR_STOP=1 \
             -c "ALTER ROLE hygienic_app WITH PASSWORD 'hygienic-local-ci-password';"
 
+      - name: Install SQLx CLI
+        run: cargo install sqlx-cli --version 0.8.2 --no-default-features --features rustls,postgres --locked
+
+      - name: Prepare SQLx metadata
+        env:
+          DATABASE_URL: postgresql://hygienic_app:hygienic-local-ci-password@127.0.0.1:54322/postgres
+          SQLX_OFFLINE: "false"
+        run: cargo sqlx prepare --workspace -- --all-targets
+
+      - name: Format and verify Rust workspace
+        shell: bash
+        run: |
+          set -euo pipefail
+          cargo fmt --all
+          cargo fmt --all -- --check
+
+          if [[ -n "${GITHUB_HEAD_REF:-}" ]] && [[ -n "$(git status --porcelain -- '*.rs' Cargo.lock .sqlx/)" ]]; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add -- '*.rs' Cargo.lock .sqlx/
+            git commit -m "chore(rust): format workspace and pin SQLx metadata"
+            git push origin "HEAD:${GITHUB_HEAD_REF}"
+          fi
+
+      - name: Build Rust workspace
+        env:
+          DATABASE_URL: postgresql://hygienic_app:hygienic-local-ci-password@127.0.0.1:54322/postgres
+        run: cargo build --workspace --all-targets
+
       - name: Run Clippy
         env:
           DATABASE_URL: postgresql://hygienic_app:hygienic-local-ci-password@127.0.0.1:54322/postgres
@@ -83,11 +134,18 @@ jobs:
           DATABASE_URL: postgresql://hygienic_app:hygienic-local-ci-password@127.0.0.1:54322/postgres
         run: cargo test --workspace --all-targets
 
+      - name: Run Part 3 database-backed integration tests
+        env:
+          DATABASE_URL: postgresql://hygienic_app:hygienic-local-ci-password@127.0.0.1:54322/postgres
+        run: cargo test --workspace --all-targets -- --ignored
+
       - name: Upload generated Cargo lockfile
         uses: actions/upload-artifact@v4
         with:
-          name: hygienic-cargo-lock
-          path: Cargo.lock
+          name: hygienic-build-artifacts
+          path: |
+            Cargo.lock
+            .sqlx/
           if-no-files-found: error
           retention-days: 7
 

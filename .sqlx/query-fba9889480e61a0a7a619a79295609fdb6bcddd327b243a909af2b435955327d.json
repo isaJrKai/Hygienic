@@ -1,0 +1,32 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n            INSERT INTO app.bookings (\n              id, booking_number, client_user_id, specialist_id, service_id,\n              mode, status, category_id, sensitivity, scheduled_start,\n              scheduled_end, price_ugx, commission_ugx, specialist_net_ugx,\n              payment_method, client_reason_cipher, cipher_key_version,\n              age_confirmed, guardian_user_id, confirmed_at\n            )\n            VALUES (\n              $1,$2,$3,$4,$5,$6::text::app.consult_mode,$7::text::app.booking_status,\n              $8,$9::text::app.sensitivity,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,\n              CASE WHEN $7 = 'confirmed' THEN now() ELSE NULL END\n            )\n            ",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Text",
+        "Uuid",
+        "Uuid",
+        "Uuid",
+        "Text",
+        "Text",
+        "Uuid",
+        "Text",
+        "Timestamptz",
+        "Timestamptz",
+        "Int8",
+        "Int8",
+        "Int8",
+        "Text",
+        "Bytea",
+        "Int2",
+        "Bool",
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "fba9889480e61a0a7a619a79295609fdb6bcddd327b243a909af2b435955327d"
+}

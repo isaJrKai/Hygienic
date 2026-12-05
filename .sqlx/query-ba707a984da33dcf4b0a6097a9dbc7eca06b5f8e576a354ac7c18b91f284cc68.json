@@ -1,0 +1,73 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n        SELECT id, order_number, status, payment_method, total_ugx,\n               vendor_net_ugx, placed_at, version, discreet_packaging\n        FROM app.orders\n        WHERE vendor_id = $1\n          AND ($2::text IS NULL OR status = $2)\n        ORDER BY placed_at DESC\n        LIMIT $3 OFFSET $4\n        ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid"
+      },
+      {
+        "ordinal": 1,
+        "name": "order_number",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 2,
+        "name": "status",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 3,
+        "name": "payment_method",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 4,
+        "name": "total_ugx",
+        "type_info": "Int8"
+      },
+      {
+        "ordinal": 5,
+        "name": "vendor_net_ugx",
+        "type_info": "Int8"
+      },
+      {
+        "ordinal": 6,
+        "name": "placed_at",
+        "type_info": "Timestamptz"
+      },
+      {
+        "ordinal": 7,
+        "name": "version",
+        "type_info": "Int4"
+      },
+      {
+        "ordinal": 8,
+        "name": "discreet_packaging",
+        "type_info": "Bool"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Text",
+        "Int8",
+        "Int8"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false
+    ]
+  },
+  "hash": "ba707a984da33dcf4b0a6097a9dbc7eca06b5f8e576a354ac7c18b91f284cc68"
+}

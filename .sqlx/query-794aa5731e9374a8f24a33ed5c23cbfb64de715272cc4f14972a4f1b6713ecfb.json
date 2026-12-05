@@ -1,0 +1,23 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO app.carts (user_id, agent_id) VALUES ($1, $2)\n               ON CONFLICT (user_id, agent_id) WHERE user_id IS NOT NULL AND agent_id IS NOT NULL\n               DO UPDATE SET updated_at = now() RETURNING id",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "794aa5731e9374a8f24a33ed5c23cbfb64de715272cc4f14972a4f1b6713ecfb"
+}

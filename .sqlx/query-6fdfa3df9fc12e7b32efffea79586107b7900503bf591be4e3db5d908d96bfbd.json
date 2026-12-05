@@ -1,0 +1,17 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n            INSERT INTO app.availability_rules (\n              specialist_id, weekday, start_minute, end_minute\n            )\n            VALUES ($1,$2,$3,$4)\n            ",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Int2",
+        "Int2",
+        "Int2"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "6fdfa3df9fc12e7b32efffea79586107b7900503bf591be4e3db5d908d96bfbd"
+}

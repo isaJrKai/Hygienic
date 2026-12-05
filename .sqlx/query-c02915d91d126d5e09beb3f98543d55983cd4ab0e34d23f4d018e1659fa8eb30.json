@@ -1,0 +1,72 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n                UPDATE app.consult_services\n                   SET title = $3,\n                       mode = $4::text::app.consult_mode,\n                       duration_min = $5,\n                       price_ugx = $6,\n                       is_free = $7,\n                       description = $8,\n                       is_active = $9\n                 WHERE id = $2 AND specialist_id = $1\n                 RETURNING id AS \"id!\", title AS \"title!\", mode::text AS \"mode!\", duration_min AS \"duration_min!\",\n                           price_ugx AS \"price_ugx!\", is_free AS \"is_free!\", description, is_active AS \"is_active!\"\n                ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id!",
+        "type_info": "Uuid"
+      },
+      {
+        "ordinal": 1,
+        "name": "title!",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 2,
+        "name": "mode!",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 3,
+        "name": "duration_min!",
+        "type_info": "Int4"
+      },
+      {
+        "ordinal": 4,
+        "name": "price_ugx!",
+        "type_info": "Int8"
+      },
+      {
+        "ordinal": 5,
+        "name": "is_free!",
+        "type_info": "Bool"
+      },
+      {
+        "ordinal": 6,
+        "name": "description",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 7,
+        "name": "is_active!",
+        "type_info": "Bool"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Text",
+        "Text",
+        "Int4",
+        "Int8",
+        "Bool",
+        "Text",
+        "Bool"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      null,
+      false,
+      false,
+      false,
+      true,
+      false
+    ]
+  },
+  "hash": "c02915d91d126d5e09beb3f98543d55983cd4ab0e34d23f4d018e1659fa8eb30"
+}

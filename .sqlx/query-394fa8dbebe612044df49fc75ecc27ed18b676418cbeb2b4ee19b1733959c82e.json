@@ -1,0 +1,34 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n        SELECT p.role::text AS role,\n          (SELECT vm.vendor_id FROM app.vendor_members vm WHERE vm.user_id = p.id ORDER BY vm.created_at LIMIT 1) AS \"vendor_id?\",\n          (SELECT s.id FROM app.specialists s WHERE s.user_id = p.id LIMIT 1) AS \"specialist_id?\"\n        FROM app.profiles p\n        WHERE p.id = $1 AND p.status = 'active'\n        ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "role",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 1,
+        "name": "vendor_id?",
+        "type_info": "Uuid"
+      },
+      {
+        "ordinal": 2,
+        "name": "specialist_id?",
+        "type_info": "Uuid"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      null,
+      null
+    ]
+  },
+  "hash": "394fa8dbebe612044df49fc75ecc27ed18b676418cbeb2b4ee19b1733959c82e"
+}

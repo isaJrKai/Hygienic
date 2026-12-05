@@ -1,0 +1,71 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n                INSERT INTO app.consult_services (\n                  specialist_id, title, mode, duration_min, price_ugx,\n                  is_free, description, is_active\n                )\n                VALUES ($1,$2,$3::text::app.consult_mode,$4,$5,$6,$7,$8)\n                RETURNING id AS \"id!\", title AS \"title!\", mode::text AS \"mode!\", duration_min AS \"duration_min!\",\n                          price_ugx AS \"price_ugx!\", is_free AS \"is_free!\", description, is_active AS \"is_active!\"\n                ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id!",
+        "type_info": "Uuid"
+      },
+      {
+        "ordinal": 1,
+        "name": "title!",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 2,
+        "name": "mode!",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 3,
+        "name": "duration_min!",
+        "type_info": "Int4"
+      },
+      {
+        "ordinal": 4,
+        "name": "price_ugx!",
+        "type_info": "Int8"
+      },
+      {
+        "ordinal": 5,
+        "name": "is_free!",
+        "type_info": "Bool"
+      },
+      {
+        "ordinal": 6,
+        "name": "description",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 7,
+        "name": "is_active!",
+        "type_info": "Bool"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Text",
+        "Text",
+        "Int4",
+        "Int8",
+        "Bool",
+        "Text",
+        "Bool"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      null,
+      false,
+      false,
+      false,
+      true,
+      false
+    ]
+  },
+  "hash": "21133c9f586867f9634e387a60983a60b86fc41abddb2cda7d7ef17eab11c1ed"
+}

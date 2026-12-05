@@ -1,5 +1,5 @@
-use async_trait::async_trait;
 use axum::{
+    async_trait,
     extract::FromRequestParts,
     http::{header, request::Parts},
 };
@@ -7,26 +7,41 @@ use uuid::Uuid;
 
 use crate::{
     app::AppState,
-    auth::{context::{Actor, RequestContext}, jwt::verify_supabase_jwt},
+    auth::{
+        agent::authenticate_agent,
+        context::{Actor, RequestContext},
+        jwt::verify_supabase_jwt,
+    },
     error::ApiError,
 };
 
+/// Any signed-in Supabase user.
 pub struct Authenticated(pub RequestContext);
 
 #[async_trait]
 impl FromRequestParts<AppState> for Authenticated {
     type Rejection = ApiError;
 
-    async fn from_request_parts(parts: &mut Parts, state: &AppState) -> Result<Self, Self::Rejection> {
-        let value = parts.headers.get(header::AUTHORIZATION)
-            .and_then(|v| v.to_str().ok()).ok_or(ApiError::Unauthorized)?;
-        let token = value.strip_prefix("Bearer ").ok_or(ApiError::Unauthorized)?;
-        if token.is_empty() { return Err(ApiError::Unauthorized); }
-        let claims = verify_supabase_jwt(token, &state.settings.auth)?;
-        let request_id = request_id_from_headers(parts);
+    async fn from_request_parts(
+        parts: &mut Parts,
+        state: &AppState,
+    ) -> Result<Self, Self::Rejection> {
+        let token = bearer(parts)?;
+
+        if token.starts_with("hyg_agent_") {
+            return Err(ApiError::Forbidden);
+        }
+
+        let claims = verify_supabase_jwt(&token, &state.settings.auth)?;
+
         Ok(Self(RequestContext {
-            request_id,
-            actor: Actor::User { user_id: claims.sub, role: None, vendor_id: None, specialist_id: None },
+            request_id: request_id_from_headers(parts),
+            actor: Actor::User {
+                user_id: claims.sub,
+                role: None,
+                vendor_id: None,
+                specialist_id: None,
+            },
         }))
     }
 }
@@ -36,32 +51,151 @@ pub struct OptionalAuth(pub Option<RequestContext>);
 #[async_trait]
 impl FromRequestParts<AppState> for OptionalAuth {
     type Rejection = ApiError;
-    async fn from_request_parts(parts: &mut Parts, state: &AppState) -> Result<Self, Self::Rejection> {
+
+    async fn from_request_parts(
+        parts: &mut Parts,
+        state: &AppState,
+    ) -> Result<Self, Self::Rejection> {
         match parts.headers.get(header::AUTHORIZATION) {
-            Some(_) => Authenticated::from_request_parts(parts, state).await.map(|value| Self(Some(value.0))),
-            None => Ok(Self(None)),
+            Some(_) => Authenticated::from_request_parts(parts, state)
+                .await
+                .map(|a| OptionalAuth(Some(a.0))),
+            None => Ok(OptionalAuth(None)),
         }
     }
+}
+
+/// An AI agent acting for its owner. The token is a Hygienic-issued secret,
+/// never a Supabase JWT.
+pub struct AgentAuthenticated {
+    pub ctx: RequestContext,
+    pub scopes: Vec<String>,
+    pub per_order_limit_ugx: i64,
+    pub requires_confirmation: bool,
+    pub allowed_payment_methods: Vec<String>,
+}
+
+#[async_trait]
+impl FromRequestParts<AppState> for AgentAuthenticated {
+    type Rejection = ApiError;
+
+    async fn from_request_parts(
+        parts: &mut Parts,
+        state: &AppState,
+    ) -> Result<Self, Self::Rejection> {
+        let token = bearer(parts)?;
+
+        if !token.starts_with("hyg_agent_") {
+            return Err(ApiError::Unauthorized);
+        }
+
+        let request_id = request_id_from_headers(parts);
+        let agent = authenticate_agent(&state.pool, &token, request_id).await?;
+
+        Ok(agent)
+    }
+}
+
+/// Signed-in user who must be an active member of a vendor team.
+pub struct VendorActor {
+    pub ctx: RequestContext,
+    pub vendor_id: Uuid,
+}
+
+/// Signed-in user who must own an approved or pending specialist profile.
+pub struct SpecialistActor {
+    pub ctx: RequestContext,
+    pub specialist_id: Uuid,
+}
+
+/// Signed-in user with an administrative role.
+pub struct AdminActor {
+    pub ctx: RequestContext,
+    pub role: String,
 }
 
 pub struct IdempotencyKey(pub Option<String>);
 
 #[async_trait]
-impl<S> FromRequestParts<S> for IdempotencyKey where S: Send + Sync {
+impl<S> FromRequestParts<S> for IdempotencyKey
+where
+    S: Send + Sync,
+{
     type Rejection = ApiError;
+
     async fn from_request_parts(parts: &mut Parts, _: &S) -> Result<Self, Self::Rejection> {
-        let key = parts.headers.get("idempotency-key")
-            .and_then(|v| v.to_str().ok()).map(str::trim).filter(|v| !v.is_empty()).map(ToOwned::to_owned);
-        if let Some(value) = &key {
-            if !(8..=128).contains(&value.len()) {
-                return Err(ApiError::Validation("Idempotency-Key must be between 8 and 128 characters".into()));
+        let key = parts
+            .headers
+            .get("idempotency-key")
+            .and_then(|v| v.to_str().ok())
+            .map(str::trim)
+            .filter(|v| !v.is_empty())
+            .map(ToOwned::to_owned);
+
+        if let Some(ref k) = key {
+            if k.len() < 8 || k.len() > 128 {
+                return Err(ApiError::Validation(
+                    "Idempotency-Key must be between 8 and 128 characters".to_string(),
+                ));
+            }
+            if !k
+                .chars()
+                .all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '_')
+            {
+                return Err(ApiError::Validation(
+                    "Idempotency-Key may contain only letters, digits, hyphen and underscore"
+                        .to_string(),
+                ));
             }
         }
+
         Ok(Self(key))
     }
 }
 
+/// Optional vendor selection header for users who belong to several vendors.
+pub struct VendorSelection(pub Option<Uuid>);
+
+#[async_trait]
+impl<S> FromRequestParts<S> for VendorSelection
+where
+    S: Send + Sync,
+{
+    type Rejection = ApiError;
+
+    async fn from_request_parts(parts: &mut Parts, _: &S) -> Result<Self, Self::Rejection> {
+        let value = parts
+            .headers
+            .get("x-hygienic-vendor-id")
+            .and_then(|v| v.to_str().ok())
+            .map(str::trim)
+            .filter(|v| !v.is_empty());
+
+        match value {
+            None => Ok(Self(None)),
+            Some(raw) => Uuid::parse_str(raw).map(|id| Self(Some(id))).map_err(|_| {
+                ApiError::Validation("X-Hygienic-Vendor-Id must be a UUID".to_string())
+            }),
+        }
+    }
+}
+
+fn bearer(parts: &Parts) -> Result<String, ApiError> {
+    parts
+        .headers
+        .get(header::AUTHORIZATION)
+        .and_then(|v| v.to_str().ok())
+        .and_then(|v| v.strip_prefix("Bearer "))
+        .map(|v| v.trim().to_string())
+        .filter(|v| !v.is_empty())
+        .ok_or(ApiError::Unauthorized)
+}
+
 fn request_id_from_headers(parts: &Parts) -> Uuid {
-    parts.headers.get("x-request-id").and_then(|v| v.to_str().ok())
-        .and_then(|value| Uuid::parse_str(value).ok()).unwrap_or_else(Uuid::new_v4)
+    parts
+        .headers
+        .get("x-request-id")
+        .and_then(|v| v.to_str().ok())
+        .and_then(|s| Uuid::parse_str(s).ok())
+        .unwrap_or_else(Uuid::new_v4)
 }

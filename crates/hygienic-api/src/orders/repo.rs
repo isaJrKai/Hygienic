@@ -16,8 +16,11 @@ pub async fn list_orders(
              FROM app.orders o
              JOIN app.vendors v ON v.id = o.vendor_id
             ORDER BY o.placed_at DESC LIMIT $1 OFFSET $2"#,
-        limit, offset
-    ).fetch_all(&mut **tx).await?;
+        limit,
+        offset
+    )
+    .fetch_all(&mut **tx)
+    .await?;
     Ok(rows)
 }
 
@@ -32,8 +35,12 @@ pub async fn get_order(
              FROM app.orders o JOIN app.vendors v ON v.id = o.vendor_id
             WHERE o.id = $1"#,
         order_id
-    ).fetch_optional(&mut **tx).await?;
-    let Some(o) = row else { return Ok(None); };
+    )
+    .fetch_optional(&mut **tx)
+    .await?;
+    let Some(o) = row else {
+        return Ok(None);
+    };
 
     let items = sqlx::query_as!(
         OrderItemDto,
@@ -41,7 +48,9 @@ pub async fn get_order(
                   unit_price_ugx, qty, line_total_ugx
              FROM app.order_items WHERE order_id = $1 ORDER BY product_name"#,
         order_id
-    ).fetch_all(&mut **tx).await?;
+    )
+    .fetch_all(&mut **tx)
+    .await?;
 
     let payments = sqlx::query_as!(
         OrderPaymentDto,
@@ -49,12 +58,23 @@ pub async fn get_order(
                   status::text AS status
              FROM app.payments WHERE order_id = $1 ORDER BY initiated_at"#,
         order_id
-    ).fetch_all(&mut **tx).await?;
+    )
+    .fetch_all(&mut **tx)
+    .await?;
 
     Ok(Some(OrderDetailDto {
-        id: o.id, order_number: o.order_number, vendor_id: o.vendor_id, vendor_name: o.vendor_name,
-        status: o.status, payment_method: o.payment_method, subtotal_ugx: o.subtotal_ugx,
-        delivery_fee_ugx: o.delivery_fee_ugx, total_ugx: o.total_ugx,
-        address_snapshot: o.address_snapshot, placed_at: o.placed_at, items, payments,
+        id: o.id,
+        order_number: o.order_number,
+        vendor_id: o.vendor_id,
+        vendor_name: o.vendor_name,
+        status: o.status,
+        payment_method: o.payment_method,
+        subtotal_ugx: o.subtotal_ugx,
+        delivery_fee_ugx: o.delivery_fee_ugx,
+        total_ugx: o.total_ugx,
+        address_snapshot: o.address_snapshot,
+        placed_at: o.placed_at,
+        items,
+        payments,
     }))
 }

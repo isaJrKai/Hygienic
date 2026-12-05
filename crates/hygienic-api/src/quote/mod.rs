@@ -1,12 +1,21 @@
-use axum::{extract::{Path, State}, Json};
+use axum::{
+    extract::{Path, State},
+    Json,
+};
 use uuid::Uuid;
 use validator::Validate;
 
 use crate::{
     app::AppState,
-    db::{idempotency, rls::{enrich_user_context, set_request_context}},
+    db::{
+        idempotency,
+        rls::{enrich_user_context, set_request_context},
+    },
     error::ApiError,
-    http::{extract::{Authenticated, IdempotencyKey}, response::ApiOk},
+    http::{
+        extract::{Authenticated, IdempotencyKey},
+        response::ApiOk,
+    },
     quote::dto::*,
 };
 
@@ -20,7 +29,8 @@ pub async fn create_quote(
     Json(payload): Json<CreateQuoteRequest>,
 ) -> Result<Json<ApiOk<CreateQuoteResponse>>, ApiError> {
     payload.validate()?;
-    let encoded = serde_json::to_vec(&payload).map_err(|e| ApiError::Internal(anyhow::anyhow!(e)))?;
+    let encoded =
+        serde_json::to_vec(&payload).map_err(|e| ApiError::Internal(anyhow::anyhow!(e)))?;
     let body_hash = idempotency::request_hash(&encoded);
 
     let mut tx = state.pool.begin().await?;
@@ -38,7 +48,8 @@ pub async fn create_quote(
 
     let response = service::create_quote(&mut tx, &state.settings, &ctx, payload).await?;
     if let Some(key) = &key {
-        let body = serde_json::to_value(&response).map_err(|e| ApiError::Internal(anyhow::anyhow!(e)))?;
+        let body =
+            serde_json::to_value(&response).map_err(|e| ApiError::Internal(anyhow::anyhow!(e)))?;
         idempotency::store_response(&mut tx, &ctx, key, 200, &body).await?;
     }
 

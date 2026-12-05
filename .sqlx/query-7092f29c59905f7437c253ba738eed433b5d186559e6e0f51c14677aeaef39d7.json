@@ -1,0 +1,90 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n        INSERT INTO app.specialists (\n          user_id, slug, display_name, specialist_type, scope_flag,\n          headline, bio, languages, consult_modes, register_name,\n          register_number, register_expires_on, licence_doc_key,\n          id_doc_key, indemnity_doc_key\n        )\n        VALUES (\n          $1,$2::text,$3,$4,$5,$6,$7,$8,\n          $9::text[]::app.consult_mode[],$10,$11,$12,$13,$14,$15\n        )\n        RETURNING id AS \"id!\", slug::text AS \"slug!\", display_name AS \"display_name!\", specialist_type::text AS \"specialist_type!\",\n                  scope_flag::text AS \"scope_flag!\", status::text AS \"status!\", headline, bio,\n                  languages AS \"languages!\", commission_bps AS \"commission_bps!\"\n        ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id!",
+        "type_info": "Uuid"
+      },
+      {
+        "ordinal": 1,
+        "name": "slug!",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 2,
+        "name": "display_name!",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 3,
+        "name": "specialist_type!",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 4,
+        "name": "scope_flag!",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 5,
+        "name": "status!",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 6,
+        "name": "headline",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 7,
+        "name": "bio",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 8,
+        "name": "languages!",
+        "type_info": "TextArray"
+      },
+      {
+        "ordinal": 9,
+        "name": "commission_bps!",
+        "type_info": "Int4"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Text",
+        "Text",
+        "Text",
+        "Text",
+        "Text",
+        "Text",
+        "TextArray",
+        "TextArray",
+        "Text",
+        "Text",
+        "Date",
+        "Text",
+        "Text",
+        "Text"
+      ]
+    },
+    "nullable": [
+      false,
+      null,
+      false,
+      false,
+      false,
+      null,
+      true,
+      true,
+      false,
+      false
+    ]
+  },
+  "hash": "7092f29c59905f7437c253ba738eed433b5d186559e6e0f51c14677aeaef39d7"
+}

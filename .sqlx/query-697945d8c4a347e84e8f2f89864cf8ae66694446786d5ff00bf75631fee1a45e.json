@@ -1,0 +1,58 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n        SELECT id AS \"id!\", sender_role AS \"sender_role!\", body_cipher AS \"body_cipher!\", cipher_key_version AS \"cipher_key_version!\",\n               attachment_key, created_at AS \"created_at!\", read_at\n        FROM app.consult_messages\n        WHERE booking_id = $1\n        ORDER BY created_at, id\n        LIMIT 500\n        ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id!",
+        "type_info": "Uuid"
+      },
+      {
+        "ordinal": 1,
+        "name": "sender_role!",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 2,
+        "name": "body_cipher!",
+        "type_info": "Bytea"
+      },
+      {
+        "ordinal": 3,
+        "name": "cipher_key_version!",
+        "type_info": "Int2"
+      },
+      {
+        "ordinal": 4,
+        "name": "attachment_key",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 5,
+        "name": "created_at!",
+        "type_info": "Timestamptz"
+      },
+      {
+        "ordinal": 6,
+        "name": "read_at",
+        "type_info": "Timestamptz"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      true,
+      false,
+      true
+    ]
+  },
+  "hash": "697945d8c4a347e84e8f2f89864cf8ae66694446786d5ff00bf75631fee1a45e"
+}

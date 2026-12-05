@@ -1,0 +1,14 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n            UPDATE app.quotes\n               SET status = 'confirmed'\n             WHERE id = $1 AND status = 'open'\n            ",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "0a883ffaf347a13c5d4365b108aee09df16038b31b0f136c4a9a8204a44f44d9"
+}

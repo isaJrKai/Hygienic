@@ -1,0 +1,70 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n            UPDATE app.product_variants\n               SET sku = $4, label = $5, price_ugx = $6, compare_at_ugx = $7,\n                   low_stock_threshold = $8, weight_grams = $9, barcode = $10,\n                   expiry_date = $11, batch_number = $12, is_active = $13\n             WHERE id = $3 AND product_id = $2 AND vendor_id = $1\n             RETURNING id, sku, label, price_ugx, stock_qty, reserved_qty, is_active\n            ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid"
+      },
+      {
+        "ordinal": 1,
+        "name": "sku",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 2,
+        "name": "label",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 3,
+        "name": "price_ugx",
+        "type_info": "Int8"
+      },
+      {
+        "ordinal": 4,
+        "name": "stock_qty",
+        "type_info": "Int4"
+      },
+      {
+        "ordinal": 5,
+        "name": "reserved_qty",
+        "type_info": "Int4"
+      },
+      {
+        "ordinal": 6,
+        "name": "is_active",
+        "type_info": "Bool"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Uuid",
+        "Text",
+        "Text",
+        "Int8",
+        "Int8",
+        "Int4",
+        "Int4",
+        "Text",
+        "Date",
+        "Text",
+        "Bool"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false
+    ]
+  },
+  "hash": "a6fba4e14fe9cd48f22004b56d9e32821a79455fdeacb9fb6186ba7af2c5107f"
+}

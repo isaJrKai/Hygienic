@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE app.quotes SET status = 'consumed', consumed_order_ids = $2 WHERE id = $1",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "UuidArray"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "8dbad01841dd058240cb30ce449ab4c4b5bbca01dcdc0ada52a33b4e2afe9c88"
+}

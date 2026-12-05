@@ -1,17 +1,22 @@
+use crate::{catalogue::dto::*, error::ApiError};
 use sqlx::PgPool;
 use uuid::Uuid;
-use crate::{catalogue::dto::*, error::ApiError};
 
 pub async fn list_domains(pool: &PgPool) -> Result<Vec<DomainDto>, ApiError> {
     let rows = sqlx::query_as!(
         DomainDto,
         r#"SELECT id, slug::text AS "slug!", name AS "name!", icon, blurb
              FROM app.hygiene_domains ORDER BY sort_order, name"#
-    ).fetch_all(pool).await?;
+    )
+    .fetch_all(pool)
+    .await?;
     Ok(rows)
 }
 
-pub async fn list_categories(pool: &PgPool, query: CategoryQuery) -> Result<Vec<CategoryDto>, ApiError> {
+pub async fn list_categories(
+    pool: &PgPool,
+    query: CategoryQuery,
+) -> Result<Vec<CategoryDto>, ApiError> {
     let rows = sqlx::query_as!(
         CategoryDto,
         r#"SELECT c.id, c.domain_id, c.slug::text AS "slug!", c.name AS "name!",
@@ -22,11 +27,16 @@ pub async fn list_categories(pool: &PgPool, query: CategoryQuery) -> Result<Vec<
             WHERE c.is_active AND ($1::text IS NULL OR d.slug::text = $1)
             ORDER BY d.sort_order, c.sort_order, c.name"#,
         query.domain_slug
-    ).fetch_all(pool).await?;
+    )
+    .fetch_all(pool)
+    .await?;
     Ok(rows)
 }
 
-pub async fn search_products(pool: &PgPool, query: ProductSearchQuery) -> Result<ProductSearchResponse, ApiError> {
+pub async fn search_products(
+    pool: &PgPool,
+    query: ProductSearchQuery,
+) -> Result<ProductSearchResponse, ApiError> {
     let rows = sqlx::query_as!(
         ProductCardDto,
         r#"SELECT p.id AS product_id, pv.id AS variant_id, p.slug::text AS "product_slug!",
@@ -51,10 +61,17 @@ pub async fn search_products(pool: &PgPool, query: ProductSearchQuery) -> Result
             LIMIT $5 OFFSET $6"#,
         query.q, query.category, query.domain, query.vendor, query.limit, query.offset
     ).fetch_all(pool).await?;
-    Ok(ProductSearchResponse { items: rows, limit: query.limit, offset: query.offset })
+    Ok(ProductSearchResponse {
+        items: rows,
+        limit: query.limit,
+        offset: query.offset,
+    })
 }
 
-pub async fn product_detail(pool: &PgPool, product_id: Uuid) -> Result<Option<ProductDetailDto>, ApiError> {
+pub async fn product_detail(
+    pool: &PgPool,
+    product_id: Uuid,
+) -> Result<Option<ProductDetailDto>, ApiError> {
     let product = sqlx::query!(
         r#"SELECT p.id AS product_id, p.vendor_id, v.slug::text AS "vendor_slug!", v.name AS "vendor_name!",
                   c.slug::text AS "category_slug!", d.slug::text AS "domain_slug!",
@@ -68,7 +85,9 @@ pub async fn product_detail(pool: &PgPool, product_id: Uuid) -> Result<Option<Pr
               AND v.status = 'approved' AND v.deleted_at IS NULL"#,
         product_id
     ).fetch_optional(pool).await?;
-    let Some(p) = product else { return Ok(None); };
+    let Some(p) = product else {
+        return Ok(None);
+    };
 
     let variants = sqlx::query_as!(
         ProductVariantDto,
@@ -77,7 +96,9 @@ pub async fn product_detail(pool: &PgPool, product_id: Uuid) -> Result<Option<Pr
              FROM app.product_variants WHERE product_id = $1 AND is_active
             ORDER BY price_ugx, label"#,
         product_id
-    ).fetch_all(pool).await?;
+    )
+    .fetch_all(pool)
+    .await?;
 
     let images = sqlx::query_as!(
         ProductImageDto,
@@ -86,9 +107,22 @@ pub async fn product_detail(pool: &PgPool, product_id: Uuid) -> Result<Option<Pr
     ).fetch_all(pool).await?;
 
     Ok(Some(ProductDetailDto {
-        product_id: p.product_id, vendor_id: p.vendor_id, vendor_slug: p.vendor_slug, vendor_name: p.vendor_name,
-        category_slug: p.category_slug, domain_slug: p.domain_slug, sensitivity: p.sensitivity, age_scope: p.age_scope,
-        slug: p.slug, name: p.name, brand: p.brand, description: p.description, ingredients: p.ingredients,
-        usage_notes: p.usage_notes, attributes: p.attributes, variants, images,
+        product_id: p.product_id,
+        vendor_id: p.vendor_id,
+        vendor_slug: p.vendor_slug,
+        vendor_name: p.vendor_name,
+        category_slug: p.category_slug,
+        domain_slug: p.domain_slug,
+        sensitivity: p.sensitivity,
+        age_scope: p.age_scope,
+        slug: p.slug,
+        name: p.name,
+        brand: p.brand,
+        description: p.description,
+        ingredients: p.ingredients,
+        usage_notes: p.usage_notes,
+        attributes: p.attributes,
+        variants,
+        images,
     }))
 }

@@ -1,15 +1,24 @@
-use axum::{extract::{Path, State}, Json};
+use crate::{
+    app::AppState,
+    cart::dto::*,
+    db::rls::{enrich_user_context, set_request_context},
+    error::ApiError,
+    http::{extract::Authenticated, response::ApiOk},
+};
+use axum::{
+    extract::{Path, State},
+    Json,
+};
 use uuid::Uuid;
 use validator::Validate;
-use crate::{
-    app::AppState, cart::dto::*, db::rls::{enrich_user_context, set_request_context},
-    error::ApiError, http::{extract::Authenticated, response::ApiOk},
-};
 
 pub mod dto;
 pub mod repo;
 
-pub async fn get_cart(State(state): State<AppState>, Authenticated(ctx): Authenticated) -> Result<Json<ApiOk<CartDto>>, ApiError> {
+pub async fn get_cart(
+    State(state): State<AppState>,
+    Authenticated(ctx): Authenticated,
+) -> Result<Json<ApiOk<CartDto>>, ApiError> {
     let mut tx = state.pool.begin().await?;
     let ctx = enrich_user_context(&mut tx, &ctx).await?;
     set_request_context(&mut tx, &ctx).await?;
@@ -20,7 +29,9 @@ pub async fn get_cart(State(state): State<AppState>, Authenticated(ctx): Authent
 }
 
 pub async fn upsert_item(
-    State(state): State<AppState>, Authenticated(ctx): Authenticated, Json(payload): Json<UpsertCartItemRequest>,
+    State(state): State<AppState>,
+    Authenticated(ctx): Authenticated,
+    Json(payload): Json<UpsertCartItemRequest>,
 ) -> Result<Json<ApiOk<CartDto>>, ApiError> {
     payload.validate()?;
     let mut tx = state.pool.begin().await?;
@@ -34,7 +45,9 @@ pub async fn upsert_item(
 }
 
 pub async fn upsert_item_by_path(
-    State(state): State<AppState>, Authenticated(ctx): Authenticated, Path(variant_id): Path<Uuid>,
+    State(state): State<AppState>,
+    Authenticated(ctx): Authenticated,
+    Path(variant_id): Path<Uuid>,
     Json(payload): Json<UpsertCartItemByPathRequest>,
 ) -> Result<Json<ApiOk<CartDto>>, ApiError> {
     payload.validate()?;
@@ -49,7 +62,9 @@ pub async fn upsert_item_by_path(
 }
 
 pub async fn delete_item(
-    State(state): State<AppState>, Authenticated(ctx): Authenticated, Path(variant_id): Path<Uuid>,
+    State(state): State<AppState>,
+    Authenticated(ctx): Authenticated,
+    Path(variant_id): Path<Uuid>,
 ) -> Result<Json<ApiOk<CartDto>>, ApiError> {
     let mut tx = state.pool.begin().await?;
     let ctx = enrich_user_context(&mut tx, &ctx).await?;
@@ -61,7 +76,10 @@ pub async fn delete_item(
     Ok(Json(ApiOk::new(result)))
 }
 
-pub async fn clear_cart(State(state): State<AppState>, Authenticated(ctx): Authenticated) -> Result<Json<ApiOk<CartDto>>, ApiError> {
+pub async fn clear_cart(
+    State(state): State<AppState>,
+    Authenticated(ctx): Authenticated,
+) -> Result<Json<ApiOk<CartDto>>, ApiError> {
     let mut tx = state.pool.begin().await?;
     let ctx = enrich_user_context(&mut tx, &ctx).await?;
     set_request_context(&mut tx, &ctx).await?;

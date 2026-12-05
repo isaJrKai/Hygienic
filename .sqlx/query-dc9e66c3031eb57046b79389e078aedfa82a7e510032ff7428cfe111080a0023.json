@@ -1,0 +1,18 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n        UPDATE app.bookings\n           SET status = $2::text::app.booking_status,\n               cancel_reason_cipher = COALESCE($3, cancel_reason_cipher),\n               cancel_reason_cipher_key_version =\n                 COALESCE($4, cancel_reason_cipher_key_version)\n         WHERE id = $1 AND version = $5\n        ",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Text",
+        "Bytea",
+        "Int2",
+        "Int4"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "dc9e66c3031eb57046b79389e078aedfa82a7e510032ff7428cfe111080a0023"
+}

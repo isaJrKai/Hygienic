@@ -1,0 +1,16 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n        UPDATE app.payout_destination_changes\n           SET status = $2, approved_by = $3, decided_at = now()\n         WHERE id = $1\n        ",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Int8",
+        "Text",
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "4a09deb831f4ce88dced172f43e189fc12c05879e1b985ef902323fceeef5fc4"
+}

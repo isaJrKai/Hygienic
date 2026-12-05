@@ -1,0 +1,22 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT GREATEST(pv.stock_qty - pv.reserved_qty, 0)::int AS \"available_qty!\"\n             FROM app.product_variants pv\n             JOIN app.products p ON p.id = pv.product_id\n             JOIN app.vendors v ON v.id = pv.vendor_id\n            WHERE pv.id = $1 AND pv.is_active AND p.status = 'active' AND p.deleted_at IS NULL\n              AND v.status = 'approved' AND v.deleted_at IS NULL",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "available_qty!",
+        "type_info": "Int4"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      null
+    ]
+  },
+  "hash": "53e61267f7bf2807f7b69683472291a90d5a79c4719fb3d85dec490b53137840"
+}

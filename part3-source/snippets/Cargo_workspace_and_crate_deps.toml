@@ -1,0 +1,9 @@
+# Add to [workspace.dependencies] in root Cargo.toml:
+aes-gcm = "0.10.3"
+subtle = "2.6.1"
+zeroize = { version = "1.8.1", features = ["zeroize_derive"] }
+
+# Add to [dependencies] in crates/hygienic-api/Cargo.toml:
+aes-gcm.workspace = true
+subtle.workspace = true
+zeroize.workspace = true

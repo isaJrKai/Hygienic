@@ -25,7 +25,10 @@ pub struct RequestContext {
 
 impl RequestContext {
     pub fn anonymous(request_id: Uuid) -> Self {
-        Self { request_id, actor: Actor::Anonymous }
+        Self {
+            request_id,
+            actor: Actor::Anonymous,
+        }
     }
     pub fn user_id(&self) -> Option<Uuid> {
         match &self.actor {
@@ -43,6 +46,9 @@ impl RequestContext {
         }
     }
     pub fn agent_id(&self) -> Option<Uuid> {
-        match &self.actor { Actor::Agent { agent_id, .. } => Some(*agent_id), _ => None }
+        match &self.actor {
+            Actor::Agent { agent_id, .. } => Some(*agent_id),
+            _ => None,
+        }
     }
 }
