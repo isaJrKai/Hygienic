@@ -224,7 +224,7 @@ async fn delegated_agent_cart_is_separate_from_owners_shopper_cart() {
     .fetch_one(&mut *tx)
     .await
     .expect("read delegated cart");
-    assert_eq!(row.user_id, owner);
+    assert_eq!(row.user_id, Some(owner));
     assert_eq!(row.agent_id, Some(agent_id));
 
     let shopper_ctx = RequestContext {
