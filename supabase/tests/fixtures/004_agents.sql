@@ -41,3 +41,20 @@ ON CONFLICT (id) DO NOTHING;
 SELECT set_config('app.user_id','',false);
 SELECT set_config('app.agent_id','',false);
 SELECT set_config('app.role','',false);
+
+-- Autonomous agent fixture is explicitly configured for bounded, non-human-confirmed checkout.
+INSERT INTO app.agents
+ (id,owner_user_id,name,client_id,token_hash,scopes,per_order_limit_ugx,daily_limit_ugx,
+  requires_confirmation,allowed_payment_methods,status,expires_at)
+VALUES
+ ('70000000-0000-0000-0000-00000000000d','00000000-0000-0000-0000-00000000000a',
+  'Fixture Autonomous Agent','fixture-agent-autonomous',
+  digest('hyg_agent_fixture_autonomous','sha256'),
+  ARRAY['catalogue:read','cart:write','quote:read','order:create'],10000,15000,false,ARRAY['mtn_momo'],'active',now()+interval '30 days')
+ON CONFLICT (id) DO NOTHING;
+
+INSERT INTO app.carts(id,user_id,agent_id)
+VALUES ('63000000-0000-0000-0000-000000000004',
+        '00000000-0000-0000-0000-00000000000a',
+        '70000000-0000-0000-0000-00000000000d')
+ON CONFLICT (id) DO NOTHING;

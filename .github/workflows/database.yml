@@ -43,6 +43,9 @@ jobs:
       - name: Run database tests
         run: bash ./scripts/db-test.sh
 
+      - name: Check local schema drift
+        run: supabase db diff --local --schema app,storage
+
       - name: Verify migration reproducibility
         run: |
           supabase db reset

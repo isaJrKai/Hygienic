@@ -175,4 +175,65 @@ BEGIN
   END IF;
 END $$;
 
+
+-- 15. Autonomous confirmation is permitted only for an active agent configured for it.
+SELECT set_config('app.user_id','00000000-0000-0000-0000-00000000000a',true);
+SELECT set_config('app.agent_id','70000000-0000-0000-0000-00000000000d',true);
+SELECT set_config('app.role','shopper',true);
+INSERT INTO app.quotes
+ (id,cart_id,user_id,agent_id,address_id,payment_method,lines,per_vendor,
+  grand_total_ugx,status,requires_human_confirmation,expires_at)
+VALUES
+ ('72000000-0000-0000-0000-00000000000b',
+  '63000000-0000-0000-0000-000000000004',
+  '00000000-0000-0000-0000-00000000000a',
+  '70000000-0000-0000-0000-00000000000d',
+  '62000000-0000-0000-0000-000000000001',
+  'mtn_momo','[]'::jsonb,'[]'::jsonb,10000,'open',false,now()+interval '1 hour');
+UPDATE app.quotes SET status='confirmed'
+ WHERE id='72000000-0000-0000-0000-00000000000b';
+DO $
+BEGIN
+  IF NOT EXISTS (SELECT 1 FROM app.quotes
+                 WHERE id='72000000-0000-0000-0000-00000000000b'
+                   AND status='confirmed' AND confirmed_by_user_at IS NULL) THEN
+    RAISE EXCEPTION 'autonomous agent confirmation did not preserve the no-human-timestamp contract';
+  END IF;
+END $;
+
+-- The human-confirmation agent cannot use the same transition without owner confirmation.
+SELECT set_config('app.agent_id','70000000-0000-0000-0000-00000000000a',true);
+DO $
+BEGIN
+  BEGIN
+    UPDATE app.quotes SET status='confirmed'
+     WHERE id='72000000-0000-0000-0000-00000000000a';
+    RAISE EXCEPTION 'human-confirmation quote was autonomously confirmed';
+  EXCEPTION WHEN insufficient_privilege THEN
+    NULL;
+  END;
+END $;
+
+-- 16. A pending payout destination change blocks payout creation in PostgreSQL.
+SELECT set_config('app.agent_id','',true);
+SELECT set_config('app.role','system',true);
+INSERT INTO app.payout_destination_changes
+ (vendor_id,old_phone_e164,new_phone_e164,new_network,requested_by)
+VALUES
+ ('40000000-0000-0000-0000-00000000000a','+256700000000','+256770000001','mtn',
+  '00000000-0000-0000-0000-00000000000a');
+DO $
+BEGIN
+  BEGIN
+    INSERT INTO app.payouts
+      (vendor_id,period_start,period_end,amount_ugx,destination_phone_e164,network,our_ref)
+    VALUES
+      ('40000000-0000-0000-0000-00000000000a','2027-01-01','2027-01-31',
+       5000,'+256770000001','mtn','PART3-PAYOUT-BLOCK-001');
+    RAISE EXCEPTION 'payout was created while destination change was pending';
+  EXCEPTION WHEN SQLSTATE '55000' THEN
+    NULL;
+  END;
+END $;
+
 ROLLBACK;

@@ -45,6 +45,7 @@ jobs:
       MAX_ORDER_UGX_WITHOUT_AGENT_CONFIRMATION: 0
       CONTENT_ENCRYPTION_KEY_V1: BwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwc=
       RUST_LOG: hygienic_api=info,tower_http=info,sqlx=warn
+      SQLX_OFFLINE: "true"
 
     steps:
       - name: Checkout
@@ -78,6 +79,23 @@ jobs:
           psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" -v ON_ERROR_STOP=1 \
             -c "ALTER ROLE hygienic_app WITH PASSWORD 'hygienic-local-ci-password';"
 
+      - name: Install SQLx CLI
+        run: cargo install sqlx-cli --version 0.8.2 --no-default-features --features rustls,postgres --locked
+
+      - name: Prepare SQLx metadata
+        env:
+          DATABASE_URL: postgresql://hygienic_app:hygienic-local-ci-password@127.0.0.1:54322/postgres
+          SQLX_OFFLINE: "false"
+        run: cargo sqlx prepare --workspace
+
+      - name: Check Rust formatting
+        run: cargo fmt --all -- --check
+
+      - name: Build Rust workspace
+        env:
+          DATABASE_URL: postgresql://hygienic_app:hygienic-local-ci-password@127.0.0.1:54322/postgres
+        run: cargo build --workspace --all-targets
+
       - name: Run Clippy
         env:
           DATABASE_URL: postgresql://hygienic_app:hygienic-local-ci-password@127.0.0.1:54322/postgres
@@ -96,8 +114,10 @@ jobs:
       - name: Upload generated Cargo lockfile
         uses: actions/upload-artifact@v4
         with:
-          name: hygienic-cargo-lock
-          path: Cargo.lock
+          name: hygienic-build-artifacts
+          path: |
+            Cargo.lock
+            .sqlx/
           if-no-files-found: error
           retention-days: 7
 

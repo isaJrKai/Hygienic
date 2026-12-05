@@ -1,8 +1,12 @@
 use base64::{engine::general_purpose::STANDARD, Engine};
 use hygienic_api::crypto::ContentCipher;
+use std::sync::Mutex;
+
+static ENV_LOCK: Mutex<()> = Mutex::new(());
 
 #[test]
 fn encrypted_content_round_trips_and_uses_random_nonces() {
+    let _guard = ENV_LOCK.lock().expect("encryption env lock");
     std::env::set_var(
         "CONTENT_ENCRYPTION_KEY_V1",
         STANDARD.encode([7u8; 32]),
@@ -21,6 +25,7 @@ fn encrypted_content_round_trips_and_uses_random_nonces() {
 
 #[test]
 fn altered_ciphertext_is_rejected() {
+    let _guard = ENV_LOCK.lock().expect("encryption env lock");
     std::env::set_var(
         "CONTENT_ENCRYPTION_KEY_V1",
         STANDARD.encode([8u8; 32]),
