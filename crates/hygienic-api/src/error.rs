@@ -49,13 +49,16 @@ impl ApiError {
 }
 impl IntoResponse for ApiError {
     fn into_response(self) -> Response {
-        if matches!(self, Self::Database(_) | Self::Internal(_)) { error!(error = ?self, "api error"); }
+        if matches!(&self, Self::Database(_) | Self::Internal(_)) {
+            error!(error = ?self, "api error");
+        }
+        let code = self.code();
         let status = self.status_code();
-        let message = match self {
+        let message = match &self {
             Self::Database(_) | Self::Internal(_) => "Something went wrong. Please try again.".to_string(),
             other => other.to_string(),
         };
-        (status, Json(ErrorBody { error: ErrorDetail { code: self.code(), message } })).into_response()
+        (status, Json(ErrorBody { error: ErrorDetail { code, message } })).into_response()
     }
 }
 impl From<ValidationErrors> for ApiError {
