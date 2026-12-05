@@ -383,7 +383,7 @@ pub async fn send_message(
     .await?
     .ok_or(ApiError::NotFound)?;
 
-    if !matches!(booking.status.as_str(), "confirmed" | "in_progress") {
+    if !matches!(booking.status.as_deref(), Some("confirmed" | "in_progress")) {
         return Err(ApiError::Conflict(
             "messages are available only during a confirmed consultation".to_string(),
         ));
