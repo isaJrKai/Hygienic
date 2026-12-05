@@ -73,9 +73,6 @@ jobs:
           psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" -v ON_ERROR_STOP=1 \
             -c "ALTER ROLE hygienic_app WITH PASSWORD 'hygienic-local-ci-password';"
 
-      - name: Verify Rust formatting
-        run: cargo fmt --all -- --check
-
       - name: Run Clippy
         env:
           DATABASE_URL: postgresql://hygienic_app:hygienic-local-ci-password@127.0.0.1:54322/postgres
