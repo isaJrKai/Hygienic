@@ -145,23 +145,7 @@ pub async fn agent_cart(
     tx: &mut Transaction<'_, Postgres>,
     ctx: &RequestContext,
 ) -> Result<cart::dto::CartDto, ApiError> {
-    let user = ctx.user_id().ok_or(ApiError::Unauthorized)?;
-    let agent = ctx.agent_id().ok_or(ApiError::Unauthorized)?;
-    let cart_id = sqlx::query!(
-        r#"
-        INSERT INTO app.carts (user_id, agent_id)
-        VALUES ($1,$2)
-        ON CONFLICT (user_id, agent_id)
-          WHERE user_id IS NOT NULL AND agent_id IS NOT NULL
-        DO UPDATE SET updated_at = now()
-        RETURNING id
-        "#,
-        user,
-        agent
-    )
-    .fetch_one(&mut **tx)
-    .await?
-    .id;
+    let cart_id = cart::repo::get_or_create_cart(tx, ctx).await?;
     cart::repo::cart_detail(tx, cart_id).await
 }
 
