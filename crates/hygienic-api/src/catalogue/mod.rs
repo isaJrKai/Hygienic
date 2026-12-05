@@ -1,6 +1,6 @@
 use axum::{extract::{Path, Query, State}, Json};
 use uuid::Uuid;
-use crate::{app::AppState, catalogue::{dto::*, repo}, error::ApiError, http::response::ApiOk};
+use crate::{app::AppState, catalogue::dto::*, error::ApiError, http::response::ApiOk};
 
 pub mod dto;
 pub mod repo;
