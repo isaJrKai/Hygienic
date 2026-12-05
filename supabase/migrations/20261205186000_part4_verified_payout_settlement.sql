@@ -186,7 +186,7 @@ BEGIN
   INSERT INTO app.outbox(topic, aggregate_id, payload)
   VALUES ('payout.status_changed', p_payout_id,
           jsonb_build_object('payout_id', p_payout_id, 'status', 'confirmed'));
-END $;
+END $$;
 
 REVOKE ALL ON FUNCTION app.record_verified_payout_result(uuid,text,text,bigint)
   FROM PUBLIC, anon, authenticated, service_role, hygienic_app;
