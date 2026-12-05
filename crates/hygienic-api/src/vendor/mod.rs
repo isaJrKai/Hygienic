@@ -15,7 +15,7 @@ use crate::{
         response::ApiOk,
     },
     pagination::PageQuery,
-    vendor::{dto::*, orders as vendor_orders, repo},
+    vendor::{dto::*, orders as vendor_orders},
 };
 
 pub mod dto;

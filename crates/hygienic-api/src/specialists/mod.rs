@@ -12,7 +12,7 @@ use crate::{
     },
     error::ApiError,
     http::{extract::Authenticated, response::ApiOk},
-    specialists::{dto::*, repo},
+    specialists::dto::*,
 };
 
 pub mod dto;

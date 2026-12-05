@@ -6,7 +6,7 @@ use uuid::Uuid;
 use validator::Validate;
 
 use crate::{
-    agentapi::{dto::*, service},
+    agentapi::dto::*,
     app::AppState,
     db::rls::{enrich_user_context, set_request_context},
     error::ApiError,

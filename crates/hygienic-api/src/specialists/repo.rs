@@ -16,7 +16,7 @@ pub async fn apply(
     let user_id = ctx.user_id().ok_or(ApiError::Unauthorized)?;
     let slug = payload.slug.to_lowercase();
 
-    let scope_flag = scope_flag = match payload.specialist_type.as_str() {
+    let scope_flag = match payload.specialist_type.as_str() {
         "dentist" | "dental_hygienist" | "gynaecologist" | "midwife" | "nurse"
         | "dermatologist" | "optometrist" | "audiologist" | "ent_nurse"
         | "pharmacist" | "nutritionist" | "physiotherapist"
@@ -118,7 +118,7 @@ pub async fn apply(
         INSERT INTO app.outbox (topic, aggregate_id, payload)
         VALUES (
           'specialist.applied', $1,
-          jsonb_build_object('specialist_id', $1)
+          jsonb_build_object('specialist_id', $1::uuid)
         )
         "#,
         row.id
@@ -527,7 +527,7 @@ pub async fn complete_consultation(
         INSERT INTO app.outbox (topic, aggregate_id, payload)
         VALUES (
           'consult.completed', $1,
-          jsonb_build_object('booking_id', $1, 'specialist_id', $2)
+          jsonb_build_object('booking_id', $1::uuid, 'specialist_id', $2::uuid)
         )
         "#,
         booking_id,

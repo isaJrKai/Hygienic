@@ -54,7 +54,7 @@ impl FromRequestParts<AppState> for OptionalAuth {
 
     async fn from_request_parts(
         parts: &mut Parts,
-        state: &State<AppState>,
+        state: &AppState,
     ) -> Result<Self, Self::Rejection> {
         match parts.headers.get(header::AUTHORIZATION) {
             Some(_) => Authenticated::from_request_parts(parts, state)
@@ -81,7 +81,7 @@ impl FromRequestParts<AppState> for AgentAuthenticated {
 
     async fn from_request_parts(
         parts: &mut Parts,
-        State(state): &State<AppState>,
+        state: &AppState,
     ) -> Result<Self, Self::Rejection> {
         let token = bearer(parts)?;
 

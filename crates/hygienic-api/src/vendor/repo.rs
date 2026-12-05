@@ -85,7 +85,7 @@ pub async fn create_vendor(
     sqlx::query!(
         r#"
         INSERT INTO app.outbox (topic, aggregate_id, payload)
-        VALUES ('vendor.registered', $1, jsonb_build_object('vendor_id', $1))
+        VALUES ('vendor.registered', $1, jsonb_build_object('vendor_id', $1::uuid))
         "#,
         vendor.id
     )

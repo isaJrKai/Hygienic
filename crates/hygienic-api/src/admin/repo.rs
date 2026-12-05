@@ -173,7 +173,7 @@ pub async fn moderate_product(
         VALUES (
           'product.moderated', $1,
           jsonb_build_object(
-            'product_id', $1, 'vendor_id', $2, 'status', $3::text
+            'product_id', $1::uuid, 'vendor_id', $2::uuid, 'status', $3::text
           )
         )
         "#,

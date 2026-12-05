@@ -6,7 +6,7 @@ use uuid::Uuid;
 use validator::Validate;
 
 use crate::{
-    admin::{dto::*, repo},
+    admin::dto::*,
     app::AppState,
     db::rls::{enrich_user_context, resolve_admin_actor},
     error::ApiError,

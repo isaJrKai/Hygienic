@@ -113,7 +113,7 @@ pub async fn set_status(
         r#"
         INSERT INTO app.outbox (topic, aggregate_id, payload)
         VALUES ('order.status_changed', $1,
-                jsonb_build_object('order_id', $1, 'status', $2::text))
+                jsonb_build_object('order_id', $1::uuid, 'status', $2::text))
         "#,
         order_id,
         payload.status

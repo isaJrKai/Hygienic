@@ -7,7 +7,7 @@ use validator::Validate;
 
 use crate::{
     app::AppState,
-    consultations::{dto::*, service},
+    consultations::dto::*,
     db::{
         idempotency,
         rls::{enrich_user_context, set_request_context},

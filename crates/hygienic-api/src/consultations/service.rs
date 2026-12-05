@@ -297,7 +297,7 @@ pub async fn create_booking(
             VALUES (
               'payment.initiate', $1,
               jsonb_build_object(
-                'payment_id', $1, 'booking_id', $2, 'provider', $3::text
+                'payment_id', $1::uuid, 'booking_id', $2::uuid, 'provider', $3::text
               )
             )
             "#,
@@ -443,7 +443,7 @@ pub async fn send_message(
         INSERT INTO app.outbox (topic, aggregate_id, payload)
         VALUES (
           'consult.message_created', $1,
-          jsonb_build_object('booking_id', $1, 'message_id', $2)
+          jsonb_build_object('booking_id', $1::uuid, 'message_id', $2::uuid)
         )
         "#,
         booking_id,
