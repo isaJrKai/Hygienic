@@ -196,8 +196,8 @@ pub async fn create_product(
           (vendor_id, category_id, slug, name, brand, description,
            ingredients, usage_notes, attributes, agent_visible, status)
         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,COALESCE($9,'{}'::jsonb),$10,'draft')
-        RETURNING id, slug::text AS "slug!", name, status, category_id,
-                  agent_visible, updated_at
+        RETURNING id AS "id!", slug::text AS "slug!", name AS "name!", status::text AS "status!", category_id AS "category_id!",
+                  agent_visible AS "agent_visible!", updated_at AS "updated_at!"
         "#,
         vendor_id,
         payload.category_id,

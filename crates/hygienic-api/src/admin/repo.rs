@@ -27,7 +27,7 @@ pub async fn moderate_vendor(
     };
 
     let before = sqlx::query!(
-        "SELECT status FROM app.vendors WHERE id = $1 FOR UPDATE",
+        r#"SELECT status::text AS "status!" FROM app.vendors WHERE id = $1 FOR UPDATE"#,
         vendor_id
     )
     .fetch_optional(&mut **tx)
@@ -80,7 +80,7 @@ pub async fn moderate_specialist(
     };
 
     let before = sqlx::query!(
-        "SELECT status::text AS status FROM app.specialists WHERE id = $1 FOR UPDATE",
+        r#"SELECT status::text AS "status!" FROM app.specialists WHERE id = $1 FOR UPDATE"#,
         specialist_id
     )
     .fetch_optional(&mut **tx)
@@ -135,7 +135,7 @@ pub async fn moderate_product(
     };
 
     let before = sqlx::query!(
-        "SELECT status, vendor_id FROM app.products WHERE id = $1 FOR UPDATE",
+        r#"SELECT status::text AS "status!", vendor_id AS "vendor_id!" FROM app.products WHERE id = $1 FOR UPDATE"#,
         product_id
     )
     .fetch_optional(&mut **tx)
@@ -195,8 +195,8 @@ pub async fn read_sensitive_messages(
 ) -> Result<Vec<MessageDto>, ApiError> {
     let rows = sqlx::query!(
         r#"
-        SELECT id, sender_role, body_cipher, cipher_key_version,
-               attachment_key, created_at, read_at
+        SELECT id AS "id!", sender_role AS "sender_role!", body_cipher AS "body_cipher!", cipher_key_version AS "cipher_key_version!",
+               attachment_key, created_at AS "created_at!", read_at
         FROM app.admin_read_consult_messages($1,$2)
         "#,
         booking_id,

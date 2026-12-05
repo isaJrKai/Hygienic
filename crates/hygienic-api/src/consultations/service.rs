@@ -426,7 +426,7 @@ pub async fn send_message(
           body_cipher, cipher_key_version, attachment_key
         )
         VALUES ($1,$2,$3,$4,$5,$6)
-        RETURNING id, sender_role, attachment_key, created_at, read_at
+        RETURNING id AS "id!", sender_role AS "sender_role!", attachment_key, created_at AS "created_at!", read_at
         "#,
         booking_id,
         user_id,
@@ -469,8 +469,8 @@ pub async fn list_messages(
 ) -> Result<Vec<MessageDto>, ApiError> {
     let rows = sqlx::query!(
         r#"
-        SELECT id, sender_role, body_cipher, cipher_key_version,
-               attachment_key, created_at, read_at
+        SELECT id AS "id!", sender_role AS "sender_role!", body_cipher AS "body_cipher!", cipher_key_version AS "cipher_key_version!",
+               attachment_key, created_at AS "created_at!", read_at
         FROM app.consult_messages
         WHERE booking_id = $1
         ORDER BY created_at, id

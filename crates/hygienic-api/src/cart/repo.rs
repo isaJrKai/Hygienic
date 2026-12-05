@@ -22,7 +22,7 @@ pub async fn get_or_create_cart(
 
         let row = sqlx::query!(
             r#"INSERT INTO app.carts (user_id, agent_id) VALUES ($1, $2)
-               ON CONFLICT (user_id, agent_id) WHERE agent_id IS NOT NULL
+               ON CONFLICT (user_id, agent_id) WHERE user_id IS NOT NULL AND agent_id IS NOT NULL
                DO UPDATE SET updated_at = now() RETURNING id"#,
             user_id,
             agent_id

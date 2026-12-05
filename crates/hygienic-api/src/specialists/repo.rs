@@ -57,9 +57,9 @@ pub async fn apply(
           $1,$2,$3,$4,$5,$6,$7,$8,
           $9::text[]::app.consult_mode[],$10,$11,$12,$13,$14,$15
         )
-        RETURNING id, slug::text AS slug, display_name, specialist_type,
-                  scope_flag, status::text AS status, headline, bio,
-                  languages, commission_bps
+        RETURNING id AS "id!", slug::text AS "slug!", display_name AS "display_name!", specialist_type::text AS "specialist_type!",
+                  scope_flag::text AS "scope_flag!", status::text AS "status!", headline, bio,
+                  languages AS "languages!", commission_bps AS "commission_bps!"
         "#,
         user_id,
         slug,
@@ -206,9 +206,9 @@ pub async fn dashboard(
 ) -> Result<SpecialistDashboardDto, ApiError> {
     let row = sqlx::query!(
         r#"
-        SELECT specialist_id, display_name, status::text AS status,
+        SELECT specialist_id AS "specialist_id!", display_name AS "display_name!", status::text AS "status!",
                upcoming_bookings, active_consultations,
-               completed_consultations, average_rating,
+               completed_consultations, average_rating::float8 AS "average_rating!",
                payable_balance_ugx
         FROM app.specialist_dashboard
         WHERE specialist_id = $1
@@ -226,12 +226,7 @@ pub async fn dashboard(
         upcoming_bookings: row.upcoming_bookings.unwrap_or(0),
         active_consultations: row.active_consultations.unwrap_or(0),
         completed_consultations: row.completed_consultations.unwrap_or(0),
-        average_rating: row
-            .average_rating
-            .unwrap_or_default()
-            .to_string()
-            .parse()
-            .unwrap_or(0.0),
+        average_rating: row.average_rating,
         payable_balance_ugx: row.payable_balance_ugx.unwrap_or(0),
     })
 }
@@ -296,8 +291,8 @@ pub async fn upsert_service(
                   is_free, description, is_active
                 )
                 VALUES ($1,$2,$3::app.consult_mode,$4,$5,$6,$7,$8)
-                RETURNING id, title, mode::text AS mode, duration_min,
-                          price_ugx, is_free, description, is_active
+                RETURNING id AS "id!", title AS "title!", mode::text AS "mode!", duration_min AS "duration_min!",
+                          price_ugx AS "price_ugx!", is_free AS "is_free!", description, is_active AS "is_active!"
                 "#,
                 specialist_id,
                 payload.title,
@@ -431,7 +426,7 @@ pub async fn complete_consultation(
 ) -> Result<(), ApiError> {
     let booking = sqlx::query!(
         r#"
-        SELECT status::text AS status, version
+        SELECT status::text AS "status!", version
         FROM app.bookings
         WHERE id = $1 AND specialist_id = $2
         FOR UPDATE
@@ -443,7 +438,7 @@ pub async fn complete_consultation(
     .await?
     .ok_or(ApiError::NotFound)?;
 
-    if booking.status != "in_progress" {
+    if booking.status.as_deref() != Some("in_progress") {
         return Err(ApiError::Conflict(
             "only an active consultation can be completed".to_string(),
         ));
