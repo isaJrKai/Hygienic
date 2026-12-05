@@ -34,7 +34,7 @@ BEGIN
   END IF;
 END $$;
 
-DO $
+DO $$
 BEGIN
   IF NOT EXISTS (
     SELECT 1 FROM pg_constraint
@@ -44,6 +44,6 @@ BEGIN
   ) THEN
     RAISE EXCEPTION 'payment parent cardinality constraint is missing';
   END IF;
-END $;
+END $$;
 
 ROLLBACK;
