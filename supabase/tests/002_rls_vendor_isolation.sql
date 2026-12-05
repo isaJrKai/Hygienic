@@ -45,7 +45,7 @@ BEGIN
 END $$;
 
 
-DO $
+DO $$
 BEGIN
   IF EXISTS (
     SELECT 1
@@ -54,7 +54,6 @@ BEGIN
     WHERE o.vendor_id = '40000000-0000-0000-0000-00000000000b'
   ) THEN
     RAISE EXCEPTION 'vendor A can read vendor B order items';
-  END IF;
-END $;
+  END IF;\nEND $$;
 
 ROLLBACK;
