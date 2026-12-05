@@ -1,4 +1,4 @@
-use secrecy::{ExposeSecret, SecretString};
+use secrecy::SecretString;
 use url::Url;
 
 #[derive(Clone, Debug)]
@@ -38,10 +38,11 @@ impl Settings {
             .map_err(|_| anyhow::anyhow!("DATABASE_URL is required"))?;
         let allow_remote_db = read_bool_env("HYGIENIC_ALLOW_REMOTE_DB", false)?;
         validate_database_url(&raw_database_url, allow_remote_db)?;
-        let database_url = SecretString::new(raw_database_url);
+        let database_url = SecretString::new(raw_database_url.into());
 
         let supabase_url = std::env::var("SUPABASE_URL").map_err(|_| anyhow::anyhow!("SUPABASE_URL is required"))?.parse()?;
-        let jwt_secret = SecretString::new(std::env::var("SUPABASE_JWT_SECRET").map_err(|_| anyhow::anyhow!("SUPABASE_JWT_SECRET is required"))?);
+        let jwt_secret_raw = std::env::var("SUPABASE_JWT_SECRET").map_err(|_| anyhow::anyhow!("SUPABASE_JWT_SECRET is required"))?;
+        let jwt_secret = SecretString::new(jwt_secret_raw.into());
 
         Ok(Self {
             app: AppSettings { env, base_url, allowed_origins },
