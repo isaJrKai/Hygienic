@@ -41,6 +41,7 @@ def test_handlers_cover_database_outbox_topics() -> None:
         "order.status_changed",
         "specialist.applied",
         "consult.completed",
+        "booking.status_changed",
         "payment.initiate",
         "consult.message_created",
         "product.moderated",
