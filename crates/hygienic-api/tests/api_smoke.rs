@@ -51,7 +51,7 @@ async fn health_endpoint_returns_process_liveness() {
 
     let body = to_bytes(response.into_body(), 1024).await.unwrap();
     let value: serde_json::Value = serde_json::from_slice(&body).unwrap();
-    assert_eq!(value["data"]["status"], "ok");
+    assert_eq!(value["status"], "ok");
 }
 
 #[tokio::test]
