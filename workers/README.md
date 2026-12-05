@@ -35,7 +35,7 @@ SMS/WhatsApp dispatch is disabled by default. The worker requires a per-channel 
 
 ## Operational guarantees
 
-- At-least-once delivery; provider calls use stable references as idempotency keys.
+- At-least-once delivery; payment and payout provider request UUIDs are generated once, persisted before the network call, and reused on retries.
 - Lease-based recovery after worker crashes.
 - No exception text or provider response bodies are persisted; only exception class codes are recorded.
 - Database operations run in short transactions. External provider calls occur outside database transactions.

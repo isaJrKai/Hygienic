@@ -10,9 +10,9 @@ The worker connects only as `hygienic_worker`. Each database transaction sets tr
 
 ## Event handlers
 
-- `payment.initiate`: loads the payment from PostgreSQL, calls the configured provider adapter with `our_ref` as idempotency key and persists the canonical provider reference. An initiation response of `succeeded` is deliberately treated as pending until reconciliation.
+- `payment.initiate`: loads the payment from PostgreSQL, uses a persisted UUIDv4 `provider_request_id` as the provider idempotency/reference ID, keeps Hygienic `our_ref` separate, and persists the canonical provider transaction reference. An initiation response of `succeeded` is deliberately treated as pending until reconciliation.
 - `payment.reconcile`: polls a provider through its adapter and stores an immutable provider observation, including the provider-reported amount/currency and an expected-amount match flag. An observation is evidence, not settlement; order transition and ledger posting remain a separately guarded finance action.
-- `payout.send`: only considers a payout in `approved` state, requires a first approver and enforces two distinct approvers when the DB marks second approval required. The provider call is idempotent on `our_ref`.
+- `payout.send`: only considers a payout in `approved` state, requires a first approver and enforces two distinct approvers when the DB marks second approval required. The provider call is idempotent on a persisted UUIDv4 `provider_request_id`, separate from the business `our_ref`.
 - `order.status_changed`: creates a generic, idempotent in-app notice for the shopper.
 - `consult.message_created`: creates generic, idempotent in-app notices for both participants. It never reads encrypted message content.
 - The notification dispatcher leases queued SMS/WhatsApp rows only when the recipient has opted in to that exact channel; unconsented or unreachable messages are suppressed. Provider transport is disabled by default.
