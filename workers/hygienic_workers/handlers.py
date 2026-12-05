@@ -29,6 +29,7 @@ class EventHandlers:
             "payment.reconcile": self.payment_reconcile,
             "payout.send": self.payout_send,
             "payout.reconcile": self.payout_reconcile,
+            "payout.status_changed": self.payout_status_changed,
             "order.status_changed": self.order_status_changed,
             "consult.message_created": self.consult_message_created,
             "consult.completed": self.consult_completed,
@@ -380,6 +381,30 @@ class EventHandlers:
                         "SELECT app.record_verified_payout_result(%s, %s, %s, %s)",
                         (payout_id, result.provider_ref, result.status, observation_id),
                     )
+
+    async def payout_status_changed(self, payload: dict[str, Any]) -> None:
+        payout_id = str(payload.get("payout_id") or "")
+        if not payout_id:
+            raise PermanentJobError("payout.status_changed requires payout_id")
+        async with connect(self.database_url) as conn:
+            async with conn.transaction():
+                await set_system_context(conn)
+                cur = await conn.execute(
+                    """
+                    SELECT COALESCE(v.owner_user_id, s.user_id) AS owner_user_id
+                      FROM app.payouts p
+                      LEFT JOIN app.vendors v ON v.id = p.vendor_id
+                      LEFT JOIN app.specialists s ON s.id = p.specialist_id
+                     WHERE p.id = %s AND p.status IN ('confirmed','failed')
+                    """,
+                    (payout_id,),
+                )
+                row = await cur.fetchone()
+        if row and row["owner_user_id"]:
+            await self._in_app_notice(
+                str(row["owner_user_id"]), "payout_status_update", payout_id,
+                {"payout_id": payout_id},
+            )
 
     async def order_status_changed(self, payload: dict[str, Any]) -> None:
         order_id = str(payload.get("order_id") or "")

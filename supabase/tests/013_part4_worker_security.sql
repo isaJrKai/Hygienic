@@ -46,6 +46,20 @@ BEGIN
 
   IF NOT has_function_privilege(
        current_user,
+       'app.record_verified_payout_result(uuid,text,text,bigint)',
+       'EXECUTE'
+     ) THEN
+    RAISE EXCEPTION 'worker must be allowed to call the guarded payout settlement function';
+  END IF;
+  IF has_function_privilege(
+       'hygienic_app',
+       'app.record_verified_payout_result(uuid,text,text,bigint)',
+       'EXECUTE'
+     ) THEN
+    RAISE EXCEPTION 'request API role must not call the guarded payout settlement function';
+  END IF;
+  IF NOT has_function_privilege(
+       current_user,
        'app.record_verified_payment_result(uuid,text,text,bigint)',
        'EXECUTE'
      ) THEN
@@ -68,6 +82,14 @@ BEGIN
        AND column_name = 'provider_request_id'
   ) THEN
     RAISE EXCEPTION 'stable provider request IDs must exist on payments and payouts';
+  END IF;
+
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_class c
+     WHERE c.oid = 'app.payout_provider_observations'::regclass
+       AND c.relrowsecurity AND c.relforcerowsecurity
+  ) THEN
+    RAISE EXCEPTION 'payout provider observations must enforce RLS';
   END IF;
 
   IF NOT EXISTS (
