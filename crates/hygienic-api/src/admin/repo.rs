@@ -48,7 +48,6 @@ pub async fn moderate_vendor(
 
     audit_decision(
         tx,
-        &actor.ctx,
         "vendor.moderated",
         "vendor",
         vendor_id,
@@ -103,7 +102,6 @@ pub async fn moderate_specialist(
 
     audit_decision(
         tx,
-        &actor.ctx,
         "specialist.moderated",
         "specialist",
         specialist_id,
@@ -154,7 +152,6 @@ pub async fn moderate_product(
 
     audit_decision(
         tx,
-        &actor.ctx,
         "product.moderated",
         "product",
         product_id,
@@ -289,7 +286,6 @@ pub async fn decide_payout_destination(
 
 async fn audit_decision(
     tx: &mut Transaction<'_, Postgres>,
-    _ctx: &crate::auth::context::RequestContext,
     action: &str,
     entity_type: &str,
     entity_id: Uuid,
