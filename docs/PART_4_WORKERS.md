@@ -11,7 +11,7 @@ The worker connects only as `hygienic_worker`. Each database transaction sets tr
 ## Event handlers
 
 - `payment.initiate`: loads the payment from PostgreSQL, calls the configured provider adapter with `our_ref` as idempotency key and persists the canonical provider reference. An initiation response of `succeeded` is deliberately treated as pending until reconciliation.
-- `payment.reconcile`: polls a provider through its adapter and stores an immutable provider observation. An observation is evidence, not settlement; order transition and ledger posting remain a separately guarded finance action.
+- `payment.reconcile`: polls a provider through its adapter and stores an immutable provider observation, including the provider-reported amount/currency and an expected-amount match flag. An observation is evidence, not settlement; order transition and ledger posting remain a separately guarded finance action.
 - `payout.send`: only considers a payout in `approved` state, requires a first approver and enforces two distinct approvers when the DB marks second approval required. The provider call is idempotent on `our_ref`.
 - `order.status_changed`: creates a generic, idempotent in-app notice for the shopper.
 - `consult.message_created`: creates generic, idempotent in-app notices for both participants. It never reads encrypted message content.
@@ -21,7 +21,7 @@ The worker connects only as `hygienic_worker`. Each database transaction sets tr
 
 - Provider adapters are interfaces, not fabricated MTN/Airtel endpoints. They fail closed until approved contracts and secrets are provisioned.
 - A payment initiation is never a captured payment. Reconciliation observations do not automatically mark orders paid or create ledger entries.
-- Payouts are never approved by a worker. A transfer request requires persisted approval state and the distinct-approver guard.
+- Payouts are never approved by a worker. A transfer request requires persisted approval state and the distinct-approver guard. A pending destination change blocks dispatch, and the stored payout destination must still match the currently approved destination.
 - Reconciliation/payout scheduling is disabled until a real provider adapter is implemented and explicitly enabled.
 
 ## Database and tests

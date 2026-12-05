@@ -9,7 +9,7 @@ The worker process is a separate backend runtime. It consumes the PostgreSQL tra
 - Move exhausted or unsupported events to `app.outbox_dead_letters`.
 - Materialise idempotent generic in-app notifications for order status and consultation-message events.
 - Periodically enqueue reconciliation for initiated/pending payments and processing for already-approved payouts, only when the corresponding provider adapter is deliberately enabled.
-- Record provider status observations as immutable evidence. Observations do not themselves settle an order or post ledger entries.
+- Record provider status observations as immutable evidence, including provider-reported amount/currency and an expected-amount match flag. Observations do not themselves settle an order or post ledger entries.
 - Enforce payout approval fields, including two distinct approvers above the database threshold.
 - Keep provider integrations behind strict contracts; no provider is enabled by default.
 

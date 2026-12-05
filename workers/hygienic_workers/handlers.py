@@ -83,6 +83,8 @@ class EventHandlers:
             raise RetryableJobError(str(exc)) from exc
         if result.status not in {"pending", "succeeded", "failed"} or not result.provider_ref:
             raise RetryableJobError("provider returned an invalid canonical payment result")
+        if result.amount_ugx != request.amount_ugx or result.currency != "UGX":
+            raise PermanentJobError("provider initiation amount or currency did not match the order")
         # An initiation response is never proof of captured money.
         status = "pending" if result.status == "succeeded" else result.status
         async with connect(self.database_url) as conn:
@@ -118,12 +120,17 @@ class EventHandlers:
                     return
                 our_ref = row["our_ref"]
                 provider = row["provider"]
-                amount = row["amount_ugx"]
+                expected_amount = row["amount_ugx"]
         try:
             result = await self.payments.status(our_ref=our_ref)
         except ProviderNotConfigured as exc:
             raise RetryableJobError(str(exc)) from exc
-        if result.status not in {"pending", "succeeded", "failed"} or not result.provider_ref:
+        if (
+            result.status not in {"pending", "succeeded", "failed"}
+            or not result.provider_ref
+            or result.amount_ugx <= 0
+            or len(result.currency) != 3
+        ):
             raise RetryableJobError("provider returned an invalid canonical payment result")
         # Record evidence only; settlement and ledger posting are a separate finance action.
         async with connect(self.database_url) as conn:
@@ -132,11 +139,13 @@ class EventHandlers:
                 await conn.execute(
                     """
                     INSERT INTO app.payment_provider_observations
-                      (payment_id, provider, provider_ref, observed_status, amount_ugx)
-                    VALUES (%s, %s, %s, %s, %s)
+                      (payment_id, provider, provider_ref, observed_status, amount_ugx,
+                       expected_amount_ugx, amount_matches, observed_currency)
+                    VALUES (%s, %s, %s, %s, %s, %s, %s, %s)
                     ON CONFLICT (payment_id, provider_ref, observed_status) DO NOTHING
                     """,
-                    (payment_id, provider, result.provider_ref, result.status, amount),
+                    (payment_id, provider, result.provider_ref, result.status, result.amount_ugx,
+                     expected_amount, result.amount_ugx == expected_amount, result.currency),
                 )
                 await conn.execute(
                     "UPDATE app.payments SET last_checked_at = now() WHERE id = %s",
@@ -152,10 +161,23 @@ class EventHandlers:
                 await set_system_context(conn)
                 cur = await conn.execute(
                     """
-                    SELECT id, vendor_id, specialist_id, amount_ugx, destination_phone_e164,
-                           network, status, our_ref, approved_by, second_approved_by,
-                           requires_second_approval
-                      FROM app.payouts WHERE id = %s FOR UPDATE
+                    SELECT p.id, p.vendor_id, p.specialist_id, p.amount_ugx,
+                           p.destination_phone_e164, p.network, p.status, p.our_ref,
+                           p.approved_by, p.second_approved_by, p.requires_second_approval,
+                           CASE WHEN p.vendor_id IS NOT NULL THEN v.payout_phone_e164
+                                ELSE s.payout_phone_e164 END AS current_phone,
+                           CASE WHEN p.vendor_id IS NOT NULL THEN v.payout_network
+                                ELSE s.payout_network END AS current_network,
+                           EXISTS (
+                             SELECT 1 FROM app.payout_destination_changes c
+                              WHERE c.status = 'pending'
+                                AND ((p.vendor_id IS NOT NULL AND c.vendor_id = p.vendor_id)
+                                  OR (p.specialist_id IS NOT NULL AND c.specialist_id = p.specialist_id))
+                           ) AS pending_destination_change
+                      FROM app.payouts p
+                      LEFT JOIN app.vendors v ON v.id = p.vendor_id
+                      LEFT JOIN app.specialists s ON s.id = p.specialist_id
+                     WHERE p.id = %s FOR UPDATE OF p
                     """,
                     (payout_id,),
                 )
@@ -164,6 +186,15 @@ class EventHandlers:
                     raise PermanentJobError("payout record does not exist")
                 if row["status"] != "approved":
                     return
+                if row["pending_destination_change"]:
+                    raise RetryableJobError("payout destination change is awaiting review")
+                if (
+                    row["current_phone"] != row["destination_phone_e164"]
+                    or row["current_network"] != row["network"]
+                ):
+                    raise PermanentJobError(
+                        "payout destination snapshot no longer matches the approved destination"
+                    )
                 if row["approved_by"] is None:
                     raise PermanentJobError("payout lacks first approval")
                 if row["requires_second_approval"] and (

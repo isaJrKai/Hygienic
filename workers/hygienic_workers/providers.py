@@ -17,6 +17,8 @@ class PaymentInitiation:
 class ProviderPaymentResult:
     provider_ref: str
     status: str  # pending, succeeded, failed; never infer success from initiation.
+    amount_ugx: int
+    currency: str = "UGX"
 
 
 class PaymentProvider(Protocol):
