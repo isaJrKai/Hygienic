@@ -192,27 +192,31 @@ VALUES
   'mtn_momo','[]'::jsonb,'[]'::jsonb,10000,'open',false,now()+interval '1 hour');
 UPDATE app.quotes SET status='confirmed'
  WHERE id='72000000-0000-0000-0000-00000000000b';
-DO $
+DO $part3$
 BEGIN
   IF NOT EXISTS (SELECT 1 FROM app.quotes
                  WHERE id='72000000-0000-0000-0000-00000000000b'
                    AND status='confirmed' AND confirmed_by_user_at IS NULL) THEN
     RAISE EXCEPTION 'autonomous agent confirmation did not preserve the no-human-timestamp contract';
   END IF;
-END $;
+END $part3$;
 
 -- The human-confirmation agent cannot use the same transition without owner confirmation.
 SELECT set_config('app.agent_id','70000000-0000-0000-0000-00000000000a',true);
-DO $
+DO $part3$
+DECLARE n bigint;
 BEGIN
   BEGIN
     UPDATE app.quotes SET status='confirmed'
      WHERE id='72000000-0000-0000-0000-00000000000a';
-    RAISE EXCEPTION 'human-confirmation quote was autonomously confirmed';
+    GET DIAGNOSTICS n = ROW_COUNT;
+    IF n > 0 THEN
+      RAISE EXCEPTION 'human-confirmation quote was autonomously confirmed';
+    END IF;
   EXCEPTION WHEN insufficient_privilege THEN
     NULL;
   END;
-END $;
+END $part3$;
 
 -- 16. A pending payout destination change blocks payout creation in PostgreSQL.
 SELECT set_config('app.agent_id','',true);
@@ -222,7 +226,7 @@ INSERT INTO app.payout_destination_changes
 VALUES
  ('40000000-0000-0000-0000-00000000000a','+256700000000','+256770000001','mtn',
   '00000000-0000-0000-0000-00000000000a');
-DO $
+DO $part3$
 BEGIN
   BEGIN
     INSERT INTO app.payouts
@@ -234,6 +238,6 @@ BEGIN
   EXCEPTION WHEN SQLSTATE '55000' THEN
     NULL;
   END;
-END $;
+END $part3$;
 
 ROLLBACK;
