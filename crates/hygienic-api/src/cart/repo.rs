@@ -2,16 +2,54 @@ use sqlx::{Postgres, Transaction};
 use uuid::Uuid;
 use crate::{auth::context::RequestContext, cart::dto::{CartDto, CartItemDto}, error::ApiError};
 
-pub async fn get_or_create_cart(tx: &mut Transaction<'_, Postgres>, ctx: &RequestContext) -> Result<Uuid, ApiError> {
+pub async fn get_or_create_cart(
+    tx: &mut Transaction<'_, Postgres>,
+    ctx: &RequestContext,
+) -> Result<Uuid, ApiError> {
     let user_id = ctx.user_id().ok_or(ApiError::Unauthorized)?;
-    let existing = sqlx::query!("SELECT id FROM app.carts WHERE user_id = $1 AND agent_id IS NULL LIMIT 1", user_id)
-        .fetch_optional(&mut **tx).await?;
-    if let Some(row) = existing { return Ok(row.id); }
+
+    if let Some(agent_id) = ctx.agent_id() {
+        let existing = sqlx::query!(
+            "SELECT id FROM app.carts WHERE user_id = $1 AND agent_id = $2 LIMIT 1",
+            user_id,
+            agent_id
+        )
+        .fetch_optional(&mut **tx)
+        .await?;
+        if let Some(row) = existing {
+            return Ok(row.id);
+        }
+
+        let row = sqlx::query!(
+            r#"INSERT INTO app.carts (user_id, agent_id) VALUES ($1, $2)
+               ON CONFLICT (user_id, agent_id) WHERE agent_id IS NOT NULL
+               DO UPDATE SET updated_at = now() RETURNING id"#,
+            user_id,
+            agent_id
+        )
+        .fetch_one(&mut **tx)
+        .await?;
+        return Ok(row.id);
+    }
+
+    let existing = sqlx::query!(
+        "SELECT id FROM app.carts WHERE user_id = $1 AND agent_id IS NULL LIMIT 1",
+        user_id
+    )
+    .fetch_optional(&mut **tx)
+    .await?;
+    if let Some(row) = existing {
+        return Ok(row.id);
+    }
+
     let row = sqlx::query!(
         r#"INSERT INTO app.carts (user_id) VALUES ($1)
            ON CONFLICT (user_id) WHERE user_id IS NOT NULL AND agent_id IS NULL
-           DO UPDATE SET updated_at = now() RETURNING id"#, user_id
-    ).fetch_one(&mut **tx).await?;
+           DO UPDATE SET updated_at = now() RETURNING id"#,
+        user_id
+    )
+    .fetch_one(&mut **tx)
+    .await?;
     Ok(row.id)
 }
 
