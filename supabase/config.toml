@@ -1,0 +1,61 @@
+project_id = "hygienic"
+
+[api]
+enabled = true
+port = 54321
+schemas = ["public", "app", "storage", "graphql_public"]
+extra_search_path = ["public", "app"]
+max_rows = 100
+
+[db]
+port = 54322
+shadow_port = 54320
+major_version = 17
+
+[db.pooler]
+enabled = true
+port = 54329
+pool_mode = "transaction"
+default_pool_size = 20
+max_client_conn = 100
+
+[studio]
+enabled = true
+port = 54323
+
+[auth]
+enabled = true
+site_url = "http://localhost:3000"
+additional_redirect_urls = ["http://localhost:3000/auth/callback"]
+jwt_expiry = 3600
+enable_refresh_token_rotation = true
+refresh_token_reuse_interval = 10
+enable_signup = true
+
+[auth.sms]
+enabled = true
+enable_confirmations = true
+template = "Your Hygienic code is {{ .Code }}. It expires in 5 minutes."
+max_frequency = "1m0s"
+
+[auth.sms.test_otp]
+# Local only. Never set in production.
+256700000001 = "123456"
+256700000002 = "123456"
+256700000003 = "123456"
+256700000004 = "123456"
+256700000005 = "123456"
+256700000006 = "123456"
+
+[auth.rate_limit]
+sms_sent = 30
+token_refresh = 150
+sign_in_sign_ups = 30
+token_verifications = 30
+
+[storage]
+enabled = true
+file_size_limit = "5MiB"
+
+[analytics]
+enabled = false
