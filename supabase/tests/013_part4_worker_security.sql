@@ -5,6 +5,8 @@ DECLARE
   v_bypass boolean;
   v_rls boolean;
   v_force boolean;
+  v_preferences_rls boolean;
+  v_preferences_force boolean;
   v_id bigint;
   v_blocked boolean := false;
 BEGIN
@@ -22,6 +24,17 @@ BEGIN
     FROM pg_class c WHERE c.oid = 'app.payment_provider_observations'::regclass;
   IF NOT v_rls OR NOT v_force THEN
     RAISE EXCEPTION 'payment provider observations must enforce RLS';
+  END IF;
+
+  SELECT c.relrowsecurity, c.relforcerowsecurity
+    INTO v_preferences_rls, v_preferences_force
+    FROM pg_class c WHERE c.oid = 'app.notification_preferences'::regclass;
+  IF NOT v_preferences_rls OR NOT v_preferences_force THEN
+    RAISE EXCEPTION 'notification preferences must enforce RLS';
+  END IF;
+  IF has_table_privilege(current_user, 'app.notification_preferences', 'UPDATE')
+     OR has_table_privilege(current_user, 'app.notification_preferences', 'INSERT') THEN
+    RAISE EXCEPTION 'worker must not modify recipient consent preferences';
   END IF;
 
   IF NOT has_table_privilege(current_user, 'app.outbox', 'SELECT')
