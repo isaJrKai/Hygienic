@@ -28,7 +28,7 @@ BEGIN
 END $$;
 
 
-DO $
+DO $$
 BEGIN
   IF EXISTS (
     SELECT 1 FROM app.order_items oi
@@ -36,7 +36,6 @@ BEGIN
     WHERE o.user_id = '00000000-0000-0000-0000-00000000000b'
   ) THEN
     RAISE EXCEPTION 'shopper A can read shopper B order items';
-  END IF;
-END $;
+  END IF;\nEND $$;
 
 ROLLBACK;
