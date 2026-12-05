@@ -176,7 +176,10 @@ class EventHandlers:
                               WHERE c.status = 'pending'
                                 AND (
                                   (p.vendor_id IS NOT NULL AND c.vendor_id = p.vendor_id)
-                                  OR (p.specialist_id IS NOT NULL AND c.specialist_id = p.specialist_id)
+                                  OR (
+                                    p.specialist_id IS NOT NULL
+                                    AND c.specialist_id = p.specialist_id
+                                  )
                                 )
                            ) AS pending_destination_change
                       FROM app.payouts p
