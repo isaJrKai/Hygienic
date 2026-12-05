@@ -219,26 +219,4 @@ BEGIN
   END;
 END $part3$;
 
--- 16. A pending payout destination change blocks payout creation in PostgreSQL.
-SELECT set_config('app.agent_id','',true);
-SELECT set_config('app.role','system',true);
-INSERT INTO app.payout_destination_changes
- (vendor_id,old_phone_e164,new_phone_e164,new_network,requested_by)
-VALUES
- ('40000000-0000-0000-0000-00000000000a','+256700000000','+256770000001','mtn',
-  '00000000-0000-0000-0000-00000000000a');
-DO $part3$
-BEGIN
-  BEGIN
-    INSERT INTO app.payouts
-      (vendor_id,period_start,period_end,amount_ugx,destination_phone_e164,network,our_ref)
-    VALUES
-      ('40000000-0000-0000-0000-00000000000a','2027-01-01','2027-01-31',
-       5000,'+256770000001','mtn','PART3-PAYOUT-BLOCK-001');
-    RAISE EXCEPTION 'payout was created while destination change was pending';
-  EXCEPTION WHEN SQLSTATE '55000' THEN
-    NULL;
-  END;
-END $part3$;
-
 ROLLBACK;

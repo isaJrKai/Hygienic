@@ -58,3 +58,10 @@ VALUES ('63000000-0000-0000-0000-000000000004',
         '00000000-0000-0000-0000-00000000000a',
         '70000000-0000-0000-0000-00000000000d')
 ON CONFLICT (id) DO NOTHING;
+
+-- Pending destination change is used by the worker-only payout guard regression test.
+INSERT INTO app.payout_destination_changes
+ (vendor_id,old_phone_e164,new_phone_e164,new_network,requested_by,status)
+VALUES
+ ('40000000-0000-0000-0000-00000000000a','+256700000000','+256770000001','mtn',
+  '00000000-0000-0000-0000-00000000000a','pending');
