@@ -1,0 +1,26 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n        INSERT INTO app.consult_reviews (\n          booking_id, specialist_id, client_user_id, rating, body\n        )\n        VALUES ($1,$2,$3,$4,$5)\n        RETURNING id\n        ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Uuid",
+        "Int2",
+        "Text"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "8d9aaf8a4ffd68165577c8061c846ceadfc4c07902f684ff6342354868d420e2"
+}

@@ -71,13 +71,8 @@ pub async fn read_sensitive_messages(
     let mut tx = state.pool.begin().await?;
     let ctx = enrich_user_context(&mut tx, &ctx).await?;
     resolve_admin_actor(&mut tx, &ctx).await?;
-    let rows = repo::read_sensitive_messages(
-        &mut tx,
-        &state.cipher,
-        booking_id,
-        payload.reason,
-    )
-    .await?;
+    let rows =
+        repo::read_sensitive_messages(&mut tx, &state.cipher, booking_id, payload.reason).await?;
     tx.commit().await?;
     Ok(Json(ApiOk::new(rows)))
 }

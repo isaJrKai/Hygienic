@@ -1,0 +1,68 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n        UPDATE app.products\n           SET category_id = $3,\n               slug = $4::text,\n               name = $5,\n               brand = $6,\n               description = $7,\n               ingredients = $8,\n               usage_notes = $9,\n               attributes = COALESCE($10,'{}'::jsonb),\n               agent_visible = $11,\n               status = CASE WHEN status = 'active' THEN 'pending_review' ELSE status END\n         WHERE id = $2 AND vendor_id = $1 AND deleted_at IS NULL\n         RETURNING id AS \"id!\", slug::text AS \"slug!\", name AS \"name!\", status::text AS \"status!\", category_id AS \"category_id!\",\n                   agent_visible AS \"agent_visible!\", updated_at AS \"updated_at!\"\n        ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id!",
+        "type_info": "Uuid"
+      },
+      {
+        "ordinal": 1,
+        "name": "slug!",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 2,
+        "name": "name!",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 3,
+        "name": "status!",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 4,
+        "name": "category_id!",
+        "type_info": "Uuid"
+      },
+      {
+        "ordinal": 5,
+        "name": "agent_visible!",
+        "type_info": "Bool"
+      },
+      {
+        "ordinal": 6,
+        "name": "updated_at!",
+        "type_info": "Timestamptz"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Uuid",
+        "Text",
+        "Text",
+        "Text",
+        "Text",
+        "Text",
+        "Text",
+        "Jsonb",
+        "Bool"
+      ]
+    },
+    "nullable": [
+      false,
+      null,
+      false,
+      false,
+      false,
+      false,
+      false
+    ]
+  },
+  "hash": "e7a8dd0d34ebc5a99a425e0d7e7b13fa943ebe2d2539eef65bb179af4088470a"
+}

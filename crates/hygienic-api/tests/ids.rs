@@ -1,5 +1,5 @@
-use std::collections::HashSet;
 use hygienic_api::ids::{agent_client_id, payment_ref, public_booking_number, public_order_number};
+use std::collections::HashSet;
 
 #[test]
 fn public_identifiers_match_database_constraints() {

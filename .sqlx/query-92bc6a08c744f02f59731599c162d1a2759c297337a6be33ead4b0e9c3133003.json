@@ -1,0 +1,70 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n        SELECT id,\n               owner_user_id,\n               scopes,\n               per_order_limit_ugx,\n               daily_limit_ugx,\n               requires_confirmation,\n               allowed_payment_methods,\n               status,\n               expires_at\n        FROM app.agents\n        WHERE token_hash = $1\n        ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid"
+      },
+      {
+        "ordinal": 1,
+        "name": "owner_user_id",
+        "type_info": "Uuid"
+      },
+      {
+        "ordinal": 2,
+        "name": "scopes",
+        "type_info": "TextArray"
+      },
+      {
+        "ordinal": 3,
+        "name": "per_order_limit_ugx",
+        "type_info": "Int8"
+      },
+      {
+        "ordinal": 4,
+        "name": "daily_limit_ugx",
+        "type_info": "Int8"
+      },
+      {
+        "ordinal": 5,
+        "name": "requires_confirmation",
+        "type_info": "Bool"
+      },
+      {
+        "ordinal": 6,
+        "name": "allowed_payment_methods",
+        "type_info": "TextArray"
+      },
+      {
+        "ordinal": 7,
+        "name": "status",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 8,
+        "name": "expires_at",
+        "type_info": "Timestamptz"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Bytea"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false
+    ]
+  },
+  "hash": "92bc6a08c744f02f59731599c162d1a2759c297337a6be33ead4b0e9c3133003"
+}

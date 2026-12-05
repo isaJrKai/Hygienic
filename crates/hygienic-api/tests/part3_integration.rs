@@ -8,7 +8,10 @@ use hygienic_api::{
     },
     cart::repo::get_or_create_cart,
     config::Settings,
-    consultations::{dto::SendMessageRequest, service::{list_messages, send_message}},
+    consultations::{
+        dto::SendMessageRequest,
+        service::{list_messages, send_message},
+    },
     crypto::ContentCipher,
     db::{idempotency, rls::set_request_context},
     error::ApiError,
@@ -41,12 +44,7 @@ fn agent_context(agent_id: Uuid, owner_user_id: Uuid) -> RequestContext {
 #[ignore = "requires local Supabase and Part 3 fixtures"]
 async fn revoked_agent_token_is_rejected() {
     let pool = test_pool().await;
-    let result = authenticate_agent(
-        &pool,
-        "hyg_agent_fixture_revoked",
-        Uuid::new_v4(),
-    )
-    .await;
+    let result = authenticate_agent(&pool, "hyg_agent_fixture_revoked", Uuid::new_v4()).await;
     assert!(matches!(result, Err(ApiError::Unauthorized)));
 }
 
@@ -54,13 +52,9 @@ async fn revoked_agent_token_is_rejected() {
 #[ignore = "requires local Supabase and Part 3 fixtures"]
 async fn agent_without_order_scope_cannot_checkout() {
     let pool = test_pool().await;
-    let agent = authenticate_agent(
-        &pool,
-        "hyg_agent_fixture_limited",
-        Uuid::new_v4(),
-    )
-    .await
-    .expect("active fixture agent should authenticate");
+    let agent = authenticate_agent(&pool, "hyg_agent_fixture_limited", Uuid::new_v4())
+        .await
+        .expect("active fixture agent should authenticate");
     assert!(matches!(
         agent.require_scope("order:create"),
         Err(ApiError::Forbidden)
@@ -132,12 +126,10 @@ async fn idempotent_booking_replay_returns_saved_response_without_second_reserva
     set_request_context(&mut first, &ctx)
         .await
         .expect("set shopper context");
-    assert!(
-        idempotency::reserve(&mut first, &ctx, &key, &hash)
-            .await
-            .expect("reserve first request")
-            .is_none()
-    );
+    assert!(idempotency::reserve(&mut first, &ctx, &key, &hash)
+        .await
+        .expect("reserve first request")
+        .is_none());
     idempotency::store_response(&mut first, &ctx, &key, 201, &response)
         .await
         .expect("store booking response");
@@ -152,7 +144,10 @@ async fn idempotent_booking_replay_returns_saved_response_without_second_reserva
         .expect("replay idempotency key")
         .expect("saved response must be returned");
     assert_eq!(saved, response);
-    replay.rollback().await.expect("rollback replay transaction");
+    replay
+        .rollback()
+        .await
+        .expect("rollback replay transaction");
 }
 
 #[tokio::test]
@@ -203,7 +198,9 @@ async fn consultation_message_is_ciphertext_at_rest_and_plaintext_only_through_s
         .await
         .expect("read/decrypt consultation messages through service");
     assert!(messages.iter().any(|message| message.body == plaintext));
-    tx.rollback().await.expect("rollback consultation transaction");
+    tx.rollback()
+        .await
+        .expect("rollback consultation transaction");
 }
 
 #[tokio::test]

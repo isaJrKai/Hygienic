@@ -1,0 +1,16 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n                UPDATE app.specialists\n                   SET payout_phone_e164 = $2, payout_network = $3\n                 WHERE id = $1\n                ",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Text",
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "28e5d46037aa3687004677632e3b3b9a95c2577b9363bb796ddabaf38b0677af"
+}

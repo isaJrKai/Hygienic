@@ -4,7 +4,9 @@ use axum::{
 };
 use hygienic_api::{
     app::build_router,
-    config::{AppSettings, AuthSettings, DatabaseSettings, SecuritySettings, ServerSettings, Settings},
+    config::{
+        AppSettings, AuthSettings, DatabaseSettings, SecuritySettings, ServerSettings, Settings,
+    },
 };
 use secrecy::SecretString;
 use sqlx::postgres::PgPoolOptions;
@@ -12,7 +14,10 @@ use tower::ServiceExt;
 use url::Url;
 
 fn test_settings() -> Settings {
-    std::env::set_var("CONTENT_ENCRYPTION_KEY_V1", "BwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwc=");
+    std::env::set_var(
+        "CONTENT_ENCRYPTION_KEY_V1",
+        "BwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwc=",
+    );
     Settings {
         app: AppSettings {
             env: "test".into(),
@@ -21,7 +26,9 @@ fn test_settings() -> Settings {
         },
         server: ServerSettings { port: 8080 },
         database: DatabaseSettings {
-            url: SecretString::new("postgresql://hygienic_app:test@127.0.0.1:54322/postgres".into()),
+            url: SecretString::new(
+                "postgresql://hygienic_app:test@127.0.0.1:54322/postgres".into(),
+            ),
             max_connections: 1,
             acquire_timeout_seconds: 1,
         },
@@ -47,7 +54,15 @@ async fn health_endpoint_returns_process_liveness() {
         .connect_lazy("postgresql://hygienic_app:test@127.0.0.1:54322/postgres")
         .unwrap();
     let app = build_router(test_settings(), pool);
-    let response = app.oneshot(Request::builder().uri("/healthz").body(Body::empty()).unwrap()).await.unwrap();
+    let response = app
+        .oneshot(
+            Request::builder()
+                .uri("/healthz")
+                .body(Body::empty())
+                .unwrap(),
+        )
+        .await
+        .unwrap();
     assert_eq!(response.status(), StatusCode::OK);
 
     let body = to_bytes(response.into_body(), 1024).await.unwrap();
@@ -61,6 +76,14 @@ async fn private_cart_route_rejects_anonymous_requests() {
         .connect_lazy("postgresql://hygienic_app:test@127.0.0.1:54322/postgres")
         .unwrap();
     let app = build_router(test_settings(), pool);
-    let response = app.oneshot(Request::builder().uri("/v1/cart").body(Body::empty()).unwrap()).await.unwrap();
+    let response = app
+        .oneshot(
+            Request::builder()
+                .uri("/v1/cart")
+                .body(Body::empty())
+                .unwrap(),
+        )
+        .await
+        .unwrap();
     assert_eq!(response.status(), StatusCode::UNAUTHORIZED);
 }

@@ -1,0 +1,82 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n        UPDATE app.vendors\n           SET name = COALESCE($2, name),\n               tagline = COALESCE($3, tagline),\n               description = COALESCE($4, description),\n               pickup_address = COALESCE($5, pickup_address),\n               contact_phone_e164 = COALESCE($6, contact_phone_e164),\n               agent_visible = COALESCE($7, agent_visible)\n         WHERE id = $1\n         RETURNING id AS \"id!\", slug::text AS \"slug!\", name AS \"name!\", status::text AS \"status!\", division::text AS \"division!\", tagline,\n                   description, pickup_address AS \"pickup_address!\", commission_bps AS \"commission_bps!\", agent_visible AS \"agent_visible!\"\n        ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id!",
+        "type_info": "Uuid"
+      },
+      {
+        "ordinal": 1,
+        "name": "slug!",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 2,
+        "name": "name!",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 3,
+        "name": "status!",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 4,
+        "name": "division!",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 5,
+        "name": "tagline",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 6,
+        "name": "description",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 7,
+        "name": "pickup_address!",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 8,
+        "name": "commission_bps!",
+        "type_info": "Int4"
+      },
+      {
+        "ordinal": 9,
+        "name": "agent_visible!",
+        "type_info": "Bool"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Text",
+        "Text",
+        "Text",
+        "Text",
+        "Text",
+        "Bool"
+      ]
+    },
+    "nullable": [
+      false,
+      null,
+      false,
+      false,
+      false,
+      true,
+      true,
+      false,
+      false,
+      false
+    ]
+  },
+  "hash": "b8c8d32f8dfd00b4e7d51484b03cd1f452101c730f1cf56bfa67a6171316ec22"
+}

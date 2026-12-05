@@ -79,8 +79,7 @@ pub async fn upsert_item(
     payload.validate()?;
     let mut tx = state.pool.begin().await?;
     set_request_context(&mut tx, &actor.ctx).await?;
-    let response =
-        service::upsert_agent_item(&mut tx, &actor.ctx, payload).await?;
+    let response = service::upsert_agent_item(&mut tx, &actor.ctx, payload).await?;
     tx.commit().await?;
     Ok(Json(ApiOk::new(response)))
 }
@@ -92,9 +91,7 @@ pub async fn create_quote(
 ) -> Result<Json<ApiOk<crate::quote::dto::CreateQuoteResponse>>, ApiError> {
     let mut tx = state.pool.begin().await?;
     set_request_context(&mut tx, &actor.ctx).await?;
-    let response =
-        service::create_agent_quote(&mut tx, &state.settings, &actor, payload)
-            .await?;
+    let response = service::create_agent_quote(&mut tx, &state.settings, &actor, payload).await?;
     tx.commit().await?;
     Ok(Json(ApiOk::new(response)))
 }
@@ -107,9 +104,7 @@ pub async fn checkout(
     payload.validate()?;
     let mut tx = state.pool.begin().await?;
     set_request_context(&mut tx, &actor.ctx).await?;
-    let response =
-        service::agent_checkout(&mut tx, &state.settings, &actor, payload)
-            .await?;
+    let response = service::agent_checkout(&mut tx, &state.settings, &actor, payload).await?;
     tx.commit().await?;
     Ok(Json(ApiOk::new(response)))
 }

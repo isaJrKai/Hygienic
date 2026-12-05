@@ -1,0 +1,22 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT app.agent_record_spend(app.current_agent_id(), $1)",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "agent_record_spend",
+        "type_info": "Void"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Int8"
+      ]
+    },
+    "nullable": [
+      null
+    ]
+  },
+  "hash": "09c6e80c30129b4084eb517145674aa6107666db318654eac6cbbf49d7094922"
+}

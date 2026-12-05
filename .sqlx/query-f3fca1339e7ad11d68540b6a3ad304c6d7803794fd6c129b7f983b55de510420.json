@@ -1,0 +1,29 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT vm.vendor_id AS \"vendor_id!\", p.role::text AS \"role!\"\n             FROM app.vendor_members vm\n             JOIN app.profiles p ON p.id = vm.user_id\n            WHERE vm.user_id = $1\n              AND p.status = 'active'\n              AND ($2::uuid IS NULL OR vm.vendor_id = $2)\n            ORDER BY vm.created_at\n            LIMIT 1",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "vendor_id!",
+        "type_info": "Uuid"
+      },
+      {
+        "ordinal": 1,
+        "name": "role!",
+        "type_info": "Text"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      false
+    ]
+  },
+  "hash": "f3fca1339e7ad11d68540b6a3ad304c6d7803794fd6c129b7f983b55de510420"
+}

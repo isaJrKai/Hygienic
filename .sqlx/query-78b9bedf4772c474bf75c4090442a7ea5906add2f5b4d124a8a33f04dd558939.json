@@ -1,0 +1,95 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT q.id, q.cart_id, q.user_id, q.address_id, q.payment_method, q.lines, q.per_vendor,\n                  q.grand_total_ugx, q.status, q.confirmed_by_user_at, q.expires_at, a.zone_id,\n                  jsonb_build_object('recipient_name', a.recipient_name,\n                    'recipient_phone_e164', a.recipient_phone_e164, 'landmark', a.landmark,\n                    'street_detail', a.street_detail, 'zone_id', a.zone_id) AS address_snapshot\n             FROM app.quotes q JOIN app.addresses a ON a.id = q.address_id\n            WHERE q.id = $1 AND q.user_id = $2 FOR UPDATE",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid"
+      },
+      {
+        "ordinal": 1,
+        "name": "cart_id",
+        "type_info": "Uuid"
+      },
+      {
+        "ordinal": 2,
+        "name": "user_id",
+        "type_info": "Uuid"
+      },
+      {
+        "ordinal": 3,
+        "name": "address_id",
+        "type_info": "Uuid"
+      },
+      {
+        "ordinal": 4,
+        "name": "payment_method",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 5,
+        "name": "lines",
+        "type_info": "Jsonb"
+      },
+      {
+        "ordinal": 6,
+        "name": "per_vendor",
+        "type_info": "Jsonb"
+      },
+      {
+        "ordinal": 7,
+        "name": "grand_total_ugx",
+        "type_info": "Int8"
+      },
+      {
+        "ordinal": 8,
+        "name": "status",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 9,
+        "name": "confirmed_by_user_at",
+        "type_info": "Timestamptz"
+      },
+      {
+        "ordinal": 10,
+        "name": "expires_at",
+        "type_info": "Timestamptz"
+      },
+      {
+        "ordinal": 11,
+        "name": "zone_id",
+        "type_info": "Uuid"
+      },
+      {
+        "ordinal": 12,
+        "name": "address_snapshot",
+        "type_info": "Jsonb"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      true,
+      false,
+      false,
+      null
+    ]
+  },
+  "hash": "78b9bedf4772c474bf75c4090442a7ea5906add2f5b4d124a8a33f04dd558939"
+}

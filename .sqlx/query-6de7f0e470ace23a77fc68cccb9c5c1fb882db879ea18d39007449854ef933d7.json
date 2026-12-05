@@ -1,0 +1,40 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n        SELECT id, weekday, start_minute, end_minute\n        FROM app.availability_rules\n        WHERE specialist_id = $1\n        ORDER BY weekday, start_minute\n        ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid"
+      },
+      {
+        "ordinal": 1,
+        "name": "weekday",
+        "type_info": "Int2"
+      },
+      {
+        "ordinal": 2,
+        "name": "start_minute",
+        "type_info": "Int2"
+      },
+      {
+        "ordinal": 3,
+        "name": "end_minute",
+        "type_info": "Int2"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false
+    ]
+  },
+  "hash": "6de7f0e470ace23a77fc68cccb9c5c1fb882db879ea18d39007449854ef933d7"
+}

@@ -114,7 +114,8 @@ pub async fn set_product_status(
     Json(payload): Json<PublishProductRequest>,
 ) -> Result<Json<ApiOk<ProductAdminDto>>, ApiError> {
     let (mut tx, actor) = vendor_tx!(state, ctx, selected);
-    let product = repo::set_product_status(&mut tx, actor.vendor_id, product_id, &payload.status).await?;
+    let product =
+        repo::set_product_status(&mut tx, actor.vendor_id, product_id, &payload.status).await?;
     tx.commit().await?;
     Ok(Json(ApiOk::new(product)))
 }
@@ -142,8 +143,14 @@ pub async fn update_variant(
 ) -> Result<Json<ApiOk<VariantAdminDto>>, ApiError> {
     payload.validate()?;
     let (mut tx, actor) = vendor_tx!(state, ctx, selected);
-    let variant =
-        repo::upsert_variant(&mut tx, actor.vendor_id, product_id, Some(variant_id), payload).await?;
+    let variant = repo::upsert_variant(
+        &mut tx,
+        actor.vendor_id,
+        product_id,
+        Some(variant_id),
+        payload,
+    )
+    .await?;
     tx.commit().await?;
     Ok(Json(ApiOk::new(variant)))
 }
@@ -157,7 +164,8 @@ pub async fn adjust_stock(
 ) -> Result<Json<ApiOk<VariantAdminDto>>, ApiError> {
     payload.validate()?;
     let (mut tx, actor) = vendor_tx!(state, ctx, selected);
-    let variant = repo::adjust_stock(&mut tx, &actor.ctx, actor.vendor_id, variant_id, payload).await?;
+    let variant =
+        repo::adjust_stock(&mut tx, &actor.ctx, actor.vendor_id, variant_id, payload).await?;
     tx.commit().await?;
     Ok(Json(ApiOk::new(variant)))
 }
@@ -184,9 +192,14 @@ pub async fn list_orders(
 ) -> Result<Json<ApiOk<Vec<VendorOrderDto>>>, ApiError> {
     let page = filter.page.normalised();
     let (mut tx, actor) = vendor_tx!(state, ctx, selected);
-    let orders =
-        vendor_orders::list_orders(&mut tx, actor.vendor_id, filter.status, page.limit, page.offset)
-            .await?;
+    let orders = vendor_orders::list_orders(
+        &mut tx,
+        actor.vendor_id,
+        filter.status,
+        page.limit,
+        page.offset,
+    )
+    .await?;
     tx.commit().await?;
     Ok(Json(ApiOk::new(orders)))
 }

@@ -7,13 +7,11 @@ use uuid::Uuid;
 use crate::{
     agentapi::dto::*,
     auth::{agent::hash_token, context::RequestContext},
-    cart,
-    checkout,
+    cart, checkout,
     config::Settings,
     error::ApiError,
     http::extract::AgentAuthenticated,
-    ids,
-    quote,
+    ids, quote,
 };
 
 pub async fn create_agent(
@@ -85,9 +83,7 @@ pub async fn create_agent(
     .execute(&mut **tx)
     .await
     .map_err(|error| match &error {
-        sqlx::Error::Database(database)
-            if database.code().as_deref() == Some("23514") =>
-        {
+        sqlx::Error::Database(database) if database.code().as_deref() == Some("23514") => {
             ApiError::Validation(database.message().to_string())
         }
         _ => ApiError::Database(error),
@@ -155,8 +151,7 @@ pub async fn upsert_agent_item(
     payload: AgentCartItemRequest,
 ) -> Result<cart::dto::CartDto, ApiError> {
     let cart = agent_cart(tx, ctx).await?;
-    cart::repo::upsert_item(tx, cart.cart_id, payload.variant_id, payload.qty)
-        .await?;
+    cart::repo::upsert_item(tx, cart.cart_id, payload.variant_id, payload.qty).await?;
     cart::repo::cart_detail(tx, cart.cart_id).await
 }
 
@@ -272,11 +267,11 @@ pub async fn agent_checkout(
     .execute(&mut **tx)
     .await
     .map_err(|error| match &error {
-        sqlx::Error::Database(database)
-            if database.code().as_deref() == Some("42501") => ApiError::Forbidden,
+        sqlx::Error::Database(database) if database.code().as_deref() == Some("42501") => {
+            ApiError::Forbidden
+        }
         _ => ApiError::Database(error),
     })?;
-
 
     let response = checkout::service::checkout(
         tx,

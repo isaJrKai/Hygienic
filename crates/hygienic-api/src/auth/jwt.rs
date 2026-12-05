@@ -18,7 +18,10 @@ pub struct SupabaseClaims {
     pub role: Option<String>,
 }
 
-pub fn verify_supabase_jwt(token: &str, settings: &AuthSettings) -> Result<SupabaseClaims, ApiError> {
+pub fn verify_supabase_jwt(
+    token: &str,
+    settings: &AuthSettings,
+) -> Result<SupabaseClaims, ApiError> {
     let mut validation = Validation::new(Algorithm::HS256);
     validation.validate_exp = true;
     if let Some(audience) = &settings.jwt_audience {
@@ -33,11 +36,17 @@ pub fn verify_supabase_jwt(token: &str, settings: &AuthSettings) -> Result<Supab
         token,
         &DecodingKey::from_secret(settings.jwt_secret.expose_secret().as_bytes()),
         &validation,
-    ).map_err(|_| ApiError::Unauthorized)?;
+    )
+    .map_err(|_| ApiError::Unauthorized)?;
     if decoded.claims.exp < Utc::now().timestamp() {
         return Err(ApiError::Unauthorized);
     }
-    if decoded.claims.role.as_deref().is_some_and(|role| role != "authenticated") {
+    if decoded
+        .claims
+        .role
+        .as_deref()
+        .is_some_and(|role| role != "authenticated")
+    {
         return Err(ApiError::Unauthorized);
     }
     Ok(decoded.claims)

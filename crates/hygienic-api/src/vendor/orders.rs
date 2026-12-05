@@ -88,7 +88,9 @@ pub async fn set_status(
     .fetch_optional(&mut **tx)
     .await
     .map_err(map_transition_error)?
-    .ok_or(ApiError::Conflict("order was modified concurrently".to_string()))?;
+    .ok_or(ApiError::Conflict(
+        "order was modified concurrently".to_string(),
+    ))?;
 
     sqlx::query("SELECT app.record_vendor_order_status($1, $2, $3, $4)")
         .bind(order_id)
@@ -104,9 +106,9 @@ pub async fn set_status(
 fn map_transition_error(e: sqlx::Error) -> ApiError {
     match &e {
         sqlx::Error::Database(db) => match db.code().as_deref() {
-            Some("23514") => ApiError::Validation(
-                "that status change is not allowed for this order".to_string(),
-            ),
+            Some("23514") => {
+                ApiError::Validation("that status change is not allowed for this order".to_string())
+            }
             Some("42501") => ApiError::Forbidden,
             _ => ApiError::Database(e),
         },

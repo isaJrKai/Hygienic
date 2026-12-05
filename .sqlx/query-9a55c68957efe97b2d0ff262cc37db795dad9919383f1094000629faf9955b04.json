@@ -1,0 +1,70 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT pv.id AS variant_id, p.id AS product_id, v.id AS vendor_id, v.name AS vendor_name,\n                  p.name AS product_name, pv.label AS variant_label, ci.qty, pv.price_ugx,\n                  GREATEST(pv.stock_qty - pv.reserved_qty, 0)::int AS available_qty\n             FROM app.cart_items ci\n             JOIN app.product_variants pv ON pv.id = ci.variant_id\n             JOIN app.products p ON p.id = pv.product_id\n             JOIN app.vendors v ON v.id = pv.vendor_id\n            WHERE ci.cart_id = $1 AND pv.is_active AND p.status = 'active' AND p.deleted_at IS NULL\n              AND v.status = 'approved' AND v.deleted_at IS NULL\n            ORDER BY v.id, p.name",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "variant_id",
+        "type_info": "Uuid"
+      },
+      {
+        "ordinal": 1,
+        "name": "product_id",
+        "type_info": "Uuid"
+      },
+      {
+        "ordinal": 2,
+        "name": "vendor_id",
+        "type_info": "Uuid"
+      },
+      {
+        "ordinal": 3,
+        "name": "vendor_name",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 4,
+        "name": "product_name",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 5,
+        "name": "variant_label",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 6,
+        "name": "qty",
+        "type_info": "Int4"
+      },
+      {
+        "ordinal": 7,
+        "name": "price_ugx",
+        "type_info": "Int8"
+      },
+      {
+        "ordinal": 8,
+        "name": "available_qty",
+        "type_info": "Int4"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      null
+    ]
+  },
+  "hash": "9a55c68957efe97b2d0ff262cc37db795dad9919383f1094000629faf9955b04"
+}

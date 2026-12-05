@@ -1,5 +1,8 @@
 use chrono::Utc;
-use hygienic_api::{auth::jwt::{verify_supabase_jwt, SupabaseClaims}, config::AuthSettings};
+use hygienic_api::{
+    auth::jwt::{verify_supabase_jwt, SupabaseClaims},
+    config::AuthSettings,
+};
 use jsonwebtoken::{encode, Algorithm, EncodingKey, Header};
 use secrecy::SecretString;
 use serde_json::json;
@@ -30,7 +33,8 @@ fn token(role: &str, exp: i64) -> String {
         &Header::new(Algorithm::HS256),
         &claims,
         &EncodingKey::from_secret(b"local-test-jwt-secret-with-adequate-length"),
-    ).unwrap()
+    )
+    .unwrap()
 }
 
 #[test]

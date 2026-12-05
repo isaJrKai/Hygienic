@@ -47,7 +47,9 @@ impl ContentCipher {
             .find(|(v, _)| *v == version)
             .map(|(_, k)| k.as_slice())
             .ok_or_else(|| {
-                ApiError::Internal(anyhow::anyhow!("encryption key version {version} is not loaded"))
+                ApiError::Internal(anyhow::anyhow!(
+                    "encryption key version {version} is not loaded"
+                ))
             })
     }
 
@@ -73,7 +75,9 @@ impl ContentCipher {
 
     pub fn decrypt(&self, blob: &[u8], version: i16) -> Result<String, ApiError> {
         if blob.len() <= NONCE_LEN {
-            return Err(ApiError::Internal(anyhow::anyhow!("ciphertext is too short")));
+            return Err(ApiError::Internal(anyhow::anyhow!(
+                "ciphertext is too short"
+            )));
         }
 
         let key_bytes = self.key_for(version)?;
@@ -86,7 +90,8 @@ impl ContentCipher {
                 .map_err(|_| ApiError::Internal(anyhow::anyhow!("decryption failed")))?,
         );
 
-        String::from_utf8(plaintext.to_vec())
-            .map_err(|_| ApiError::Internal(anyhow::anyhow!("decrypted content is not valid UTF-8")))
+        String::from_utf8(plaintext.to_vec()).map_err(|_| {
+            ApiError::Internal(anyhow::anyhow!("decrypted content is not valid UTF-8"))
+        })
     }
 }

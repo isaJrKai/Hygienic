@@ -1,0 +1,22 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT role::text AS \"role!\" FROM app.profiles WHERE id = $1 AND status = 'active'\n           AND role IN ('ops_admin','finance_admin','super_admin')",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "role!",
+        "type_info": "Text"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "44c4d65abb07439f34e6b50b2d728632c8c39ab632ec8ca762d4079ea71ca987"
+}

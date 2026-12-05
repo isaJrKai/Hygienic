@@ -1,0 +1,74 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n        UPDATE app.orders\n           SET status = $3,\n               cancel_reason = COALESCE($4, cancel_reason)\n         WHERE id = $1 AND vendor_id = $2 AND version = $5\n         RETURNING id, order_number, status, payment_method, total_ugx,\n                   vendor_net_ugx, placed_at, version, discreet_packaging\n        ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid"
+      },
+      {
+        "ordinal": 1,
+        "name": "order_number",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 2,
+        "name": "status",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 3,
+        "name": "payment_method",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 4,
+        "name": "total_ugx",
+        "type_info": "Int8"
+      },
+      {
+        "ordinal": 5,
+        "name": "vendor_net_ugx",
+        "type_info": "Int8"
+      },
+      {
+        "ordinal": 6,
+        "name": "placed_at",
+        "type_info": "Timestamptz"
+      },
+      {
+        "ordinal": 7,
+        "name": "version",
+        "type_info": "Int4"
+      },
+      {
+        "ordinal": 8,
+        "name": "discreet_packaging",
+        "type_info": "Bool"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Text",
+        "Text",
+        "Int4"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false
+    ]
+  },
+  "hash": "f551bfa64aa829249e843ac659b0e9c67da648acc0c98fedca14478517c4b080"
+}

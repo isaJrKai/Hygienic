@@ -13,12 +13,8 @@ struct ServiceRow {
     is_active: bool,
 }
 
-
 use crate::{
-    auth::context::RequestContext,
-    crypto::ContentCipher,
-    error::ApiError,
-    specialists::dto::*,
+    auth::context::RequestContext, crypto::ContentCipher, error::ApiError, specialists::dto::*,
 };
 
 pub async fn apply(
@@ -30,9 +26,18 @@ pub async fn apply(
     let slug = payload.slug.to_lowercase();
 
     let scope_flag = match payload.specialist_type.as_str() {
-        "dentist" | "dental_hygienist" | "gynaecologist" | "midwife" | "nurse"
-        | "dermatologist" | "optometrist" | "audiologist" | "ent_nurse"
-        | "pharmacist" | "nutritionist" | "physiotherapist"
+        "dentist"
+        | "dental_hygienist"
+        | "gynaecologist"
+        | "midwife"
+        | "nurse"
+        | "dermatologist"
+        | "optometrist"
+        | "audiologist"
+        | "ent_nurse"
+        | "pharmacist"
+        | "nutritionist"
+        | "physiotherapist"
         | "occupational_therapist" => "clinical",
         "trichologist" | "continence_advisor" => "clinical_adjacent",
         "menstrual_health_educator" | "sexual_health_educator" => "educator",
@@ -232,7 +237,10 @@ pub async fn upsert_service(
             "a paid consultation must cost at least UGX 1,000".to_string(),
         ));
     }
-    if !matches!(payload.mode.as_str(), "chat" | "voice" | "video" | "in_person") {
+    if !matches!(
+        payload.mode.as_str(),
+        "chat" | "voice" | "video" | "in_person"
+    ) {
         return Err(ApiError::Validation(
             "unsupported consultation mode".to_string(),
         ));
@@ -499,9 +507,9 @@ pub async fn complete_consultation(
 fn map_transition_error(error: sqlx::Error) -> ApiError {
     match &error {
         sqlx::Error::Database(database) => match database.code().as_deref() {
-            Some("23514") => ApiError::Validation(
-                "that consultation status change is not allowed".to_string(),
-            ),
+            Some("23514") => {
+                ApiError::Validation("that consultation status change is not allowed".to_string())
+            }
             Some("42501") => ApiError::Forbidden,
             _ => ApiError::Database(error),
         },

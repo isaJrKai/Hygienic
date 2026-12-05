@@ -1,0 +1,51 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n        INSERT INTO app.consult_messages (\n          booking_id, sender_user_id, sender_role,\n          body_cipher, cipher_key_version, attachment_key\n        )\n        VALUES ($1,$2,$3,$4,$5,$6)\n        RETURNING id AS \"id!\", sender_role AS \"sender_role!\", attachment_key, created_at AS \"created_at!\", read_at\n        ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id!",
+        "type_info": "Uuid"
+      },
+      {
+        "ordinal": 1,
+        "name": "sender_role!",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 2,
+        "name": "attachment_key",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 3,
+        "name": "created_at!",
+        "type_info": "Timestamptz"
+      },
+      {
+        "ordinal": 4,
+        "name": "read_at",
+        "type_info": "Timestamptz"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Text",
+        "Bytea",
+        "Int2",
+        "Text"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      true,
+      false,
+      true
+    ]
+  },
+  "hash": "42cc708ddca5356ab3305006b8f394d48785d266cf77ef3c7ef4a52ab9e98bb5"
+}

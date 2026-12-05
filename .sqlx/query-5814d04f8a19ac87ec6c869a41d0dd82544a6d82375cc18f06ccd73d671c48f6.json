@@ -1,0 +1,23 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT requires_confirmation\n                 FROM app.agents\n                WHERE id = $1 AND owner_user_id = $2\n                  AND status = 'active' AND expires_at > now()",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "requires_confirmation",
+        "type_info": "Bool"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "5814d04f8a19ac87ec6c869a41d0dd82544a6d82375cc18f06ccd73d671c48f6"
+}

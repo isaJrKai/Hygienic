@@ -1,0 +1,80 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n        SELECT b.id AS \"id!\", COALESCE(b.booking_number::text, '') AS \"booking_number!\", b.specialist_id AS \"specialist_id!\",\n               COALESCE(s.display_name, '') AS \"specialist_name!\", COALESCE(cs.title, '') AS \"service_title!\",\n               COALESCE(b.mode::text, '') AS \"mode!\", b.status::text AS \"status!\",\n               b.scheduled_start, b.scheduled_end, b.price_ugx AS \"price_ugx!\", b.version AS \"version!\"\n        FROM app.bookings b\n        JOIN app.specialists s ON s.id = b.specialist_id\n        JOIN app.consult_services cs ON cs.id = b.service_id\n        ORDER BY b.created_at DESC\n        LIMIT 100\n        ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id!",
+        "type_info": "Uuid"
+      },
+      {
+        "ordinal": 1,
+        "name": "booking_number!",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 2,
+        "name": "specialist_id!",
+        "type_info": "Uuid"
+      },
+      {
+        "ordinal": 3,
+        "name": "specialist_name!",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 4,
+        "name": "service_title!",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 5,
+        "name": "mode!",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 6,
+        "name": "status!",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 7,
+        "name": "scheduled_start",
+        "type_info": "Timestamptz"
+      },
+      {
+        "ordinal": 8,
+        "name": "scheduled_end",
+        "type_info": "Timestamptz"
+      },
+      {
+        "ordinal": 9,
+        "name": "price_ugx!",
+        "type_info": "Int8"
+      },
+      {
+        "ordinal": 10,
+        "name": "version!",
+        "type_info": "Int4"
+      }
+    ],
+    "parameters": {
+      "Left": []
+    },
+    "nullable": [
+      false,
+      null,
+      false,
+      null,
+      null,
+      null,
+      null,
+      true,
+      true,
+      false,
+      false
+    ]
+  },
+  "hash": "eabfc84659217a1c8a03579b3ef4809561b9b6016c359ad7e4540ce3b60d09be"
+}

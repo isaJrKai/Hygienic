@@ -2,11 +2,8 @@ use sqlx::{Postgres, Transaction};
 use uuid::Uuid;
 
 use crate::{
-    admin::dto::*,
-    crypto::ContentCipher,
-    error::ApiError,
+    admin::dto::*, consultations::dto::MessageDto, crypto::ContentCipher, error::ApiError,
     http::extract::AdminActor,
-    consultations::dto::MessageDto,
 };
 
 pub async fn moderate_vendor(

@@ -138,7 +138,10 @@ where
                     "Idempotency-Key must be between 8 and 128 characters".to_string(),
                 ));
             }
-            if !k.chars().all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '_') {
+            if !k
+                .chars()
+                .all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '_')
+            {
                 return Err(ApiError::Validation(
                     "Idempotency-Key may contain only letters, digits, hyphen and underscore"
                         .to_string(),
@@ -170,9 +173,9 @@ where
 
         match value {
             None => Ok(Self(None)),
-            Some(raw) => Uuid::parse_str(raw)
-                .map(|id| Self(Some(id)))
-                .map_err(|_| ApiError::Validation("X-Hygienic-Vendor-Id must be a UUID".to_string())),
+            Some(raw) => Uuid::parse_str(raw).map(|id| Self(Some(id))).map_err(|_| {
+                ApiError::Validation("X-Hygienic-Vendor-Id must be a UUID".to_string())
+            }),
         }
     }
 }

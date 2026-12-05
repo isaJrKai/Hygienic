@@ -1,0 +1,76 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT pv.id AS variant_id, p.id AS product_id, v.id AS vendor_id, p.name AS product_name,\n                  pv.label AS variant_label, pv.price_ugx AS \"price_ugx!\", ci.qty AS \"qty!\",\n                  (pv.price_ugx * ci.qty)::bigint AS \"line_total_ugx!\",\n                  GREATEST(pv.stock_qty - pv.reserved_qty, 0)::int AS \"available_qty!\",\n                  (SELECT i.object_key FROM app.product_images i WHERE i.product_id = p.id\n                   ORDER BY i.sort_order, i.created_at LIMIT 1) AS image_key\n             FROM app.cart_items ci\n             JOIN app.product_variants pv ON pv.id = ci.variant_id\n             JOIN app.products p ON p.id = pv.product_id\n             JOIN app.vendors v ON v.id = pv.vendor_id\n            WHERE ci.cart_id = $1 ORDER BY ci.added_at",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "variant_id",
+        "type_info": "Uuid"
+      },
+      {
+        "ordinal": 1,
+        "name": "product_id",
+        "type_info": "Uuid"
+      },
+      {
+        "ordinal": 2,
+        "name": "vendor_id",
+        "type_info": "Uuid"
+      },
+      {
+        "ordinal": 3,
+        "name": "product_name",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 4,
+        "name": "variant_label",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 5,
+        "name": "price_ugx!",
+        "type_info": "Int8"
+      },
+      {
+        "ordinal": 6,
+        "name": "qty!",
+        "type_info": "Int4"
+      },
+      {
+        "ordinal": 7,
+        "name": "line_total_ugx!",
+        "type_info": "Int8"
+      },
+      {
+        "ordinal": 8,
+        "name": "available_qty!",
+        "type_info": "Int4"
+      },
+      {
+        "ordinal": 9,
+        "name": "image_key",
+        "type_info": "Text"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      null,
+      null,
+      null
+    ]
+  },
+  "hash": "8630a33bf730871d63655e1e8bb14689fb3f7e8d0c26ca3afcf8b83d34daf09c"
+}

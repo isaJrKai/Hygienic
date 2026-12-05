@@ -1,4 +1,7 @@
-use axum::{extract::{Path, Query, State}, Json};
+use axum::{
+    extract::{Path, Query, State},
+    Json,
+};
 use uuid::Uuid;
 
 use crate::{
@@ -24,7 +27,11 @@ pub async fn list_orders(
     set_request_context(&mut tx, &ctx).await?;
     let items = repo::list_orders(&mut tx, query.limit, query.offset).await?;
     tx.commit().await?;
-    Ok(Json(ApiOk::new(Page { items, limit: query.limit, offset: query.offset })))
+    Ok(Json(ApiOk::new(Page {
+        items,
+        limit: query.limit,
+        offset: query.offset,
+    })))
 }
 
 pub async fn get_order(
@@ -35,7 +42,9 @@ pub async fn get_order(
     let mut tx = state.pool.begin().await?;
     let ctx = enrich_user_context(&mut tx, &ctx).await?;
     set_request_context(&mut tx, &ctx).await?;
-    let order = repo::get_order(&mut tx, order_id).await?.ok_or(ApiError::NotFound)?;
+    let order = repo::get_order(&mut tx, order_id)
+        .await?
+        .ok_or(ApiError::NotFound)?;
     tx.commit().await?;
     Ok(Json(ApiOk::new(order)))
 }

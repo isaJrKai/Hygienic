@@ -1,0 +1,70 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n            INSERT INTO app.product_variants\n              (product_id, vendor_id, sku, label, price_ugx, compare_at_ugx,\n               stock_qty, low_stock_threshold, weight_grams, barcode,\n               expiry_date, batch_number, is_active)\n            VALUES ($2,$1,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13)\n            RETURNING id, sku, label, price_ugx, stock_qty, reserved_qty, is_active\n            ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid"
+      },
+      {
+        "ordinal": 1,
+        "name": "sku",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 2,
+        "name": "label",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 3,
+        "name": "price_ugx",
+        "type_info": "Int8"
+      },
+      {
+        "ordinal": 4,
+        "name": "stock_qty",
+        "type_info": "Int4"
+      },
+      {
+        "ordinal": 5,
+        "name": "reserved_qty",
+        "type_info": "Int4"
+      },
+      {
+        "ordinal": 6,
+        "name": "is_active",
+        "type_info": "Bool"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Text",
+        "Text",
+        "Int8",
+        "Int8",
+        "Int4",
+        "Int4",
+        "Int4",
+        "Text",
+        "Date",
+        "Text",
+        "Bool"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false
+    ]
+  },
+  "hash": "a2512cea78513e67cd9496e2def9ce2e575aa4f57728260f3708412751cf69f5"
+}

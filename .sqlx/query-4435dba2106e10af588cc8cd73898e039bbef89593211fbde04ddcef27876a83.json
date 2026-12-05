@@ -1,0 +1,64 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT c.id, c.domain_id, c.slug::text AS \"slug!\", c.name AS \"name!\",\n                  c.sensitivity::text AS \"sensitivity!\", c.age_scope::text AS \"age_scope!\",\n                  c.allows_consultation, c.restricted\n             FROM app.categories c\n             JOIN app.hygiene_domains d ON d.id = c.domain_id\n            WHERE c.is_active AND ($1::text IS NULL OR d.slug::text = $1)\n            ORDER BY d.sort_order, c.sort_order, c.name",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid"
+      },
+      {
+        "ordinal": 1,
+        "name": "domain_id",
+        "type_info": "Uuid"
+      },
+      {
+        "ordinal": 2,
+        "name": "slug!",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 3,
+        "name": "name!",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 4,
+        "name": "sensitivity!",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 5,
+        "name": "age_scope!",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 6,
+        "name": "allows_consultation",
+        "type_info": "Bool"
+      },
+      {
+        "ordinal": 7,
+        "name": "restricted",
+        "type_info": "Bool"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      null,
+      false,
+      null,
+      null,
+      false,
+      false
+    ]
+  },
+  "hash": "4435dba2106e10af588cc8cd73898e039bbef89593211fbde04ddcef27876a83"
+}

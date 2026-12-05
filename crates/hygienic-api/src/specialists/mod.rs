@@ -7,9 +7,7 @@ use validator::Validate;
 
 use crate::{
     app::AppState,
-    db::rls::{
-        enrich_user_context, resolve_specialist_actor, set_request_context,
-    },
+    db::rls::{enrich_user_context, resolve_specialist_actor, set_request_context},
     error::ApiError,
     http::{extract::Authenticated, response::ApiOk},
     specialists::dto::*,
@@ -53,8 +51,7 @@ pub async fn update_profile(
     let mut tx = state.pool.begin().await?;
     let ctx = enrich_user_context(&mut tx, &ctx).await?;
     let actor = resolve_specialist_actor(&mut tx, &ctx).await?;
-    let specialist =
-        repo::update_profile(&mut tx, actor.specialist_id, payload).await?;
+    let specialist = repo::update_profile(&mut tx, actor.specialist_id, payload).await?;
     tx.commit().await?;
     Ok(Json(ApiOk::new(specialist)))
 }
@@ -68,8 +65,7 @@ pub async fn create_service(
     let mut tx = state.pool.begin().await?;
     let ctx = enrich_user_context(&mut tx, &ctx).await?;
     let actor = resolve_specialist_actor(&mut tx, &ctx).await?;
-    let service =
-        repo::upsert_service(&mut tx, actor.specialist_id, None, payload).await?;
+    let service = repo::upsert_service(&mut tx, actor.specialist_id, None, payload).await?;
     tx.commit().await?;
     Ok(Json(ApiOk::new(service)))
 }
@@ -84,13 +80,8 @@ pub async fn update_service(
     let mut tx = state.pool.begin().await?;
     let ctx = enrich_user_context(&mut tx, &ctx).await?;
     let actor = resolve_specialist_actor(&mut tx, &ctx).await?;
-    let service = repo::upsert_service(
-        &mut tx,
-        actor.specialist_id,
-        Some(service_id),
-        payload,
-    )
-    .await?;
+    let service =
+        repo::upsert_service(&mut tx, actor.specialist_id, Some(service_id), payload).await?;
     tx.commit().await?;
     Ok(Json(ApiOk::new(service)))
 }
@@ -106,8 +97,7 @@ pub async fn replace_availability(
     let mut tx = state.pool.begin().await?;
     let ctx = enrich_user_context(&mut tx, &ctx).await?;
     let actor = resolve_specialist_actor(&mut tx, &ctx).await?;
-    let rows =
-        repo::replace_availability(&mut tx, actor.specialist_id, rules).await?;
+    let rows = repo::replace_availability(&mut tx, actor.specialist_id, rules).await?;
     tx.commit().await?;
     Ok(Json(ApiOk::new(rows)))
 }

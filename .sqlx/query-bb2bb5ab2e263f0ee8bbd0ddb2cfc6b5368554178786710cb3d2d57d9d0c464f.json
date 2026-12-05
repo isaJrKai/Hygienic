@@ -1,0 +1,28 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT s.id AS \"specialist_id!\", p.role::text AS \"role!\" FROM app.specialists s\n           JOIN app.profiles p ON p.id = s.user_id\n           WHERE s.user_id = $1 AND s.deleted_at IS NULL AND p.status = 'active'",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "specialist_id!",
+        "type_info": "Uuid"
+      },
+      {
+        "ordinal": 1,
+        "name": "role!",
+        "type_info": "Text"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      false
+    ]
+  },
+  "hash": "bb2bb5ab2e263f0ee8bbd0ddb2cfc6b5368554178786710cb3d2d57d9d0c464f"
+}

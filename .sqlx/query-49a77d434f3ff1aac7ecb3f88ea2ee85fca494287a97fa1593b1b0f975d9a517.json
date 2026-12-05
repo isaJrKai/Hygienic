@@ -1,0 +1,21 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n        INSERT INTO app.product_images\n          (product_id, vendor_id, object_key, alt_text, width_px, height_px, bytes, sort_order)\n        VALUES ($1,$2,$3,$4,$5,$6,$7,$8)\n        ",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Text",
+        "Text",
+        "Int4",
+        "Int4",
+        "Int4",
+        "Int4"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "49a77d434f3ff1aac7ecb3f88ea2ee85fca494287a97fa1593b1b0f975d9a517"
+}

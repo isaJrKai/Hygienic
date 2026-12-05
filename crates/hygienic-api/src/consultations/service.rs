@@ -3,12 +3,8 @@ use sqlx::{Postgres, Transaction};
 use uuid::Uuid;
 
 use crate::{
-    auth::context::RequestContext,
-    consultations::dto::*,
-    crypto::ContentCipher,
-    error::ApiError,
-    ids,
-    phone,
+    auth::context::RequestContext, consultations::dto::*, crypto::ContentCipher, error::ApiError,
+    ids, phone,
 };
 
 pub async fn search_specialists(
@@ -182,8 +178,7 @@ pub async fn create_booking(
         }
     };
 
-    let commission =
-        (service.price_ugx * i64::from(service.commission_bps)) / 10_000;
+    let commission = (service.price_ugx * i64::from(service.commission_bps)) / 10_000;
     let specialist_net = service.price_ugx - commission;
     let status = if service.is_free {
         "confirmed"
@@ -268,15 +263,14 @@ pub async fn create_booking(
         (Some(provider), Some(ids::payment_ref()), Some(payer))
     };
 
-    let payment_id = sqlx::query_scalar::<_, Option<Uuid>>(
-        "SELECT app.record_consult_booking($1, $2, $3, $4)"
-    )
-    .bind(booking_id)
-    .bind(provider.as_deref())
-    .bind(our_ref.as_deref())
-    .bind(payer.as_deref())
-    .fetch_one(&mut **tx)
-    .await?;
+    let payment_id =
+        sqlx::query_scalar::<_, Option<Uuid>>("SELECT app.record_consult_booking($1, $2, $3, $4)")
+            .bind(booking_id)
+            .bind(provider.as_deref())
+            .bind(our_ref.as_deref())
+            .bind(payer.as_deref())
+            .fetch_one(&mut **tx)
+            .await?;
 
     Ok(BookingCreatedDto {
         booking_id,
@@ -480,9 +474,9 @@ pub async fn change_status(
     .await
     .map_err(|error| match &error {
         sqlx::Error::Database(database) => match database.code().as_deref() {
-            Some("23514") => ApiError::Validation(
-                "that booking status change is not allowed".to_string(),
-            ),
+            Some("23514") => {
+                ApiError::Validation("that booking status change is not allowed".to_string())
+            }
             Some("42501") => ApiError::Forbidden,
             _ => ApiError::Database(error),
         },

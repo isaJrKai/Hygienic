@@ -1,0 +1,64 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n        SELECT vendor_id AS \"vendor_id!\",\n               name AS \"name!\",\n               status AS \"status!\",\n               active_products AS \"active_products!\",\n               orders_to_fulfil AS \"orders_to_fulfil!\",\n               orders_in_transit AS \"orders_in_transit!\",\n               low_stock_variants AS \"low_stock_variants!\",\n               payable_balance_ugx AS \"payable_balance_ugx!\"\n        FROM app.vendor_dashboard\n        WHERE vendor_id = $1\n        ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "vendor_id!",
+        "type_info": "Uuid"
+      },
+      {
+        "ordinal": 1,
+        "name": "name!",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 2,
+        "name": "status!",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 3,
+        "name": "active_products!",
+        "type_info": "Int8"
+      },
+      {
+        "ordinal": 4,
+        "name": "orders_to_fulfil!",
+        "type_info": "Int8"
+      },
+      {
+        "ordinal": 5,
+        "name": "orders_in_transit!",
+        "type_info": "Int8"
+      },
+      {
+        "ordinal": 6,
+        "name": "low_stock_variants!",
+        "type_info": "Int8"
+      },
+      {
+        "ordinal": 7,
+        "name": "payable_balance_ugx!",
+        "type_info": "Int8"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true
+    ]
+  },
+  "hash": "27433b2ffad603f2a3940ac63e7dc75e52bb594504388a543e66b0cb3ff9f8df"
+}

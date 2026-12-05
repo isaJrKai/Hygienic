@@ -1,0 +1,17 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n        UPDATE app.specialists\n           SET status = $2::text::app.specialist_status,\n               verified_by = $3,\n               verified_at = CASE WHEN $2 = 'approved' THEN now() ELSE verified_at END,\n               review_note = $4\n         WHERE id = $1\n        ",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Text",
+        "Uuid",
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "75bd1a46ff511134c941577c7b13be71069c354dc138ad8970d061481cad5351"
+}

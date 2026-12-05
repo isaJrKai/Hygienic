@@ -1,0 +1,65 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT o.id, o.order_number, o.vendor_id, v.name AS vendor_name,\n                  o.status::text AS status, o.payment_method::text AS payment_method,\n                  o.total_ugx, o.placed_at\n             FROM app.orders o\n             JOIN app.vendors v ON v.id = o.vendor_id\n            ORDER BY o.placed_at DESC LIMIT $1 OFFSET $2",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid"
+      },
+      {
+        "ordinal": 1,
+        "name": "order_number",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 2,
+        "name": "vendor_id",
+        "type_info": "Uuid"
+      },
+      {
+        "ordinal": 3,
+        "name": "vendor_name",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 4,
+        "name": "status",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 5,
+        "name": "payment_method",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 6,
+        "name": "total_ugx",
+        "type_info": "Int8"
+      },
+      {
+        "ordinal": 7,
+        "name": "placed_at",
+        "type_info": "Timestamptz"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Int8",
+        "Int8"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false
+    ]
+  },
+  "hash": "7481f12b819a9890a5d7749696a7daa50ce38ec008232f3b5be04d1f4bce0fd9"
+}

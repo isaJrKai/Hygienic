@@ -1,0 +1,59 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n        SELECT id AS \"id!\", sender_role AS \"sender_role!\", body_cipher AS \"body_cipher!\", cipher_key_version AS \"cipher_key_version!\",\n               attachment_key, created_at AS \"created_at!\", read_at\n        FROM app.admin_read_consult_messages($1,$2)\n        ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id!",
+        "type_info": "Uuid"
+      },
+      {
+        "ordinal": 1,
+        "name": "sender_role!",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 2,
+        "name": "body_cipher!",
+        "type_info": "Bytea"
+      },
+      {
+        "ordinal": 3,
+        "name": "cipher_key_version!",
+        "type_info": "Int2"
+      },
+      {
+        "ordinal": 4,
+        "name": "attachment_key",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 5,
+        "name": "created_at!",
+        "type_info": "Timestamptz"
+      },
+      {
+        "ordinal": 6,
+        "name": "read_at",
+        "type_info": "Timestamptz"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Text"
+      ]
+    },
+    "nullable": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ]
+  },
+  "hash": "990dfcb7654a086be80173e11d6e479b9a9e8561a8daee5610c6496ffc35414d"
+}

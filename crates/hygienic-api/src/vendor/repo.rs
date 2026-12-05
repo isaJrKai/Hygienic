@@ -1,12 +1,7 @@
 use sqlx::{Postgres, Transaction};
 use uuid::Uuid;
 
-use crate::{
-    auth::context::RequestContext,
-    error::ApiError,
-    phone,
-    vendor::dto::*,
-};
+use crate::{auth::context::RequestContext, error::ApiError, phone, vendor::dto::*};
 
 pub async fn create_vendor(
     tx: &mut Transaction<'_, Postgres>,
@@ -496,7 +491,11 @@ pub async fn request_payout_destination(
     let new_phone = phone::normalise_ug(&payload.phone)?;
     let network = match payload.network.as_str() {
         "mtn" | "airtel" => payload.network.clone(),
-        _ => return Err(ApiError::Validation("network must be mtn or airtel".to_string())),
+        _ => {
+            return Err(ApiError::Validation(
+                "network must be mtn or airtel".to_string(),
+            ))
+        }
     };
 
     let current = sqlx::query!(

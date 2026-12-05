@@ -1,0 +1,40 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n        SELECT vendor_id, specialist_id, new_phone_e164, new_network\n        FROM app.payout_destination_changes\n        WHERE id = $1 AND status = 'pending'\n        FOR UPDATE\n        ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "vendor_id",
+        "type_info": "Uuid"
+      },
+      {
+        "ordinal": 1,
+        "name": "specialist_id",
+        "type_info": "Uuid"
+      },
+      {
+        "ordinal": 2,
+        "name": "new_phone_e164",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 3,
+        "name": "new_network",
+        "type_info": "Text"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Int8"
+      ]
+    },
+    "nullable": [
+      true,
+      true,
+      false,
+      false
+    ]
+  },
+  "hash": "2393c266b9e1ecfd1a0ed77d625b962e3b77629f2fbae47ef9525c85ee41536e"
+}

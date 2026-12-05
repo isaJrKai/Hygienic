@@ -48,18 +48,14 @@ pub async fn create_booking(
     Json(payload): Json<CreateBookingRequest>,
 ) -> Result<Json<ApiOk<BookingCreatedDto>>, ApiError> {
     payload.validate()?;
-    let hash = idempotency::request_hash(
-        &serde_json::to_vec(&payload).unwrap_or_default(),
-    );
+    let hash = idempotency::request_hash(&serde_json::to_vec(&payload).unwrap_or_default());
 
     let mut tx = state.pool.begin().await?;
     let ctx = enrich_user_context(&mut tx, &ctx).await?;
     set_request_context(&mut tx, &ctx).await?;
 
     if let Some(key) = &key {
-        if let Some(saved) =
-            idempotency::reserve(&mut tx, &ctx, key, &hash).await?
-        {
+        if let Some(saved) = idempotency::reserve(&mut tx, &ctx, key, &hash).await? {
             let response = serde_json::from_value(saved)
                 .map_err(|error| ApiError::Internal(anyhow::anyhow!(error)))?;
             tx.commit().await?;
@@ -67,8 +63,7 @@ pub async fn create_booking(
         }
     }
 
-    let response =
-        service::create_booking(&mut tx, &state.cipher, &ctx, payload).await?;
+    let response = service::create_booking(&mut tx, &state.cipher, &ctx, payload).await?;
 
     if let Some(key) = &key {
         idempotency::store_response(
@@ -108,14 +103,7 @@ pub async fn send_message(
     let mut tx = state.pool.begin().await?;
     let ctx = enrich_user_context(&mut tx, &ctx).await?;
     set_request_context(&mut tx, &ctx).await?;
-    let message = service::send_message(
-        &mut tx,
-        &state.cipher,
-        &ctx,
-        booking_id,
-        payload,
-    )
-    .await?;
+    let message = service::send_message(&mut tx, &state.cipher, &ctx, booking_id, payload).await?;
     tx.commit().await?;
     Ok(Json(ApiOk::new(message)))
 }
@@ -128,8 +116,7 @@ pub async fn list_messages(
     let mut tx = state.pool.begin().await?;
     let ctx = enrich_user_context(&mut tx, &ctx).await?;
     set_request_context(&mut tx, &ctx).await?;
-    let messages =
-        service::list_messages(&mut tx, &state.cipher, booking_id).await?;
+    let messages = service::list_messages(&mut tx, &state.cipher, booking_id).await?;
     tx.commit().await?;
     Ok(Json(ApiOk::new(messages)))
 }
@@ -145,9 +132,7 @@ pub async fn change_status(
     set_request_context(&mut tx, &ctx).await?;
     service::change_status(&mut tx, &state.cipher, &ctx, booking_id, payload).await?;
     tx.commit().await?;
-    Ok(Json(ApiOk::new(
-        serde_json::json!({ "updated": true }),
-    )))
+    Ok(Json(ApiOk::new(serde_json::json!({ "updated": true }))))
 }
 
 pub async fn review(

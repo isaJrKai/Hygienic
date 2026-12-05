@@ -1,0 +1,59 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n        SELECT cs.id, cs.mode::text AS mode, cs.duration_min, cs.price_ugx,\n               cs.is_free, s.commission_bps, s.status::text AS specialist_status\n        FROM app.consult_services cs\n        JOIN app.specialists s ON s.id = cs.specialist_id\n        WHERE cs.id = $1 AND cs.specialist_id = $2 AND cs.is_active\n        ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid"
+      },
+      {
+        "ordinal": 1,
+        "name": "mode",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 2,
+        "name": "duration_min",
+        "type_info": "Int4"
+      },
+      {
+        "ordinal": 3,
+        "name": "price_ugx",
+        "type_info": "Int8"
+      },
+      {
+        "ordinal": 4,
+        "name": "is_free",
+        "type_info": "Bool"
+      },
+      {
+        "ordinal": 5,
+        "name": "commission_bps",
+        "type_info": "Int4"
+      },
+      {
+        "ordinal": 6,
+        "name": "specialist_status",
+        "type_info": "Text"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      null,
+      false,
+      false,
+      false,
+      false,
+      null
+    ]
+  },
+  "hash": "96ccd5a3c9e81321f1d4a6fc723ec1bba247144fab7124546d51e02fa6884116"
+}

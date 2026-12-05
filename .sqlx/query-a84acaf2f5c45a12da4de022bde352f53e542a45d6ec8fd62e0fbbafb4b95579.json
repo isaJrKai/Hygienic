@@ -1,0 +1,46 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT id, provider::text AS provider, our_ref, amount_ugx,\n                  status::text AS status\n             FROM app.payments WHERE order_id = $1 ORDER BY initiated_at",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid"
+      },
+      {
+        "ordinal": 1,
+        "name": "provider",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 2,
+        "name": "our_ref",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 3,
+        "name": "amount_ugx",
+        "type_info": "Int8"
+      },
+      {
+        "ordinal": 4,
+        "name": "status",
+        "type_info": "Text"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      false
+    ]
+  },
+  "hash": "a84acaf2f5c45a12da4de022bde352f53e542a45d6ec8fd62e0fbbafb4b95579"
+}

@@ -1,0 +1,67 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n        INSERT INTO app.products\n          (vendor_id, category_id, slug, name, brand, description,\n           ingredients, usage_notes, attributes, agent_visible, status)\n        VALUES ($1,$2,$3::text,$4,$5,$6,$7,$8,COALESCE($9,'{}'::jsonb),$10,'draft')\n        RETURNING id AS \"id!\", slug::text AS \"slug!\", name AS \"name!\", status::text AS \"status!\", category_id AS \"category_id!\",\n                  agent_visible AS \"agent_visible!\", updated_at AS \"updated_at!\"\n        ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id!",
+        "type_info": "Uuid"
+      },
+      {
+        "ordinal": 1,
+        "name": "slug!",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 2,
+        "name": "name!",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 3,
+        "name": "status!",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 4,
+        "name": "category_id!",
+        "type_info": "Uuid"
+      },
+      {
+        "ordinal": 5,
+        "name": "agent_visible!",
+        "type_info": "Bool"
+      },
+      {
+        "ordinal": 6,
+        "name": "updated_at!",
+        "type_info": "Timestamptz"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Text",
+        "Text",
+        "Text",
+        "Text",
+        "Text",
+        "Text",
+        "Jsonb",
+        "Bool"
+      ]
+    },
+    "nullable": [
+      false,
+      null,
+      false,
+      false,
+      false,
+      false,
+      false
+    ]
+  },
+  "hash": "9edc3d97e5d77f5d5d24ee3ace93f8c3d5d96c9ded9f61a37630cd5248974005"
+}

@@ -1,0 +1,47 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO app.orders (\n                     id, order_number, user_id, vendor_id, agent_id, status, payment_method,\n                     subtotal_ugx, delivery_fee_ugx, total_ugx, commission_ugx, vendor_net_ugx,\n                     address_snapshot, zone_id, customer_note, discreet_packaging\n                   ) VALUES (\n                     $1, $2, $3, $4, app.current_agent_id(), 'pending_payment', $5,\n                     $6, $7, $8, $9, $10, $11, $12, $13, $14\n                   ) RETURNING id, order_number, status",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid"
+      },
+      {
+        "ordinal": 1,
+        "name": "order_number",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 2,
+        "name": "status",
+        "type_info": "Text"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Text",
+        "Uuid",
+        "Uuid",
+        "Text",
+        "Int8",
+        "Int8",
+        "Int8",
+        "Int8",
+        "Int8",
+        "Jsonb",
+        "Uuid",
+        "Text",
+        "Bool"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false
+    ]
+  },
+  "hash": "a5992a1a0d60fb1eb09c812146ddc154c41a36b509961ffb4d4ae6e9b78ef2dc"
+}
