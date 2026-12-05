@@ -143,7 +143,7 @@ pub async fn change_status(
     let mut tx = state.pool.begin().await?;
     let ctx = enrich_user_context(&mut tx, &ctx).await?;
     set_request_context(&mut tx, &ctx).await?;
-    service::change_status(&mut tx, &ctx, booking_id, payload).await?;
+    service::change_status(&mut tx, &state.cipher, &ctx, booking_id, payload).await?;
     tx.commit().await?;
     Ok(Json(ApiOk::new(
         serde_json::json!({ "updated": true }),

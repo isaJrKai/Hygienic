@@ -434,6 +434,7 @@ pub async fn list_messages(
 
 pub async fn change_status(
     tx: &mut Transaction<'_, Postgres>,
+    cipher: &ContentCipher,
     _ctx: &RequestContext,
     booking_id: Uuid,
     payload: BookingStatusRequest,
@@ -452,16 +453,27 @@ pub async fn change_status(
         ));
     }
 
+    let (cancel_reason_cipher, cancel_reason_key_version) =
+        if let Some(reason) = payload.reason.as_deref() {
+            let (encrypted, version) = cipher.encrypt(reason)?;
+            (Some(encrypted), Some(version))
+        } else {
+            (None, None)
+        };
+
     let changed = sqlx::query!(
         r#"
         UPDATE app.bookings
            SET status = $2::text::app.booking_status,
-               cancel_reason = COALESCE($3, cancel_reason)
-         WHERE id = $1 AND version = $4
+               cancel_reason_cipher = COALESCE($3, cancel_reason_cipher),
+               cancel_reason_cipher_key_version =
+                 COALESCE($4, cancel_reason_cipher_key_version)
+         WHERE id = $1 AND version = $5
         "#,
         booking_id,
         payload.status,
-        payload.reason,
+        cancel_reason_cipher,
+        cancel_reason_key_version,
         payload.expected_version
     )
     .execute(&mut **tx)

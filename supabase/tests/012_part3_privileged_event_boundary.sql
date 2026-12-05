@@ -16,6 +16,25 @@ BEGIN
     RAISE EXCEPTION 'agent cart uniqueness index is missing';
   END IF;
 
+  IF EXISTS (
+       SELECT 1 FROM information_schema.columns
+        WHERE table_schema = 'app'
+          AND ((table_name = 'bookings' AND column_name = 'cancel_reason')
+            OR (table_name = 'consult_outcomes' AND column_name = 'referral_note'))
+     ) OR NOT EXISTS (
+       SELECT 1 FROM information_schema.columns
+        WHERE table_schema = 'app'
+          AND table_name = 'bookings'
+          AND column_name = 'cancel_reason_cipher'
+     ) OR NOT EXISTS (
+       SELECT 1 FROM information_schema.columns
+        WHERE table_schema = 'app'
+          AND table_name = 'consult_outcomes'
+          AND column_name = 'referral_note_cipher'
+     ) THEN
+    RAISE EXCEPTION 'consultation free-text fields are not encrypted at rest';
+  END IF;
+
   IF has_table_privilege(current_user, 'app.audit_log', 'INSERT')
      OR has_table_privilege(current_user, 'app.outbox', 'INSERT')
      OR has_table_privilege(current_user, 'app.payments', 'INSERT')

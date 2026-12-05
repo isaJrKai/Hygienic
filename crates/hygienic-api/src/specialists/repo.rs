@@ -440,19 +440,24 @@ pub async fn complete_consultation(
         .as_deref()
         .map(|value| cipher.encrypt(value).map(|(blob, _)| blob))
         .transpose()?;
+    let referral_note = payload
+        .referral_note
+        .as_deref()
+        .map(|value| cipher.encrypt(value).map(|(blob, _)| blob))
+        .transpose()?;
 
     sqlx::query!(
         r#"
         INSERT INTO app.consult_outcomes (
           booking_id, summary_cipher, self_care_plan_cipher,
-          cipher_key_version, referral_note, escalated, product_suggestions
+          cipher_key_version, referral_note_cipher, escalated, product_suggestions
         )
         VALUES ($1,$2,$3,$4,$5,$6,$7)
         ON CONFLICT (booking_id) DO UPDATE SET
           summary_cipher = EXCLUDED.summary_cipher,
           self_care_plan_cipher = EXCLUDED.self_care_plan_cipher,
           cipher_key_version = EXCLUDED.cipher_key_version,
-          referral_note = EXCLUDED.referral_note,
+          referral_note_cipher = EXCLUDED.referral_note_cipher,
           escalated = EXCLUDED.escalated,
           product_suggestions = EXCLUDED.product_suggestions
         "#,
@@ -460,7 +465,7 @@ pub async fn complete_consultation(
         summary,
         self_care,
         version,
-        payload.referral_note,
+        referral_note,
         payload.escalated,
         &payload.product_suggestions
     )
