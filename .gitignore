@@ -1,0 +1,14 @@
+.env
+.env.*
+!.env.example
+target/
+node_modules/
+__pycache__/
+*.pyc
+.venv/
+dist/
+.DS_Store
+supabase/.branches
+supabase/.temp
+*.log
+coverage/
