@@ -17,7 +17,7 @@ pub async fn get_or_create_cart(tx: &mut Transaction<'_, Postgres>, ctx: &Reques
 
 pub async fn upsert_item(tx: &mut Transaction<'_, Postgres>, cart_id: Uuid, variant_id: Uuid, qty: i32) -> Result<(), ApiError> {
     let row = sqlx::query!(
-        r#"SELECT GREATEST(pv.stock_qty - pv.reserved_qty, 0)::int AS available_qty!
+        r#"SELECT GREATEST(pv.stock_qty - pv.reserved_qty, 0)::int AS "available_qty!"
              FROM app.product_variants pv
              JOIN app.products p ON p.id = pv.product_id
              JOIN app.vendors v ON v.id = pv.vendor_id
