@@ -1,0 +1,10 @@
+{% extends "layout/base.html" %}
+{% block content %}
+<section class="page-intro"><p class="eyebrow">SPECIALIST WORKSPACE</p><h1>Availability</h1><p>Availability is interpreted in Kampala time (EAT) and used to generate bookable slots.</p></section>
+<nav class="portal-nav" aria-label="Specialist management"><a href="/practice">Overview</a><a href="/practice/bookings">Bookings</a><a href="/practice/services">Services</a><a aria-current="page" href="/practice/availability">Availability</a></nav>
+{% if rules.len() > 0 %}<section class="availability-list">{% for rule in rules %}<article class="service-row"><strong>{{ rule.weekday }}</strong><span>{{ rule.hours }} EAT</span></article>{% endfor %}</section>{% else %}<div class="empty-state"><h2>No weekly availability</h2><p>Add the times when clients can book you.</p></div>{% endif %}
+<section class="portal-form-section"><h2>Add weekly hours</h2><form action="/practice/availability" method="post" class="portal-form">
+<label>Day<select name="weekday" required><option value="0">Monday</option><option value="1">Tuesday</option><option value="2">Wednesday</option><option value="3">Thursday</option><option value="4">Friday</option><option value="5">Saturday</option><option value="6">Sunday</option></select></label>
+<label>Start time<input type="time" name="start_time" required></label><label>End time<input type="time" name="end_time" required></label><button class="button" type="submit">Add availability</button>
+</form></section>
+{% endblock %}
