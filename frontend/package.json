@@ -3,7 +3,8 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "build": "tailwindcss -i src/app.css -o ../static/css/app.css --minify && node ../scripts/copy-assets.mjs"
+    "build": "tailwindcss -i src/app.css -o ../static/css/app.css --minify && node ../scripts/copy-assets.mjs",
+    "test:e2e": "playwright test"
   },
   "devDependencies": {
     "autoprefixer": "10.4.20",
