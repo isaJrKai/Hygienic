@@ -8,7 +8,7 @@ use axum::{
     Router,
 };
 use hygienic_web::{
-    AccountPage, AgentCreatedPage, AgentSummaryView, AgentsPage, AddressPage, AddressView, BookingStatusFragment, BookingView, BookingsPage, CartItemView, CartPage, CategoryView, ConsultMessageView, ConsultRoomPage, DeliveryZoneView, DiscoverPage, DomainView, HomePage, MessageItemFragment, MessageListFragment, MessagePage, OrderDetailPage, OrderItemView, OrdersPage, OrderView, PaymentPendingPage, PaymentStatusFragment, PendingOrderView, ProductCard, ProductPage, ReviewLineView, ReviewPage, ReviewVendorView, VendorCategoryView, VendorDashboardPage, VendorInventoryPage, VendorInventoryRow, VendorOrderRow, VendorOrdersPage, VendorProductFormPage, VendorProductRow, VendorProductsPage, VendorVariantRow, VendorVariantsPage,
+    AccountPage, AdminDashboardPage, AdminQueueItem, AdminQueuePage, AdminSensitivePage, AgentCreatedPage, AgentSummaryView, AgentsPage, AddressPage, AddressView, BookingStatusFragment, BookingView, BookingsPage, CartItemView, CartPage, CategoryView, ConsultMessageView, ConsultRoomPage, DeliveryZoneView, DiscoverPage, DomainView, HomePage, MessageItemFragment, MessageListFragment, MessagePage, OrderDetailPage, OrderItemView, OrdersPage, OrderView, PaymentPendingPage, PaymentStatusFragment, PendingOrderView, ProductCard, ProductPage, ReviewLineView, ReviewPage, ReviewVendorView, VendorCategoryView, VendorDashboardPage, VendorInventoryPage, VendorInventoryRow, VendorOrderRow, VendorOrdersPage, VendorProductFormPage, VendorProductRow, VendorProductsPage, VendorVariantRow, VendorVariantsPage,
     SearchResultsFragment, SignInPage, SpecialistsPage, SpecialistCardView,
     SpecialistProfilePage, SpecialistServiceView, SlotGridPage, SlotView, VerifyPage, ShopPage, ShopPortalPage, VendorSummaryView,
     VariantView,
@@ -45,6 +45,16 @@ pub fn router(state: AppState) -> Router<AppState> {
         .route("/account", get(account))
         .route("/account/agents", get(agents_page).post(create_agent_from_form))
         .route("/account/agents/:agent_id/revoke", post(revoke_agent_from_form))
+        .route("/admin", get(admin_dashboard))
+        .route("/admin/vendors", get(admin_queue_vendors))
+        .route("/admin/specialists", get(admin_queue_specialists))
+        .route("/admin/products", get(admin_queue_products))
+        .route("/admin/vendors/:entity_id/decision", post(admin_vendor_decision))
+        .route("/admin/specialists/:entity_id/decision", post(admin_specialist_decision))
+        .route("/admin/products/:entity_id/decision", post(admin_product_decision))
+        .route("/admin/payout-destination-changes", get(admin_queue_payout_changes))
+        .route("/admin/payout-destination-changes/:change_id/decision", post(admin_payout_decision))
+        .route("/admin/bookings/:booking_id/access", get(admin_sensitive_page).post(admin_read_sensitive))
         .route("/orders", get(orders_page))
         .route("/orders/:order_number", get(order_detail))
         .route("/sign-in", get(sign_in).post(request_email_code))
@@ -1670,6 +1680,245 @@ fn cart_change_response(headers: &HeaderMap) -> Response {
     } else {
         Redirect::to("/cart").into_response()
     }
+}
+
+fn render_admin<T: hygienic_web::PageTemplate>(page: T) -> Result<Response, ApiError> {
+    let mut response = render_private(page)?;
+    response.headers_mut().insert(
+        header::HeaderName::from_static("x-robots-tag"),
+        HeaderValue::from_static("noindex, nofollow"),
+    );
+    Ok(response)
+}
+
+async fn admin_dashboard(
+    State(state): State<AppState>,
+    crate::http::extract::Authenticated(ctx): crate::http::extract::Authenticated,
+) -> Result<Response, ApiError> {
+    let mut tx = state.pool.begin().await?;
+    let ctx = crate::db::rls::enrich_user_context(&mut tx, &ctx).await?;
+    crate::db::rls::resolve_admin_actor(&mut tx, &ctx).await?;
+    let row = sqlx::query(
+        "SELECT
+          (SELECT COUNT(*) FROM app.vendors WHERE status = 'pending_review')::bigint AS vendors,
+          (SELECT COUNT(*) FROM app.specialists WHERE status = 'pending_review')::bigint AS specialists,
+          (SELECT COUNT(*) FROM app.products WHERE status = 'pending_review')::bigint AS products,
+          (SELECT COUNT(*) FROM app.payout_destination_changes WHERE status = 'pending')::bigint AS payouts"
+    ).fetch_one(&mut *tx).await?;
+    tx.commit().await?;
+    render_admin(AdminDashboardPage {
+        title: "Administration".into(),
+        description: "Moderation and sensitive-access queues.".into(),
+        vendors_pending: row.get::<i64, _>("vendors").to_string(),
+        specialists_pending: row.get::<i64, _>("specialists").to_string(),
+        products_pending: row.get::<i64, _>("products").to_string(),
+        payout_changes_pending: row.get::<i64, _>("payouts").to_string(),
+    })
+}
+
+async fn admin_queue(
+    state: AppState,
+    ctx: crate::auth::context::RequestContext,
+    entity_type: &str,
+) -> Result<Response, ApiError> {
+    let mut tx = state.pool.begin().await?;
+    let ctx = crate::db::rls::enrich_user_context(&mut tx, &ctx).await?;
+    crate::db::rls::resolve_admin_actor(&mut tx, &ctx).await?;
+    let sql = match entity_type {
+        "vendor" => "SELECT id::text AS id, name, status::text AS status, created_at FROM app.vendors WHERE status = 'pending_review' ORDER BY created_at LIMIT 100",
+        "specialist" => "SELECT id::text AS id, display_name AS name, status::text AS status, created_at FROM app.specialists WHERE status = 'pending_review' ORDER BY created_at LIMIT 100",
+        "product" => "SELECT id::text AS id, name, status::text AS status, created_at FROM app.products WHERE status = 'pending_review' ORDER BY created_at LIMIT 100",
+        _ => return Err(ApiError::Validation("unknown moderation queue".into())),
+    };
+    let rows = sqlx::query(sql).fetch_all(&mut *tx).await?;
+    tx.commit().await?;
+    let kampala = chrono::FixedOffset::east_opt(3 * 60 * 60).expect("valid Kampala offset");
+    let items = rows.into_iter().map(|row| {
+        let submitted: chrono::DateTime<chrono::Utc> = row.get("created_at");
+        AdminQueueItem {
+            id: row.get("id"),
+            name: row.get("name"),
+            status: row.get("status"),
+            submitted_at: submitted.with_timezone(&kampala).format("%d %b %Y · %H:%M").to_string(),
+        }
+    }).collect();
+    let title = match entity_type {
+        "vendor" => "Vendor review",
+        "specialist" => "Specialist review",
+        _ => "Product review",
+    };
+    render_admin(AdminQueuePage {
+        title: title.into(),
+        description: "Review each submission and leave a decision note.".into(),
+        queue_title: title.into(),
+        entity_type: entity_type.into(),
+        items,
+    })
+}
+
+async fn admin_queue_vendors(
+    State(state): State<AppState>,
+    crate::http::extract::Authenticated(ctx): crate::http::extract::Authenticated,
+) -> Result<Response, ApiError> { admin_queue(state, ctx, "vendor").await }
+
+async fn admin_queue_specialists(
+    State(state): State<AppState>,
+    crate::http::extract::Authenticated(ctx): crate::http::extract::Authenticated,
+) -> Result<Response, ApiError> { admin_queue(state, ctx, "specialist").await }
+
+async fn admin_queue_products(
+    State(state): State<AppState>,
+    crate::http::extract::Authenticated(ctx): crate::http::extract::Authenticated,
+) -> Result<Response, ApiError> { admin_queue(state, ctx, "product").await }
+
+#[derive(Debug, Deserialize)]
+struct AdminDecisionForm { decision: String, note: String }
+
+async fn admin_vendor_decision(
+    State(state): State<AppState>,
+    crate::http::extract::Authenticated(ctx): crate::http::extract::Authenticated,
+    Path(entity_id): Path<uuid::Uuid>,
+    Form(form): Form<AdminDecisionForm>,
+) -> Result<Response, ApiError> {
+    let payload = crate::admin::dto::ModerationRequest { decision: form.decision, note: form.note };
+    payload.validate()?;
+    let mut tx = state.pool.begin().await?;
+    let ctx = crate::db::rls::enrich_user_context(&mut tx, &ctx).await?;
+    let actor = crate::db::rls::resolve_admin_actor(&mut tx, &ctx).await?;
+    crate::admin::repo::moderate_vendor(&mut tx, &actor, entity_id, payload).await?;
+    tx.commit().await?;
+    Ok(Redirect::to("/admin/vendors").into_response())
+}
+
+async fn admin_specialist_decision(
+    State(state): State<AppState>,
+    crate::http::extract::Authenticated(ctx): crate::http::extract::Authenticated,
+    Path(entity_id): Path<uuid::Uuid>,
+    Form(form): Form<AdminDecisionForm>,
+) -> Result<Response, ApiError> {
+    let payload = crate::admin::dto::ModerationRequest { decision: form.decision, note: form.note };
+    payload.validate()?;
+    let mut tx = state.pool.begin().await?;
+    let ctx = crate::db::rls::enrich_user_context(&mut tx, &ctx).await?;
+    let actor = crate::db::rls::resolve_admin_actor(&mut tx, &ctx).await?;
+    crate::admin::repo::moderate_specialist(&mut tx, &actor, entity_id, payload).await?;
+    tx.commit().await?;
+    Ok(Redirect::to("/admin/specialists").into_response())
+}
+
+async fn admin_product_decision(
+    State(state): State<AppState>,
+    crate::http::extract::Authenticated(ctx): crate::http::extract::Authenticated,
+    Path(entity_id): Path<uuid::Uuid>,
+    Form(form): Form<AdminDecisionForm>,
+) -> Result<Response, ApiError> {
+    let payload = crate::admin::dto::ModerationRequest { decision: form.decision, note: form.note };
+    payload.validate()?;
+    let mut tx = state.pool.begin().await?;
+    let ctx = crate::db::rls::enrich_user_context(&mut tx, &ctx).await?;
+    crate::db::rls::resolve_admin_actor(&mut tx, &ctx).await?;
+    crate::admin::repo::moderate_product(&mut tx, entity_id, payload).await?;
+    tx.commit().await?;
+    Ok(Redirect::to("/admin/products").into_response())
+}
+
+async fn admin_queue_payout_changes(
+    State(state): State<AppState>,
+    crate::http::extract::Authenticated(ctx): crate::http::extract::Authenticated,
+) -> Result<Response, ApiError> {
+    let mut tx = state.pool.begin().await?;
+    let ctx = crate::db::rls::enrich_user_context(&mut tx, &ctx).await?;
+    crate::db::rls::resolve_admin_actor(&mut tx, &ctx).await?;
+    let rows = sqlx::query(
+        "SELECT id::text AS id, COALESCE(v.name, s.display_name, 'Account') AS name,
+                status::text AS status, created_at
+         FROM app.payout_destination_changes p
+         LEFT JOIN app.vendors v ON v.id = p.vendor_id
+         LEFT JOIN app.specialists s ON s.id = p.specialist_id
+         WHERE p.status = 'pending' ORDER BY p.created_at LIMIT 100"
+    ).fetch_all(&mut *tx).await?;
+    tx.commit().await?;
+    let kampala = chrono::FixedOffset::east_opt(3 * 60 * 60).expect("valid Kampala offset");
+    let items = rows.into_iter().map(|row| {
+        let submitted: chrono::DateTime<chrono::Utc> = row.get("created_at");
+        AdminQueueItem { id: row.get("id"), name: row.get("name"), status: row.get("status"),
+            submitted_at: submitted.with_timezone(&kampala).format("%d %b %Y · %H:%M").to_string() }
+    }).collect();
+    render_admin(AdminQueuePage {
+        title: "Payout destination changes".into(),
+        description: "Review payout destination changes before they take effect.".into(),
+        queue_title: "Payout destination changes".into(),
+        entity_type: "payout".into(),
+        items,
+    })
+}
+
+#[derive(Debug, Deserialize)]
+struct AdminPayoutForm { decision: String, note: String }
+
+async fn admin_payout_decision(
+    State(state): State<AppState>,
+    crate::http::extract::Authenticated(ctx): crate::http::extract::Authenticated,
+    Path(change_id): Path<i64>,
+    Form(form): Form<AdminPayoutForm>,
+) -> Result<Response, ApiError> {
+    let payload = crate::admin::dto::PayoutDecisionRequest { decision: form.decision, note: form.note };
+    payload.validate()?;
+    let mut tx = state.pool.begin().await?;
+    let ctx = crate::db::rls::enrich_user_context(&mut tx, &ctx).await?;
+    let actor = crate::db::rls::resolve_admin_actor(&mut tx, &ctx).await?;
+    crate::admin::repo::decide_payout_destination(&mut tx, &actor, change_id, payload).await?;
+    tx.commit().await?;
+    Ok(Redirect::to("/admin/payout-destination-changes").into_response())
+}
+
+async fn admin_sensitive_page(
+    Path(booking_id): Path<uuid::Uuid>,
+    crate::http::extract::Authenticated(ctx): crate::http::extract::Authenticated,
+    State(state): State<AppState>,
+) -> Result<Response, ApiError> {
+    let mut tx = state.pool.begin().await?;
+    let ctx = crate::db::rls::enrich_user_context(&mut tx, &ctx).await?;
+    crate::db::rls::resolve_admin_actor(&mut tx, &ctx).await?;
+    tx.commit().await?;
+    render_admin(AdminSensitivePage {
+        title: "Sensitive consultation access".into(),
+        description: "Access is audited and requires a reason.".into(),
+        booking_id: booking_id.to_string(),
+        messages: Vec::new(),
+        has_messages: false,
+    })
+}
+
+#[derive(Debug, Deserialize)]
+struct AdminSensitiveForm { reason: String }
+
+async fn admin_read_sensitive(
+    State(state): State<AppState>,
+    crate::http::extract::Authenticated(ctx): crate::http::extract::Authenticated,
+    Path(booking_id): Path<uuid::Uuid>,
+    Form(form): Form<AdminSensitiveForm>,
+) -> Result<Response, ApiError> {
+    let payload = crate::admin::dto::SensitiveAccessRequest { reason: form.reason };
+    payload.validate()?;
+    let mut tx = state.pool.begin().await?;
+    let ctx = crate::db::rls::enrich_user_context(&mut tx, &ctx).await?;
+    crate::db::rls::resolve_admin_actor(&mut tx, &ctx).await?;
+    let messages = crate::admin::repo::read_sensitive_messages(&mut tx, &state.cipher, booking_id, payload.reason).await?;
+    tx.commit().await?;
+    let kampala = chrono::FixedOffset::east_opt(3 * 60 * 60).expect("valid Kampala offset");
+    let messages = messages.into_iter().map(|message| ConsultMessageView {
+        sender_label: message.sender_role,
+        sent_at: message.created_at.with_timezone(&kampala).format("%d %b · %H:%M").to_string(),
+        body: message.body,
+    }).collect();
+    render_admin(AdminSensitivePage {
+        title: "Sensitive consultation content".into(),
+        description: "This access has been recorded for audit.".into(),
+        booking_id: booking_id.to_string(),
+        has_messages: !messages.is_empty(),
+        messages,
+    })
 }
 
 async fn agents_page(
