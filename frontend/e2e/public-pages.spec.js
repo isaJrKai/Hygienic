@@ -20,8 +20,14 @@ test("email sign-in is server rendered and does not expose tokens to JavaScript"
   const scripts = await page.locator("script[src]").evaluateAll((nodes) => nodes.map((node) => node.src));
   expect(scripts.every((src) => new URL(src).origin === new URL(page.url()).origin)).toBeTruthy();
   const response = await page.request.get("/sign-in");
-  expect(response.headers()["content-security-policy"]).toContain("script-src 'self'");
-  expect(response.headers()["cache-control"]).toContain("no-store");
+  const headers = response.headers();
+  expect(headers["content-security-policy"]).toContain("script-src 'self'");
+  expect(headers["content-security-policy"]).toContain("frame-ancestors 'none'");
+  expect(headers["content-security-policy"]).not.toContain("unsafe-inline");
+  expect(headers["cache-control"]).toContain("no-store");
+  expect(headers["x-content-type-options"]).toBe("nosniff");
+  expect(headers["referrer-policy"]).toBe("strict-origin-when-cross-origin");
+  expect(headers["permissions-policy"]).toContain("camera=()");
 });
 
 test("search works with a normal browser form submission", async ({ page }) => {
