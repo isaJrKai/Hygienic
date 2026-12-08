@@ -14,6 +14,11 @@
   });
 
   const readCookie = (name) => document.cookie.split(";").map((item) => item.trim()).find((item) => item.startsWith(name + "="))?.slice(name.length + 1);
+
+  document.body.addEventListener("htmx:configRequest", (event) => {
+    const csrf = readCookie("hyg_csrf");
+    if (csrf) event.detail.headers["x-csrf-token"] = decodeURIComponent(csrf);
+  });
   if (readCookie("hyg_csrf")) {
     window.setTimeout(() => {
       const csrf = readCookie("hyg_csrf");
