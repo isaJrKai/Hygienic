@@ -55,3 +55,25 @@ mod tests {
         assert_eq!(payment_label("paid"), "Payment confirmed");
     }
 }
+
+pub fn booking_label(status: &str) -> &'static str {
+    match status {
+        "pending_payment" => "Waiting for your payment",
+        "confirmed" => "Confirmed",
+        "in_progress" => "In progress",
+        "completed" => "Completed",
+        "no_show" => "Missed",
+        "cancelled" => "Cancelled",
+        "failed" => "Payment did not go through",
+        _ => "Booking status unavailable",
+    }
+}
+
+pub fn booking_status_class(status: &str) -> &'static str {
+    match status {
+        "pending_payment" => "warning",
+        "confirmed" | "in_progress" | "completed" => "success",
+        "failed" | "cancelled" | "no_show" => "danger",
+        _ => "neutral",
+    }
+}
