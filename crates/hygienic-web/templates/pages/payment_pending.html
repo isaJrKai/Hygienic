@@ -8,7 +8,7 @@
 <div class="payment-pending-list">
   {% for order in orders %}
   <article class="payment-order-card">
-    <div class="payment-order-head"><div><p class="eyebrow">ORDER</p><h2>{{ order.order_number }}</h2></div><span class="status-pill status-warning" data-payment-status hx-get="/partials/orders/{{ order.order_id }}/status" hx-trigger="load, every 5s" hx-swap="innerHTML" aria-live="polite">{{ order.status_label }}</span></div>
+    <div class="payment-order-head"><div><p class="eyebrow">ORDER</p><h2>{{ order.order_number }}</h2></div><div class="status-pill status-warning" data-payment-status hx-get="/partials/orders/{{ order.order_id }}/status" hx-trigger="load, every 5s" hx-swap="innerHTML" aria-live="polite">{{ order.status_label }}</div></div>
     <div class="payment-order-details"><div><small>Amount</small><strong>{{ order.amount }}</strong></div><div><small>Payment method</small><strong>{{ order.provider }}</strong></div></div>
     <p class="payment-reference">Reference: <strong>{{ order.reference }}</strong></p>
     {% if order.provider == "Cash on delivery" %}
