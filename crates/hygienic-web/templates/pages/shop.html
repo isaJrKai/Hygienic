@@ -1,0 +1,9 @@
+{% extends "layout/base.html" %}
+{% block content %}
+<nav class="breadcrumbs" aria-label="Breadcrumb"><a href="/discover">Discover</a><span>/</span><span>{{ name }}</span></nav>
+<section class="shop-hero"><p class="eyebrow">APPROVED HYGIENIC SHOP · {{ division }}</p><h1>{{ name }}</h1>{% if tagline != "" %}<p class="shop-tagline">{{ tagline }}</p>{% endif %}{% if shop_description != "" %}<p>{{ shop_description }}</p>{% endif %}</section>
+<section class="section"><div class="section-heading"><div><p class="eyebrow">SHOP CATALOGUE</p><h2>Available products</h2></div></div>
+  {% if products.len() > 0 %}<div class="product-grid">{% for product in products %}<a class="product-card" href="{{ product.href }}">{% if product.image_url != "" %}<img src="{{ product.image_url }}" alt="" loading="lazy">{% else %}<div class="product-placeholder" aria-hidden="true">H</div>{% endif %}<div class="product-card-body"><span class="product-vendor">{{ product.vendor_name }}</span><h2>{{ product.name }}</h2>{% if product.brand != "" %}<p class="product-brand">{{ product.brand }}</p>{% endif %}<strong>{{ product.price }}</strong><small>{{ product.availability }}</small></div></a>{% endfor %}</div>
+  {% else %}<div class="empty-state"><h2>This shop has no listed products yet</h2><p>Check back later or explore other approved shops.</p><a href="/discover">Explore the catalogue</a></div>{% endif %}
+</section>
+{% endblock %}
