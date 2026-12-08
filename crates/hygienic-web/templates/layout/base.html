@@ -23,6 +23,12 @@
       <a href="/shop">For shops</a>
       <a href="/help">Help</a>
     </nav>
+    <form class="header-search" action="/search" method="get" hx-get="/partials/search" hx-trigger="input changed delay:300ms from:input, search from:input" hx-target="#header-search-results" hx-push-url="true" hx-swap="innerHTML">
+      <label class="sr-only" for="header-search-input">Search products and essentials</label>
+      <input id="header-search-input" type="search" name="q" placeholder="Search essentials" autocomplete="off">
+      <button type="submit" aria-label="Search">Search</button>
+      <div id="header-search-results" class="header-search-results"></div>
+    </form>
     <div class="header-actions">
       <a href="/cart">Cart</a>
       <a class="sign-in" href="/sign-in">Sign in</a>
@@ -32,6 +38,13 @@
     {% block content %}{% endblock %}
   </main>
   <div id="live-region" class="sr-only" role="status" aria-live="polite"></div>
+  <nav class="mobile-bottom-nav" aria-label="Quick navigation">
+    <a href="/" aria-label="Home">Home</a>
+    <a href="/discover">Discover</a>
+    <a href="/consult">Consult</a>
+    <a href="/orders">Orders</a>
+    <a href="/account">Account</a>
+  </nav>
   <footer class="site-footer">
     <div class="footer-inner">
       <a class="wordmark wordmark-light" href="/">hygienic<span>.</span></a>
