@@ -1,0 +1,15 @@
+{% extends "layout/base.html" %}
+{% block content %}
+<nav class="breadcrumbs" aria-label="Breadcrumb"><a href="/orders">Your orders</a><span>/</span><span>{{ order_number }}</span></nav>
+<section class="page-intro"><p class="eyebrow">ORDER · {{ order_number }}</p><h1>{{ vendor_name }}</h1><p>Placed {{ placed_at }}</p><span class="status-pill {{ status_class }}">{{ status_label }}</span></section>
+<section class="order-detail-layout">
+  <div class="order-detail-items"><h2>Items</h2>
+    {% for item in items %}
+    <div class="review-line"><div><strong>{{ item.name }}</strong><small>{{ item.variant }} · Qty {{ item.quantity }} · {{ item.unit_price }}</small></div><b>{{ item.total }}</b></div>
+    {% endfor %}
+    <div class="grand-total"><span>Order total</span><strong>{{ total }}</strong></div>
+  </div>
+  <aside class="delivery-snapshot"><h2>Delivery details</h2><strong>{{ recipient_name }}</strong><p>{{ recipient_phone }}</p><p>{{ landmark }}</p>{% if street_detail != "" %}<p>{{ street_detail }}</p>{% endif %}</aside>
+</section>
+<a href="/orders">Back to your orders</a>
+{% endblock %}
