@@ -5,13 +5,14 @@ use axum::{
     Router,
 };
 use hygienic_web::{
-    AccountPage, CartItemView, CartPage, CategoryView, DiscoverPage, DomainView, HomePage, MessagePage, ProductCard, ProductPage,
+    AccountPage, AddressPage, AddressView, CartItemView, CartPage, CategoryView, DeliveryZoneView, DiscoverPage, DomainView, HomePage, MessagePage, ProductCard, ProductPage,
     SearchResultsFragment, SignInPage, SpecialistsPage, SpecialistCardView,
     SpecialistProfilePage, SpecialistServiceView, SlotGridPage, SlotView, VerifyPage,
     VariantView,
 };
 use serde::Deserialize;
 use axum::http::{header, HeaderMap, HeaderValue, StatusCode};
+use axum::Json;
 use rand::RngCore;
 use sqlx::Row;
 use tower_http::services::ServeDir;
@@ -41,6 +42,8 @@ pub fn router() -> Router<AppState> {
         .route("/verify", get(verify_code_page).post(verify_email_code))
         .route("/sign-out", post(sign_out))
         .route("/session/refresh", post(refresh_session))
+        .route("/checkout/address", get(checkout_address).post(save_checkout_address))
+        .route("/checkout/review", post(create_checkout_quote))
         .route("/cart", get(cart_page))
         .route("/cart/items", post(add_cart_item))
         .route("/cart/items/:variant_id/remove", post(remove_cart_item))
@@ -695,6 +698,132 @@ fn safe_next(value: Option<&str>) -> String {
         Some(path) if path.starts_with('/') && !path.starts_with("//") && !path.contains('\\') && path.chars().all(|c| c.is_ascii_graphic()) => path.to_string(),
         _ => "/account".into(),
     }
+}
+
+#[derive(Debug, Deserialize)]
+struct AddressForm {
+    zone_id: uuid::Uuid,
+    label: String,
+    recipient_name: String,
+    phone: String,
+    landmark: String,
+    street_detail: Option<String>,
+}
+#[derive(Debug, Deserialize)]
+struct AddressSelectionForm {
+    address_id: uuid::Uuid,
+    payment_method: String,
+}
+
+async fn checkout_address(
+    State(state): State<AppState>,
+    crate::http::extract::OptionalAuth(optional): crate::http::extract::OptionalAuth,
+) -> Result<Response, ApiError> {
+    let Some(ctx) = optional else {
+        return render(MessagePage {
+            title: "Delivery address".into(),
+            description: "Choose where your order should be delivered.".into(),
+            heading: "Sign in to continue".into(),
+            message: "Your saved delivery addresses are private to your account.".into(),
+            action_href: "/sign-in?next=%2Fcheckout%2Faddress".into(),
+            action_label: "Sign in".into(),
+        });
+    };
+    let user_id = ctx.user_id().ok_or(ApiError::Unauthorized)?;
+    let mut tx = state.pool.begin().await?;
+    let ctx = crate::db::rls::enrich_user_context(&mut tx, &ctx).await?;
+    crate::db::rls::set_request_context(&mut tx, &ctx).await?;
+    let address_rows = sqlx::query(
+        "SELECT a.id, a.label, a.recipient_name, a.recipient_phone_e164, a.landmark,
+                COALESCE(a.street_detail, '') AS street_detail, a.is_default,
+                z.name AS zone_name, z.division::text AS division
+         FROM app.addresses a JOIN app.delivery_zones z ON z.id = a.zone_id
+         WHERE a.user_id = $1 AND z.is_active ORDER BY a.is_default DESC, a.created_at DESC"
+    ).bind(user_id).fetch_all(&mut *tx).await?;
+    let addresses = address_rows.into_iter().map(|row| AddressView {
+        id: row.get::<uuid::Uuid, _>("id").to_string(),
+        label: row.get("label"),
+        recipient_name: row.get("recipient_name"),
+        phone: row.get("recipient_phone_e164"),
+        landmark: row.get("landmark"),
+        street_detail: row.get("street_detail"),
+        zone_name: row.get("zone_name"),
+        division: row.get("division"),
+        is_default: row.get("is_default"),
+    }).collect();
+    let zone_rows = sqlx::query(
+        "SELECT id, name, division::text AS division, fee_ugx, cod_allowed
+         FROM app.delivery_zones WHERE is_active ORDER BY division, name"
+    ).fetch_all(&mut *tx).await?;
+    let zones = zone_rows.into_iter().map(|row| DeliveryZoneView {
+        id: row.get::<uuid::Uuid, _>("id").to_string(),
+        name: row.get("name"),
+        division: row.get("division"),
+        fee: format!("UGX {}", row.get::<i64, _>("fee_ugx")),
+        cod_allowed: row.get("cod_allowed"),
+    }).collect();
+    tx.commit().await?;
+    let mut response = render(AddressPage {
+        title: "Delivery address".into(),
+        description: "Choose a delivery address for your Hygienic order.".into(),
+        addresses,
+        zones,
+        message: String::new(),
+    })?;
+    response.headers_mut().insert(header::CACHE_CONTROL, HeaderValue::from_static("no-store"));
+    Ok(response)
+}
+
+async fn save_checkout_address(
+    State(state): State<AppState>,
+    crate::http::extract::Authenticated(ctx): crate::http::extract::Authenticated,
+    Form(form): Form<AddressForm>,
+) -> Result<Response, ApiError> {
+    let label = form.label.trim();
+    let recipient = form.recipient_name.trim();
+    let landmark = form.landmark.trim();
+    let street = form.street_detail.as_deref().map(str::trim).filter(|value| !value.is_empty());
+    if !(1..=40).contains(&label.len()) || !(1..=80).contains(&recipient.len()) || !(3..=300).contains(&landmark.len()) || street.is_some_and(|value| value.len() > 300) {
+        return Err(ApiError::Validation("Check the address fields and try again.".into()));
+    }
+    let phone = crate::phone::normalise_ug(&form.phone)?;
+    let user_id = ctx.user_id().ok_or(ApiError::Unauthorized)?;
+    let mut tx = state.pool.begin().await?;
+    let ctx = crate::db::rls::enrich_user_context(&mut tx, &ctx).await?;
+    crate::db::rls::set_request_context(&mut tx, &ctx).await?;
+    let zone_exists: bool = sqlx::query_scalar("SELECT EXISTS(SELECT 1 FROM app.delivery_zones WHERE id = $1 AND is_active)")
+        .bind(form.zone_id).fetch_one(&mut *tx).await?;
+    if !zone_exists { return Err(ApiError::Validation("Choose an active delivery area.".into())); }
+    let has_address: bool = sqlx::query_scalar("SELECT EXISTS(SELECT 1 FROM app.addresses WHERE user_id = $1)")
+        .bind(user_id).fetch_one(&mut *tx).await?;
+    sqlx::query(
+        "INSERT INTO app.addresses (user_id, zone_id, label, recipient_name, recipient_phone_e164, landmark, street_detail, is_default)
+         VALUES ($1,$2,$3,$4,$5,$6,$7,$8)"
+    ).bind(user_id).bind(form.zone_id).bind(label).bind(recipient).bind(phone).bind(landmark)
+     .bind(street).bind(!has_address).execute(&mut *tx).await?;
+    tx.commit().await?;
+    Ok(Redirect::to("/checkout/address").into_response())
+}
+
+async fn create_checkout_quote(
+    State(state): State<AppState>,
+    crate::http::extract::Authenticated(ctx): crate::http::extract::Authenticated,
+    Form(form): Form<AddressSelectionForm>,
+) -> Result<Response, ApiError> {
+    let payment_method = match form.payment_method.as_str() {
+        "mtn_momo" => crate::quote::dto::PaymentMethod::MtnMomo,
+        "airtel_money" => crate::quote::dto::PaymentMethod::AirtelMoney,
+        "cash_on_delivery" => crate::quote::dto::PaymentMethod::CashOnDelivery,
+        _ => return Err(ApiError::Validation("Choose a supported payment method.".into())),
+    };
+    let key = uuid::Uuid::new_v4().to_string();
+    let result = crate::quote::create_quote(
+        State(state),
+        crate::http::extract::Authenticated(ctx),
+        crate::http::extract::IdempotencyKey(Some(key)),
+        Json(crate::quote::dto::CreateQuoteRequest { address_id: form.address_id, payment_method }),
+    ).await?;
+    Ok(Redirect::to(&format!("/checkout/review?quote_id={}", result.0.data.quote_id)).into_response())
 }
 
 #[derive(Debug, Deserialize)]
