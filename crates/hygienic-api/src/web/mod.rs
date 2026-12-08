@@ -8,7 +8,7 @@ use axum::{
     Router,
 };
 use hygienic_web::{
-    AccountPage, AddressPage, AddressView, BookingStatusFragment, BookingView, BookingsPage, CartItemView, CartPage, CategoryView, ConsultMessageView, ConsultRoomPage, DeliveryZoneView, DiscoverPage, DomainView, HomePage, MessageItemFragment, MessageListFragment, MessagePage, OrderDetailPage, OrderItemView, OrdersPage, OrderView, PaymentPendingPage, PaymentStatusFragment, PendingOrderView, ProductCard, ProductPage, ReviewLineView, ReviewPage, ReviewVendorView, VendorDashboardPage, VendorInventoryPage, VendorInventoryRow, VendorOrderRow, VendorOrdersPage, VendorProductFormPage, VendorProductRow, VendorProductsPage, VendorVariantRow, VendorVariantsPage,
+    AccountPage, AddressPage, AddressView, BookingStatusFragment, BookingView, BookingsPage, CartItemView, CartPage, CategoryView, ConsultMessageView, ConsultRoomPage, DeliveryZoneView, DiscoverPage, DomainView, HomePage, MessageItemFragment, MessageListFragment, MessagePage, OrderDetailPage, OrderItemView, OrdersPage, OrderView, PaymentPendingPage, PaymentStatusFragment, PendingOrderView, ProductCard, ProductPage, ReviewLineView, ReviewPage, ReviewVendorView, VendorCategoryView, VendorDashboardPage, VendorInventoryPage, VendorInventoryRow, VendorOrderRow, VendorOrdersPage, VendorProductFormPage, VendorProductRow, VendorProductsPage, VendorVariantRow, VendorVariantsPage,
     SearchResultsFragment, SignInPage, SpecialistsPage, SpecialistCardView,
     SpecialistProfilePage, SpecialistServiceView, SlotGridPage, SlotView, VerifyPage, ShopPage, ShopPortalPage, VendorSummaryView,
     VariantView,
@@ -1701,7 +1701,7 @@ async fn vendor_products(
     let ctx = crate::db::rls::enrich_user_context(&mut tx, &ctx).await?;
     let actor = crate::db::rls::resolve_vendor_actor(&mut tx, &ctx, None).await?;
     let rows = sqlx::query(
-        "SELECT p.id, p.name, p.status::text AS status, COUNT(pv.id)::bigint AS variants,
+        "SELECT p.id, p.name, p.status::text AS status, COUNT(pv.id) FILTER (WHERE pv.is_active)::bigint AS variants,
                 COALESCE(SUM(GREATEST(pv.stock_qty - pv.reserved_qty, 0)),0)::bigint AS stock,
                 p.updated_at
          FROM app.products p LEFT JOIN app.product_variants pv ON pv.product_id = p.id
@@ -1721,6 +1721,7 @@ async fn vendor_products(
             stock: row.get::<i64, _>("stock").to_string(),
             updated_at: updated.with_timezone(&kampala).format("%d %b %Y").to_string(),
             href: format!("/shop/products/{id}/variants"),
+            can_submit: row.get::<i64, _>("variants") > 0,
         }
     }).collect();
     render_private(VendorProductsPage {
@@ -1856,7 +1857,7 @@ async fn new_vendor_product_page(
     crate::db::rls::resolve_vendor_actor(&mut tx, &ctx, None).await?;
     tx.commit().await?;
     let categories = repo::list_categories(&state.pool, CategoryQuery { domain_slug: None }).await?
-        .into_iter().map(|category| CategoryView { name: category.name, slug: category.slug }).collect();
+        .into_iter().map(|category| VendorCategoryView { id: category.id.to_string(), name: category.name }).collect();
     render_private(VendorProductFormPage {
         title: "Add a product".into(),
         description: "Create a product for your shop catalogue.".into(),
