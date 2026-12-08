@@ -72,22 +72,26 @@ pub fn router(state: AppState) -> Router<AppState> {
         .layer(middleware::from_fn_with_state(state, csrf_middleware))
 }
 
-async fn csrf_middleware(mut request: Request<Body>, next: Next) -> Response {
+async fn csrf_middleware(
+    State(state): State<AppState>,
+    mut request: Request<Body>,
+    next: Next,
+) -> Response {
+    let csrf_key = match crate::csrf::key_from_env() {
+        Ok(key) => key,
+        Err(_) => return StatusCode::SERVICE_UNAVAILABLE.into_response(),
+    };
     let method = request.method().clone();
-    let existing = request.headers().get(header::COOKIE)
-        .and_then(|value| value.to_str().ok())
-        .and_then(|cookies| cookies.split(';').find_map(|part| {
-            let (name, value) = part.trim().split_once('=')?;
-            (name == "hyg_csrf" && !value.is_empty()).then(|| value.to_string())
-        }));
+    let existing_csrf = request_cookie(request.headers(), "hyg_csrf");
     let mut token_bytes = [0_u8; 32];
-    let token = if let Some(value) = existing.clone() {
+    let csrf_cookie = if let Some(value) = existing_csrf.clone() {
         value
     } else {
-        rand::thread_rng().fill_bytes(&mut token_bytes);
+        rand::rngs::OsRng.fill_bytes(&mut token_bytes);
         use base64::Engine;
         base64::engine::general_purpose::URL_SAFE_NO_PAD.encode(token_bytes)
     };
+    let csrf_signature = crate::csrf::sign(&csrf_key, &csrf_cookie);
 
     if !matches!(method, axum::http::Method::GET | axum::http::Method::HEAD | axum::http::Method::OPTIONS) {
         let header_token = request.headers().get("x-csrf-token")
@@ -104,19 +108,60 @@ async fn csrf_middleware(mut request: Request<Body>, next: Next) -> Response {
         } else { None };
         let supplied = header_token.or(form_token);
         let valid = supplied.as_deref().is_some_and(|value| {
-            value.as_bytes().ct_eq(token.as_bytes()).into()
+            crate::csrf::verify(&csrf_key, &csrf_cookie, value)
         });
-        if !valid || existing.is_none() {
+        if !valid || existing_csrf.is_none() {
             return StatusCode::FORBIDDEN.into_response();
         }
         request = Request::from_parts(parts, Body::from(bytes));
     }
+
+    let mut refreshed: Option<SupabaseSessionResponse> = None;
+    if let Some(access_token) = request_cookie(request.headers(), "hyg_at") {
+        let exp = jwt_exp(&access_token);
+        if exp.is_some_and(|expires| expires <= chrono::Utc::now().timestamp() + 120) {
+            let refresh_token = request_cookie(request.headers(), "hyg_rt");
+            let session = match refresh_token {
+                Some(refresh_token) => refresh_supabase_session(&state, &refresh_token).await,
+                None => None,
+            };
+            match session {
+                Some(session) => {
+                    set_request_cookie(request.headers_mut(), "hyg_at", &session.access_token);
+                    set_request_cookie(request.headers_mut(), "hyg_rt", &session.refresh_token);
+                    refreshed = Some(session);
+                }
+                None => {
+                    let path = request.uri().path_and_query().map(|value| value.as_str()).unwrap_or("/");
+                    if !path.starts_with("/sign-in") && !path.starts_with("/verify") {
+                        let encoded = url::form_urlencoded::byte_serialize(path.as_bytes()).collect::<String>();
+                        let mut response = Redirect::to(&format!("/sign-in?next={encoded}")).into_response();
+                        clear_session_cookies(&mut response, state.settings.app.env == "production");
+                        return response;
+                    }
+                    request.headers_mut().remove(header::COOKIE);
+                }
+            }
+        }
+    }
+    if let Some(access_token) = request_cookie(request.headers(), "hyg_at") {
+        if let Ok(value) = HeaderValue::from_str(&format!("Bearer {access_token}")) {
+            request.headers_mut().insert(header::AUTHORIZATION, value);
+        }
+    }
+
     let mut response = next.run(request).await;
-    if existing.is_none() {
-        let secure = if std::env::var("APP_ENV").as_deref() == Ok("production") { "; Secure" } else { "" };
-        if let Ok(value) = HeaderValue::from_str(&format!("hyg_csrf={token}; SameSite=Lax; Path=/; Max-Age=2592000{secure}")) {
+    if existing_csrf.is_none() {
+        let secure = if state.settings.app.env == "production" { "; Secure" } else { "" };
+        if let Ok(value) = HeaderValue::from_str(&format!("hyg_csrf={csrf_cookie}; SameSite=Lax; Path=/; Max-Age=2592000{secure}")) {
             response.headers_mut().append(header::SET_COOKIE, value);
         }
+    }
+    if let Some(session) = refreshed {
+        set_session_cookies(&mut response, &session, state.settings.app.env == "production");
+    }
+    if request_is_partial(response.headers(), "") {
+        response.headers_mut().insert(header::VARY, HeaderValue::from_static("HX-Request"));
     }
     let is_html = response.headers().get(header::CONTENT_TYPE)
         .and_then(|value| value.to_str().ok())
@@ -128,7 +173,7 @@ async fn csrf_middleware(mut request: Request<Body>, next: Next) -> Response {
             Err(_) => return StatusCode::INTERNAL_SERVER_ERROR.into_response(),
         };
         let html = String::from_utf8_lossy(&bytes);
-        let mut output = String::with_capacity(html.len() + 128);
+        let mut output = String::with_capacity(html.len() + 256);
         let mut cursor = 0;
         while let Some(relative) = html[cursor..].find("<form") {
             let start = cursor + relative;
@@ -142,14 +187,17 @@ async fn csrf_middleware(mut request: Request<Body>, next: Next) -> Response {
             let tag = &html[start..end];
             output.push_str(tag);
             let tag_lower = tag.to_ascii_lowercase();
-            let posts = tag_lower.contains("method=\"post\"") || tag_lower.contains("method='post'") ||
-                tag_lower.contains("hx-post=");
+            let posts = tag_lower.contains("method=\"post\"") || tag_lower.contains("method='post'") || tag_lower.contains("hx-post=");
             if posts {
-                output.push_str(&format!("<input type=\"hidden\" name=\"csrf_token\" value=\"{}\">", token));
+                output.push_str(&format!("<input type=\"hidden\" name=\"csrf_token\" value=\"{csrf_signature}\">"));
             }
             cursor = end;
         }
         output.push_str(&html[cursor..]);
+        let mut output = output;
+        if !output.contains("hx-headers=") {
+            output = output.replacen("<body", &format!("<body hx-headers='{{\\\"x-csrf-token\\\":\\\"{csrf_signature}\\\"}}'"), 1);
+        }
         let mut response = Response::from_parts(parts, Body::from(output));
         response.headers_mut().remove(header::CONTENT_LENGTH);
         response
@@ -157,6 +205,66 @@ async fn csrf_middleware(mut request: Request<Body>, next: Next) -> Response {
         response
     }
 }
+
+fn request_cookie(headers: &HeaderMap, name: &str) -> Option<String> {
+    headers.get_all(header::COOKIE).iter().filter_map(|value| value.to_str().ok())
+        .flat_map(|value| value.split(';'))
+        .find_map(|pair| {
+            let (key, value) = pair.trim().split_once('=')?;
+            (key == name && !value.is_empty()).then(|| value.to_string())
+        })
+}
+
+fn set_request_cookie(headers: &mut HeaderMap, name: &str, value: &str) {
+    let mut cookies: Vec<String> = headers.get(header::COOKIE).and_then(|value| value.to_str().ok())
+        .unwrap_or_default().split(';').filter_map(|pair| {
+            let pair = pair.trim();
+            let (key, _) = pair.split_once('=')?;
+            (key != name).then(|| pair.to_string())
+        }).collect();
+    cookies.push(format!("{name}={value}"));
+    if let Ok(value) = HeaderValue::from_str(&cookies.join("; ")) {
+        headers.insert(header::COOKIE, value);
+    }
+}
+
+fn jwt_exp(token: &str) -> Option<i64> {
+    use base64::Engine;
+    let payload = token.split('.').nth(1)?;
+    let bytes = base64::engine::general_purpose::URL_SAFE_NO_PAD.decode(payload).ok()?;
+    serde_json::from_slice::<serde_json::Value>(&bytes).ok()?.get("exp")?.as_i64()
+}
+
+async fn refresh_supabase_session(state: &AppState, refresh_token: &str) -> Option<SupabaseSessionResponse> {
+    let anon_key = std::env::var("SUPABASE_ANON_KEY").ok()?;
+    let endpoint = format!("{}/auth/v1/token?grant_type=refresh_token", state.settings.auth.supabase_url.as_str().trim_end_matches('/'));
+    let response = reqwest::Client::new().post(endpoint).header("apikey", anon_key)
+        .json(&serde_json::json!({ "refresh_token": refresh_token }))
+        .timeout(std::time::Duration::from_secs(10)).send().await.ok()?;
+    if !response.status().is_success() { return None; }
+    response.json::<SupabaseSessionResponse>().await.ok()
+}
+
+fn set_session_cookies(response: &mut Response, session: &SupabaseSessionResponse, secure: bool) {
+    let secure_flag = if secure { "; Secure" } else { "" };
+    let access_age = session.expires_in.saturating_sub(60).max(1);
+    for cookie in [
+        format!("hyg_at={}; HttpOnly; SameSite=Lax; Path=/; Max-Age={}{}", session.access_token, access_age, secure_flag),
+        format!("hyg_rt={}; HttpOnly; SameSite=Lax; Path=/; Max-Age=2592000{}", session.refresh_token, secure_flag),
+    ] {
+        if let Ok(value) = HeaderValue::from_str(&cookie) { response.headers_mut().append(header::SET_COOKIE, value); }
+    }
+}
+
+fn clear_session_cookies(response: &mut Response, secure: bool) {
+    let secure_flag = if secure { "; Secure" } else { "" };
+    for name in ["hyg_at", "hyg_rt", "hyg_csrf", "hyg_csrf_sig"] {
+        if let Ok(value) = HeaderValue::from_str(&format!("{name}=; HttpOnly; SameSite=Lax; Path=/; Max-Age=0{secure_flag}")) {
+            response.headers_mut().append(header::SET_COOKIE, value);
+        }
+    }
+}
+
 
 #[derive(Debug, Deserialize, Default)]
 struct BrowseQuery {
