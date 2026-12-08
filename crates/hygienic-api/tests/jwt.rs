@@ -12,7 +12,7 @@ use uuid::Uuid;
 fn settings() -> AuthSettings {
     AuthSettings {
         supabase_url: Url::parse("https://project.supabase.co").unwrap(),
-        jwt_secret: Some(SecretString::new("local-test-jwt-secret-with-adequate-length".into()),
+        jwt_secret: Some(SecretString::new("local-test-jwt-secret-with-adequate-length".into())),
         jwt_audience: Some("authenticated".into()),
         jwt_issuer: Some("https://project.supabase.co/auth/v1".into()),
     }
