@@ -5,7 +5,7 @@ use axum::{
     Router,
 };
 use hygienic_web::{
-    CategoryView, DiscoverPage, DomainView, HomePage, MessagePage, ProductCard, ProductPage, SearchResultsFragment, SpecialistsPage, SpecialistCardView, SpecialistProfilePage,
+    CategoryView, DiscoverPage, DomainView, HomePage, MessagePage, ProductCard, ProductPage, SearchResultsFragment, SpecialistsPage, SpecialistCardView, SpecialistProfilePage, SpecialistServiceView, SlotGridPage, SlotView,
     VariantView,
 };
 use serde::Deserialize;
@@ -35,6 +35,7 @@ pub fn router() -> Router<AppState> {
         .route("/cart", get(cart_placeholder))
         .route("/consult", get(consult))
         .route("/consult/:specialist_slug", get(specialist_profile))
+        .route("/partials/specialists/:specialist_id/slots", get(specialist_slots))
         .route("/help", get(help_placeholder))
         .route("/shop", get(shop_placeholder))
         .route("/shop/:vendor_slug", get(shop_placeholder))
@@ -353,6 +354,7 @@ async fn consult(
             _ => "Specialist",
         }.to_string();
         SpecialistCardView {
+            id: item.id.to_string(),
             slug: item.slug,
             display_name: item.display_name,
             specialist_type: item.specialist_type,
@@ -394,6 +396,7 @@ async fn specialist_profile(
         _ => "Specialist",
     }.to_string();
     let specialist = SpecialistCardView {
+        id: item.id.to_string(),
         slug: item.slug,
         display_name: item.display_name,
         specialist_type: item.specialist_type,
@@ -402,11 +405,62 @@ async fn specialist_profile(
         languages: item.languages.join(", "),
         rating: if item.average_rating > 0.0 { Some(format!("{:.1}", item.average_rating)) } else { None },
     };
+    let service_rows = sqlx::query(
+        "SELECT cs.id, cs.title, cs.mode::text AS mode, cs.duration_min, cs.price_ugx, cs.is_free
+         FROM app.consult_services cs JOIN app.specialists s ON s.id = cs.specialist_id
+         WHERE s.slug::text = $1 AND s.status = 'approved' AND s.deleted_at IS NULL AND cs.is_active
+         ORDER BY cs.title"
+    )
+    .bind(&specialist.slug)
+    .fetch_all(&state.pool)
+    .await?;
+    let services = service_rows.into_iter().map(|row| {
+        let free: bool = row.get("is_free");
+        let price: i64 = row.get("price_ugx");
+        let duration: i32 = row.get("duration_min");
+        SpecialistServiceView {
+            id: row.get::<uuid::Uuid, _>("id").to_string(),
+            title: row.get("title"),
+            mode: row.get("mode"),
+            duration: format!("{} minutes", duration),
+            price: if free { "Free".into() } else { format!("UGX {}", price) },
+        }
+    }).collect();
     render(SpecialistProfilePage {
         title: specialist.display_name.clone(),
         description: "Specialist profile on Hygienic.".into(),
         specialist,
+        services,
     })
+}
+
+#[derive(Debug, Deserialize)]
+struct SlotBrowseQuery {
+    service_id: uuid::Uuid,
+    from: chrono::NaiveDate,
+    to: chrono::NaiveDate,
+}
+
+async fn specialist_slots(
+    State(state): State<AppState>,
+    Path(specialist_id): Path<uuid::Uuid>,
+    Query(query): Query<SlotBrowseQuery>,
+) -> Result<Response, ApiError> {
+    let rows = crate::consultations::service::slots(
+        &state.pool,
+        specialist_id,
+        crate::consultations::dto::SlotQuery {
+            service_id: query.service_id,
+            from: query.from,
+            to: query.to,
+        },
+    ).await?;
+    let kampala = chrono::FixedOffset::east_opt(3 * 60 * 60).expect("valid Kampala offset");
+    let slots = rows.into_iter().map(|slot| SlotView {
+        start_utc: slot.slot_start.to_rfc3339(),
+        label: slot.slot_start.with_timezone(&kampala).format("%a, %d %b · %H:%M").to_string(),
+    }).collect();
+    render(SlotGridPage { slots })
 }
 
 async fn cart_placeholder() -> Result<Response, ApiError> {
