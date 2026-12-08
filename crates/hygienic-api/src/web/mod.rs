@@ -788,6 +788,10 @@ fn cart_change_response(headers: &HeaderMap) -> Response {
             header::HeaderName::from_static("hx-trigger"),
             HeaderValue::from_static("{\"cart:changed\":true}"),
         );
+        response.headers_mut().insert(
+            header::HeaderName::from_static("hx-redirect"),
+            HeaderValue::from_static("/cart"),
+        );
         response
     } else {
         Redirect::to("/cart").into_response()
