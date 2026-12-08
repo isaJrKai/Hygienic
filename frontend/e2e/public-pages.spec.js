@@ -32,7 +32,7 @@ test("email sign-in is server rendered and does not expose tokens to JavaScript"
 
 test("search works with a normal browser form submission", async ({ page }) => {
   await page.goto("/");
-  await page.getByLabel("Search products and essentials").fill("soap");
+  await page.locator("#home-search").fill("soap");
   await page.getByRole("button", { name: "Search" }).click();
   await expect(page).toHaveURL(/\/search\?q=soap/);
   await expect(page.getByRole("heading", { level: 1, name: /Results for/ })).toBeVisible();
