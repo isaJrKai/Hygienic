@@ -648,3 +648,40 @@ impl<T: Template> PageTemplate for T {
         self.render()
     }
 }
+
+
+#[cfg(test)]
+mod payment_status_fragment_tests {
+    use super::{PageTemplate, PaymentStatusFragment};
+
+    #[test]
+    fn pending_payment_fragment_keeps_polling() {
+        let html = PaymentStatusFragment {
+            order_id: "00000000-0000-4000-8000-000000000001".into(),
+            label: "Waiting for your payment".into(),
+            detail: "Waiting for a verified provider result.".into(),
+            terminal: false,
+        }
+        .render_html()
+        .expect("pending payment fragment should render");
+
+        assert!(html.contains("hx-get=\"/partials/orders/00000000-0000-4000-8000-000000000001/status\""));
+        assert!(html.contains("hx-trigger=\"every 5s\""));
+        assert!(html.contains("hx-swap=\"outerHTML\""));
+    }
+
+    #[test]
+    fn terminal_payment_fragment_stops_polling() {
+        let html = PaymentStatusFragment {
+            order_id: "00000000-0000-4000-8000-000000000001".into(),
+            label: "Payment confirmed".into(),
+            detail: "The payment provider has verified this payment.".into(),
+            terminal: true,
+        }
+        .render_html()
+        .expect("terminal payment fragment should render");
+
+        assert!(!html.contains("hx-get="));
+        assert!(!html.contains("hx-trigger="));
+    }
+}
