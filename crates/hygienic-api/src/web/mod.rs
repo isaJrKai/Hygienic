@@ -980,7 +980,7 @@ async fn booking_status(
         "cancelled" => ("Cancelled".to_string(), "This booking is no longer active.".to_string(), true),
         _ => ("Waiting for your payment".to_string(), "We are waiting for a verified payment result.".to_string(), false),
     };
-    let mut response = render(BookingStatusFragment { label, detail, terminal })?;
+    let mut response = render(BookingStatusFragment { booking_id: booking_id.to_string(), label, detail, terminal })?;
     response.headers_mut().insert(header::CACHE_CONTROL, HeaderValue::from_static("no-store"));
     Ok(response)
 }
