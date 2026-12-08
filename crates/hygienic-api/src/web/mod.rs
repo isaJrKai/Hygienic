@@ -538,7 +538,7 @@ async fn account(
 }
 
 async fn sign_in(Query(query): Query<SignInQuery>) -> Result<Response, ApiError> {
-    render(SignInPage {
+    render_private(SignInPage {
         title: "Sign in".into(),
         description: "Sign in securely to your Hygienic account.".into(),
         email: query.email.unwrap_or_default(),
@@ -582,7 +582,7 @@ async fn request_email_code(
 }
 
 async fn verify_code_page(Query(query): Query<VerifyQuery>) -> Result<Response, ApiError> {
-    render(VerifyPage {
+    render_private(VerifyPage {
         title: "Verify your email".into(),
         description: "Enter the one-time code sent to your email.".into(),
         email: query.email,
@@ -1162,6 +1162,12 @@ fn product_card(state: &AppState, p: crate::catalogue::dto::ProductCardDto) -> P
             "In stock".into()
         },
     }
+}
+
+fn render_private<T: hygienic_web::PageTemplate>(page: T) -> Result<Response, ApiError> {
+    let mut response = render(page)?;
+    response.headers_mut().insert(header::CACHE_CONTROL, HeaderValue::from_static("no-store"));
+    Ok(response)
 }
 
 fn render<T: hygienic_web::PageTemplate>(page: T) -> Result<Response, ApiError> {
