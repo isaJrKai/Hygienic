@@ -200,6 +200,13 @@ pub struct ReviewPage {
     pub confirmed: bool,
     pub idempotency_key: String,
 }
+#[derive(Template)]
+#[template(path = "partials/payment_status.html")]
+pub struct PaymentStatusFragment {
+    pub label: String,
+    pub detail: String,
+    pub terminal: bool,
+}
 #[derive(Clone)]
 pub struct PendingOrderView {
     pub order_id: String,
