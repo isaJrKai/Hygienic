@@ -9,6 +9,12 @@
     const message = event.target?.getAttribute?.("data-announce");
     if (live && message) live.textContent = message;
   });
+  document.body.addEventListener("htmx:afterSwap", (event) => {
+    if (event.target?.hasAttribute?.("data-payment-status") && event.target.querySelector?.('[data-terminal="true"]')) {
+      event.target.removeAttribute("hx-trigger");
+      event.target.removeAttribute("hx-get");
+    }
+  });
   document.body.addEventListener("cart:changed", () => { if (live) live.textContent = "Cart updated."; });
   document.body.addEventListener("htmx:responseError", () => {
     if (live) live.textContent = "That request could not be completed. Please try again.";
