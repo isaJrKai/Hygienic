@@ -44,6 +44,8 @@ pub mod status;
 pub fn router(state: AppState) -> Router<AppState> {
     Router::new()
         .nest_service("/static", ServeDir::new("static"))
+        .route("/robots.txt", get(robots_txt))
+        .route("/sitemap.xml", get(sitemap))
         .route("/", get(home))
         .route("/discover", get(discover))
         .route("/search", get(search))
@@ -516,6 +518,102 @@ fn clear_session_cookies(response: &mut Response, secure: bool) {
 struct BrowseQuery {
     q: Option<String>,
     domain: Option<String>,
+}
+
+async fn robots_txt(State(state): State<AppState>) -> Response {
+    let base = state.settings.app.base_url.origin().ascii_serialization();
+    let body = format!(
+        "User-agent: *\nDisallow: /cart\nDisallow: /checkout\nDisallow: /account\nDisallow: /orders\nDisallow: /bookings\nDisallow: /shop\nDisallow: /practice\nDisallow: /admin\nDisallow: /partials\nSitemap: {base}/sitemap.xml\n"
+    );
+    let mut response = body.into_response();
+    response.headers_mut().insert(
+        header::CONTENT_TYPE,
+        HeaderValue::from_static("text/plain; charset=utf-8"),
+    );
+    response.headers_mut().insert(
+        header::CACHE_CONTROL,
+        HeaderValue::from_static("public, max-age=3600"),
+    );
+    response
+}
+
+async fn sitemap(State(state): State<AppState>) -> Result<Response, ApiError> {
+    let base = state.settings.app.base_url.origin().ascii_serialization();
+    let mut urls = vec![format!("{base}/"), format!("{base}/discover"), format!("{base}/consult")];
+
+    let categories = sqlx::query(
+        "SELECT slug::text AS slug FROM app.categories WHERE is_active = true AND restricted = false ORDER BY sort_order, slug"
+    )
+    .fetch_all(&state.pool)
+    .await?;
+    for row in categories {
+        let slug: String = row.get("slug");
+        urls.push(format!("{base}/c/{}", xml_escape(&slug)));
+    }
+
+    let products = sqlx::query(
+        "SELECT v.slug::text AS vendor_slug, p.slug::text AS product_slug
+         FROM app.products p
+         JOIN app.vendors v ON v.id = p.vendor_id
+         JOIN app.categories c ON c.id = p.category_id
+         WHERE p.status = 'active' AND p.deleted_at IS NULL
+           AND v.status = 'approved' AND v.deleted_at IS NULL
+           AND c.is_active = true AND c.restricted = false
+         ORDER BY p.updated_at DESC
+         LIMIT 5000"
+    )
+    .fetch_all(&state.pool)
+    .await?;
+    for row in products {
+        let vendor_slug: String = row.get("vendor_slug");
+        let product_slug: String = row.get("product_slug");
+        urls.push(format!(
+            "{base}/p/{}/{}",
+            xml_escape(&vendor_slug),
+            xml_escape(&product_slug)
+        ));
+    }
+
+    let specialists = sqlx::query(
+        "SELECT slug::text AS slug FROM app.specialists
+         WHERE status = 'approved' AND deleted_at IS NULL
+         ORDER BY updated_at DESC LIMIT 2000"
+    )
+    .fetch_all(&state.pool)
+    .await?;
+    for row in specialists {
+        let slug: String = row.get("slug");
+        urls.push(format!("{base}/consult/{}", xml_escape(&slug)));
+    }
+
+    let mut body = String::from(
+        "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<urlset xmlns=\"http://www.sitemaps.org/schemas/sitemap/0.9\">\n"
+    );
+    for url in urls {
+        body.push_str("  <url><loc>");
+        body.push_str(&xml_escape(&url));
+        body.push_str("</loc></url>\n");
+    }
+    body.push_str("</urlset>\n");
+    let mut response = body.into_response();
+    response.headers_mut().insert(
+        header::CONTENT_TYPE,
+        HeaderValue::from_static("application/xml; charset=utf-8"),
+    );
+    response.headers_mut().insert(
+        header::CACHE_CONTROL,
+        HeaderValue::from_static("public, max-age=3600"),
+    );
+    Ok(response)
+}
+
+fn xml_escape(value: &str) -> String {
+    value
+        .replace('&', "&amp;")
+        .replace('<', "&lt;")
+        .replace('>', "&gt;")
+        .replace('"', "&quot;")
+        .replace('\'', "&apos;")
 }
 
 async fn home(State(state): State<AppState>) -> Result<Response, ApiError> {
