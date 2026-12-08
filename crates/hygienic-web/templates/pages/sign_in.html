@@ -1,0 +1,16 @@
+{% extends "layout/base.html" %}
+{% block content %}
+<section class="auth-panel">
+  <p class="eyebrow">YOUR HYGIENIC ACCOUNT</p>
+  <h1>Sign in</h1>
+  <p>We’ll send a one-time code to your email. No password to remember.</p>
+  {% if message != "" %}<p class="form-message" role="alert">{{ message }}</p>{% endif %}
+  <form action="/sign-in" method="post" class="auth-form">
+    <input type="hidden" name="next" value="{{ next }}">
+    <label for="email">Email address</label>
+    <input id="email" name="email" type="email" value="{{ email }}" autocomplete="email" inputmode="email" maxlength="254" required>
+    <button class="button" type="submit">Send sign-in code</button>
+  </form>
+  <p class="auth-footnote">Your session is stored in secure, HttpOnly cookies. Hygienic never stores your password.</p>
+</section>
+{% endblock %}

@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="{{ description }}">
+  <meta name="theme-color" content="#13439B">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <title>{{ title }} · Hygienic</title>
+  <link rel="stylesheet" href="/static/css/app.css">
+  <script defer src="/static/js/htmx.min.js"></script>
+  <script defer src="/static/js/enhance.js"></script>
+  <link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <div class="notice">Discreet packaging is available on eligible orders.</div>
+  <header class="site-header">
+    <a class="wordmark" href="/" aria-label="Hygienic home">hygienic<span>.</span></a>
+    <nav aria-label="Main navigation">
+      <a href="/discover">Discover</a>
+      <a href="/consult">Consult</a>
+      <a href="/shop">For shops</a>
+      <a href="/help">Help</a>
+    </nav>
+    <form class="header-search" action="/search" method="get" hx-get="/search" hx-trigger="input changed delay:300ms from:input, search from:input" hx-target="#main" hx-select="#main" hx-push-url="true" hx-swap="outerHTML">
+      <label class="sr-only" for="header-search-input">Search Hygienic products</label>
+      <input id="header-search-input" type="search" name="q" placeholder="Search essentials" autocomplete="off">
+      <button type="submit" aria-label="Search">Search</button>
+    </form>
+    <div class="header-actions">
+      <a href="/cart">Cart</a>
+      <a class="sign-in" href="/sign-in">Sign in</a>
+    </div>
+  </header>
+  <main id="main" class="container">
+    {% block content %}{% endblock %}
+  </main>
+  <div id="live-region" class="sr-only" role="status" aria-live="polite"></div>
+  <nav class="mobile-bottom-nav" aria-label="Quick navigation">
+    <a href="/" aria-label="Home">Home</a>
+    <a href="/discover">Discover</a>
+    <a href="/consult">Consult</a>
+    <a href="/orders">Orders</a>
+    <a href="/account">Account</a>
+  </nav>
+  <footer class="site-footer">
+    <div class="footer-inner">
+      <a class="wordmark wordmark-light" href="/">hygienic<span>.</span></a>
+      <p>Everyday care, made easier to find.</p>
+      <nav aria-label="Footer navigation">
+        <a href="/discover">Discover</a>
+        <a href="/consult">Consultations</a>
+        <a href="/help">Help</a>
+      </nav>
+      <small>© Hygienic</small>
+    </div>
+  </footer>
+</body>
+</html>

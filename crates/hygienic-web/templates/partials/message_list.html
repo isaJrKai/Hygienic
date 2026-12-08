@@ -1,0 +1,3 @@
+{% for message in messages %}
+<article class="message-item"><div><strong>{{ message.sender_label }}</strong><time>{{ message.sent_at }}</time></div><p>{{ message.body }}</p></article>
+{% endfor %}

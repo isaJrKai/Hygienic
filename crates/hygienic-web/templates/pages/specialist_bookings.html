@@ -1,0 +1,23 @@
+{% extends "layout/base.html" %}
+{% block content %}
+<section class="page-intro"><p class="eyebrow">SPECIALIST WORKSPACE</p><h1>Your bookings</h1><p>Client names are limited to first names in this queue. Open a private room for the consultation.</p></section>
+<nav class="portal-nav" aria-label="Specialist management"><a href="/practice">Overview</a><a aria-current="page" href="/practice/bookings">Bookings</a><a href="/practice/services">Services</a><a href="/practice/availability">Availability</a></nav>
+{% if bookings.len() > 0 %}
+<section class="specialist-booking-list">
+{% for booking in bookings %}
+<article class="booking-card"><div class="booking-card-heading"><span class="eyebrow">{{ booking.booking_number }}</span><span class="status-pill {{ booking.status_class }}">{{ booking.status }}</span></div>
+<h2>{{ booking.client_first_name }}</h2><p>{{ booking.service_title }} · {{ booking.mode }}</p><p>{{ booking.scheduled }}</p><strong>{{ booking.price }}</strong>
+<div class="portal-actions"><a href="/bookings/{{ booking.id }}">Open private room</a>
+{% if booking.can_start %}<form action="/practice/bookings/{{ booking.id }}/start" method="post"><input type="hidden" name="expected_version" value="{{ booking.version }}"><button class="button button-small" type="submit">Start consultation</button></form>{% endif %}
+{% if booking.can_no_show %}<form action="/practice/bookings/{{ booking.id }}/no-show" method="post" data-confirm="Mark this booking as missed?"><input type="hidden" name="expected_version" value="{{ booking.version }}"><label>Reason<input name="reason" maxlength="300"></label><button class="text-button" type="submit">Mark no-show</button></form>{% endif %}
+</div>
+{% if booking.can_complete %}
+<details class="completion-panel"><summary>Complete consultation</summary><form action="/practice/bookings/{{ booking.id }}/complete" method="post" class="portal-form"><input type="hidden" name="expected_version" value="{{ booking.version }}"><label>Consultation summary<textarea name="summary" minlength="10" maxlength="5000" rows="4" required></textarea></label><label>Self-care plan (optional)<textarea name="self_care_plan" maxlength="5000" rows="3"></textarea></label><label>Referral note (optional)<textarea name="referral_note" maxlength="300" rows="2"></textarea></label><label class="checkbox-row"><input type="checkbox" name="escalated" value="yes"> Escalation required</label><button class="button" type="submit">Complete and record outcome</button></form></details>
+{% endif %}
+</article>
+{% endfor %}
+</section>
+{% else %}
+<div class="empty-state"><h2>No bookings yet</h2><p>New confirmed consultations will appear here.</p></div>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,15 @@
+{% extends "layout/base.html" %}
+{% block content %}
+<section class="page-intro"><p class="eyebrow">SHOP WORKSPACE</p><h1>Inventory</h1><p>Available stock is calculated by the server after reservations.</p></section>
+<nav class="portal-nav" aria-label="Shop management"><a href="/shop">Overview</a><a href="/shop/products">Products</a><a aria-current="page" href="/shop/inventory">Inventory</a><a href="/shop/orders">Orders</a></nav>
+{% if rows.len() > 0 %}
+<section class="inventory-list">
+{% for item in rows %}
+<article class="inventory-card"><div><strong>{{ item.product_name }}</strong><p>{{ item.label }} · SKU {{ item.sku }}</p><p>Stock {{ item.stock }} · Reserved {{ item.reserved }} · Available {{ item.available }}</p><small>Low-stock threshold: {{ item.low_threshold }}</small></div>
+<form action="/shop/inventory/{{ item.variant_id }}" method="post" class="stock-adjust-form"><label>Change stock<input type="number" name="delta" min="-100000" max="100000" required></label><label>Reason<select name="reason" required><option value="restock">Restock</option><option value="adjustment">Adjustment</option><option value="damage">Damage</option><option value="return">Return</option><option value="expired">Expired</option></select></label><label>Note (optional)<input name="note" maxlength="300"></label><button class="button button-small" type="submit">Save adjustment</button></form></article>
+{% endfor %}
+</section>
+{% else %}
+<div class="empty-state"><h2>No active variants</h2><p>Add a product and at least one active size or pack to manage stock.</p><a class="button" href="/shop/products">View products</a></div>
+{% endif %}
+{% endblock %}

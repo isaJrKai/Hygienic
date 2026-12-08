@@ -28,7 +28,7 @@ pub struct DatabaseSettings {
 #[derive(Clone, Debug)]
 pub struct AuthSettings {
     pub supabase_url: Url,
-    pub jwt_secret: SecretString,
+    pub jwt_secret: Option<SecretString>,
     pub jwt_audience: Option<String>,
     pub jwt_issuer: Option<String>,
 }
@@ -65,9 +65,13 @@ impl Settings {
         let supabase_url = std::env::var("SUPABASE_URL")
             .map_err(|_| anyhow::anyhow!("SUPABASE_URL is required"))?
             .parse()?;
-        let jwt_secret_raw = std::env::var("SUPABASE_JWT_SECRET")
-            .map_err(|_| anyhow::anyhow!("SUPABASE_JWT_SECRET is required"))?;
-        let jwt_secret = SecretString::new(jwt_secret_raw.into());
+        // Supabase projects using asymmetric signing keys do not expose a shared secret.
+        // In that case, validate access tokens via the Supabase Auth user endpoint.
+        // A legacy HS256 secret remains optional for local CI and older projects.
+        let jwt_secret = std::env::var("SUPABASE_JWT_SECRET")
+            .ok()
+            .filter(|value| !value.trim().is_empty())
+            .map(|value| SecretString::new(value.into()));
 
         Ok(Self {
             app: AppSettings {
@@ -113,14 +117,21 @@ pub fn validate_database_url(raw: &str, allow_remote: bool) -> anyhow::Result<Ur
     if !matches!(parsed.scheme(), "postgres" | "postgresql") {
         anyhow::bail!("DATABASE_URL must use the PostgreSQL protocol");
     }
-    if parsed.username() != "hygienic_app" {
-        anyhow::bail!("DATABASE_URL must authenticate as hygienic_app");
+    let host = parsed.host_str().unwrap_or_default();
+    let username = parsed.username();
+    // Supavisor shared-pooler URLs use ROLE.PROJECT_REF as the username.
+    // Restrict both forms to the dedicated hygienic_app runtime role.
+    let valid_runtime_role = username == "hygienic_app"
+        || (username
+            .strip_prefix("hygienic_app.")
+            .is_some_and(|project_ref| project_ref.len() == 20)
+            && host.ends_with(".pooler.supabase.com"));
+    if !valid_runtime_role {
+        anyhow::bail!("DATABASE_URL must authenticate as hygienic_app (optionally with a Supabase pooler project suffix)");
     }
-    if raw.contains("service_role") || parsed.username().contains("service_role") {
+    if raw.contains("service_role") || username.contains("service_role") {
         anyhow::bail!("DATABASE_URL must not contain a Supabase service-role credential");
     }
-
-    let host = parsed.host_str().unwrap_or_default();
     let local = matches!(host, "localhost" | "127.0.0.1" | "::1");
     if !local && !allow_remote {
         anyhow::bail!("remote DATABASE_URL is blocked; set HYGIENIC_ALLOW_REMOTE_DB=true only in a controlled deployment");
@@ -178,6 +189,25 @@ mod tests {
         let url = "postgresql://hygienic_app:secret@db.example.supabase.co:5432/postgres";
         assert!(validate_database_url(url, false).is_err());
         assert!(validate_database_url(url, true).is_ok());
+    }
+
+    #[test]
+    fn supabase_session_pooler_accepts_only_the_runtime_role_with_project_suffix() {
+        assert!(validate_database_url(
+            "postgresql://hygienic_app.abcdefghijklmnopqrst:secret@aws-0-eu-west-2.pooler.supabase.com:5432/postgres",
+            true
+        )
+        .is_ok());
+        assert!(validate_database_url(
+            "postgresql://postgres.abcdefghijklmnopqrst:secret@aws-0-eu-west-2.pooler.supabase.com:5432/postgres",
+            true
+        )
+        .is_err());
+        assert!(validate_database_url(
+            "postgresql://hygienic_app.abcdefghijklmnopqrst:secret@db.example.com:5432/postgres",
+            true
+        )
+        .is_err());
     }
 
     #[test]

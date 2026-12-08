@@ -1,0 +1,46 @@
+{% extends "layout/base.html" %}
+{% block content %}
+<section class="consult-room" hx-history="false">
+  <nav class="breadcrumbs" aria-label="Breadcrumb"><a href="/bookings">Your consultations</a><span>/</span><span>{{ booking_number }}</span></nav>
+  <header class="consult-room-header">
+    <p class="eyebrow">PRIVATE CONSULTATION · {{ booking_number }}</p>
+    <h1>{{ specialist_name }}</h1>
+    <p>{{ service_title }} · {{ mode }}</p>
+    <p>{{ scheduled }}</p>
+    <span class="status-pill {{ status_class }}">{{ status_label }}</span>
+    <strong>{{ price }}</strong>
+  </header>
+  {% if pending_payment %}
+  <section id="booking-payment-status" class="payment-status" hx-get="/partials/bookings/{{ booking_id }}/status" hx-trigger="every 5s" hx-swap="outerHTML" aria-live="polite">
+    <h2>Approve the payment on your phone</h2>
+    <p>We are waiting for a verified payment result. This consultation is not confirmed yet.</p>
+    <span class="status-pill status-warning">Waiting for your payment</span>
+  </section>
+  {% endif %}
+  <section class="consult-messages" aria-labelledby="messages-heading">
+    <h2 id="messages-heading">Messages</h2>
+    <div id="message-list" hx-get="/partials/bookings/{{ booking_id }}/messages" hx-trigger="{% if can_message %}load, every 10s{% else %}load{% endif %}" hx-swap="innerHTML" hx-history="false">
+      {% for message in messages %}
+      <article class="message-item"><div><strong>{{ message.sender_label }}</strong><time>{{ message.sent_at }}</time></div><p>{{ message.body }}</p></article>
+      {% endfor %}
+    </div>
+    {% if can_message %}
+    <form class="message-composer" action="/bookings/{{ booking_id }}/messages" method="post" hx-post="/bookings/{{ booking_id }}/messages" hx-target="#message-list" hx-swap="beforeend">
+      <label for="message-body">Write a message</label>
+      <textarea id="message-body" name="body" minlength="1" maxlength="5000" rows="3" required></textarea>
+      <button class="button" type="submit">Send message</button>
+    </form>
+    {% endif %}
+  </section>
+  {% if completed %}
+  <section class="review-section">
+    <h2>Share your experience</h2>
+    <form action="/bookings/{{ booking_id }}/review" method="post">
+      <label>Rating<select name="rating" required><option value="">Choose a rating</option><option value="5">5 — Excellent</option><option value="4">4 — Very good</option><option value="3">3 — Good</option><option value="2">2 — Fair</option><option value="1">1 — Poor</option></select></label>
+      <label>Review (optional)<textarea name="body" maxlength="1000" rows="3"></textarea></label>
+      <button class="button" type="submit">Submit review</button>
+    </form>
+  </section>
+  {% endif %}
+</section>
+{% endblock %}

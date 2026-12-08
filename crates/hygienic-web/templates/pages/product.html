@@ -1,0 +1,42 @@
+{% extends "layout/base.html" %}
+{% block content %}
+<nav class="breadcrumbs" aria-label="Breadcrumb"><a href="/discover">Discover</a><span>/</span><a href="/shop/{{ vendor_slug }}">{{ vendor_name }}</a><span>/</span><span>{{ name }}</span></nav>
+<div class="product-detail">
+  <div class="product-visual">
+    {% if hero_image != "" %}<img class="product-hero-image" src="{{ hero_image }}" alt="{{ image_alt }}" fetchpriority="high" loading="eager">{% else %}<div class="product-hero-placeholder" aria-hidden="true">H</div>{% endif %}
+  </div>
+  <section class="product-info">
+    <p class="eyebrow">{{ vendor_name }}</p>
+    <h1>{{ name }}</h1>
+    {% if brand != "" %}<p class="product-brand">{{ brand }}</p>{% endif %}
+    {% if variants.len() > 0 %}
+    <form class="add-to-cart-form" action="/cart/items" method="post" hx-post="/cart/items" hx-swap="none">
+      <input type="hidden" name="next" value="/p/{{ vendor_slug }}/{{ product_slug }}">
+      <fieldset class="variant-list"><legend>Choose a size or pack</legend>
+        {% for variant in variants %}
+        <label class="variant-option">
+          <input type="radio" name="variant_id" value="{{ variant.id }}" {% if variant.selected %}checked{% endif %} {% if variant.disabled %}disabled{% endif %} required>
+          <span><strong>{{ variant.label }}</strong><small>{{ variant.availability }}</small></span>
+          <b>{{ variant.price }}</b>
+        </label>
+        {% endfor %}
+      </fieldset>
+      <label class="quantity-label" for="product-qty">Quantity</label>
+      <input id="product-qty" class="quantity-input" type="number" name="qty" min="1" max="50" value="1" required>
+      {% if has_available_variant %}
+        <button class="button" type="submit">Add to cart</button>
+      {% else %}
+        <p class="notice-inline" id="stock-unavailable">This product is currently out of stock.</p>
+        <button class="button" type="submit" disabled aria-describedby="stock-unavailable">Out of stock</button>
+      {% endif %}
+    </form>
+    {% else %}
+    <p class="notice-inline">This product currently has no available options.</p>
+    {% endif %}
+    <p class="product-description">{{ product_description }}</p>
+    {% if ingredients != "" %}<details><summary>Ingredients</summary><p>{{ ingredients }}</p></details>{% endif %}
+    {% if usage_notes != "" %}<details><summary>How to use</summary><p>{{ usage_notes }}</p></details>{% endif %}
+    <p class="seller-note">Sold by {{ vendor_name }}. Product availability is confirmed when your order is placed.</p>
+  </section>
+</div>
+{% endblock %}

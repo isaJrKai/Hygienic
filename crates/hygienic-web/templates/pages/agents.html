@@ -1,0 +1,41 @@
+{% extends "layout/base.html" %}
+{% block content %}
+<section class="page-intro"><p class="eyebrow">ACCOUNT SECURITY</p><h1>Shopping agents</h1><p>Give an approved agent limited permission to browse, prepare a cart or request checkout. You remain in control of confirmation.</p></section>
+{% if agents.len() > 0 %}
+<section class="agent-list">
+{% for agent in agents %}
+<article class="agent-card"><div class="booking-card-heading"><h2>{{ agent.name }}</h2><span class="status-pill status-neutral">{{ agent.status }}</span></div>
+<p>Client ID: <code>{{ agent.client_id }}</code></p><p>Scopes: {{ agent.scopes }}</p><p>Per order: {{ agent.per_order_limit }} · Daily: {{ agent.daily_limit }}</p><p>Expires {{ agent.expires_at }} · Last used: {{ agent.last_used }}</p>
+{% if agent.requires_confirmation %}<p class="privacy-note">Owner confirmation required before checkout.</p>{% else %}<p class="privacy-note">May place orders within the limits and allowed payment methods.</p>{% endif %}
+{% if agent.status != "revoked" %}<form action="/account/agents/{{ agent.id }}/revoke" method="post" data-confirm="Revoke this agent now?"><button class="text-button" type="submit">Revoke access</button></form>{% endif %}
+</article>
+{% endfor %}
+</section>
+{% else %}
+<div class="empty-state"><h2>No agents connected</h2><p>Create a limited token only for a system you trust.</p></div>
+{% endif %}
+<section class="portal-form-section"><h2>Create an agent</h2>
+<form action="/account/agents" method="post" class="portal-form">
+<label>Agent name<input name="name" minlength="2" maxlength="80" required></label>
+<fieldset class="agent-scopes"><legend>Allowed actions</legend>
+<label><input type="checkbox" name="scopes" value="catalogue:read" checked> Browse catalogue</label>
+<label><input type="checkbox" name="scopes" value="cart:write"> Manage cart</label>
+<label><input type="checkbox" name="scopes" value="quote:read"> Prepare quotes</label>
+<label><input type="checkbox" name="scopes" value="order:create"> Place orders</label>
+<label><input type="checkbox" name="scopes" value="order:read"> Read order status</label>
+<label><input type="checkbox" name="scopes" value="booking:create"> Create bookings</label>
+<label><input type="checkbox" name="scopes" value="booking:read"> Read bookings</label>
+</fieldset>
+<label>Maximum per order (UGX)<input type="number" name="per_order_limit_ugx" min="0" max="50000000" value="100000" required></label>
+<label>Maximum per day (UGX)<input type="number" name="daily_limit_ugx" min="0" max="250000000" value="250000" required></label>
+<fieldset class="agent-scopes"><legend>Allowed payment methods</legend>
+<label><input type="checkbox" name="allowed_payment_methods" value="mtn_momo" checked> MTN Mobile Money</label>
+<label><input type="checkbox" name="allowed_payment_methods" value="airtel_money" checked> Airtel Money</label>
+<label><input type="checkbox" name="allowed_payment_methods" value="cash_on_delivery"> Cash on delivery</label>
+</fieldset>
+<label class="checkbox-row"><input type="checkbox" name="requires_confirmation" value="yes" checked> Require my confirmation before an order is placed</label>
+<label>Expires after (days)<input type="number" name="expires_in_days" min="1" max="365" value="30" required></label>
+<button class="button" type="submit">Create agent token</button>
+</form>
+</section>
+{% endblock %}

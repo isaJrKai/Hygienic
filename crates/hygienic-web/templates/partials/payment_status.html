@@ -1,0 +1,4 @@
+<div class="payment-status-fragment" data-terminal="{{ terminal }}" aria-live="polite" {% if !terminal %}hx-get="/partials/orders/{{ order_id }}/status" hx-trigger="every 5s" hx-swap="outerHTML"{% endif %}>
+  <strong>{{ label }}</strong>
+  <p>{{ detail }}</p>
+</div>

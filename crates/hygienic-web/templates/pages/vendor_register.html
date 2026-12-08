@@ -1,0 +1,14 @@
+{% extends "layout/base.html" %}
+{% block content %}
+<section class="page-intro"><p class="eyebrow">SELL ON HYGIENIC</p><h1>Register your shop</h1><p>Your shop profile is reviewed before products can be published.</p></section>
+<form action="/shop/register" method="post" class="portal-form">
+<label>Shop name<input name="name" minlength="2" maxlength="100" required></label>
+<label>Shop web address<input name="slug" minlength="3" maxlength="50" pattern="[a-z0-9-]+" required><small>Lowercase letters, numbers and hyphens.</small></label>
+<label>Tagline (optional)<input name="tagline" maxlength="140"></label>
+<label>About your shop<textarea name="description" maxlength="2000" rows="4"></textarea></label>
+<label>Kampala division<select name="division" required><option value="">Choose a division</option>{% for division in divisions %}<option value="{{ division }}">{{ division }}</option>{% endfor %}</select></label>
+<label>Pickup address<input name="pickup_address" minlength="5" maxlength="300" required></label>
+<label>Shop contact phone<input type="tel" name="contact_phone" inputmode="tel" autocomplete="tel" required></label>
+<button class="button" type="submit">Submit shop for review</button>
+</form>
+{% endblock %}

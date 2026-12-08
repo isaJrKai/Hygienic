@@ -1,0 +1,15 @@
+{% extends "layout/base.html" %}
+{% block content %}
+<section class="page-intro"><p class="eyebrow">SHOP WORKSPACE</p><h1>Your products</h1><p>Prepare products and submit them for review before publication.</p></section>
+<nav class="portal-nav" aria-label="Shop management"><a href="/shop">Overview</a><a aria-current="page" href="/shop/products">Products</a><a href="/shop/inventory">Inventory</a><a href="/shop/orders">Orders</a></nav>
+<div class="portal-actions"><a class="button" href="/shop/products/new">Add a product</a></div>
+{% if products.len() > 0 %}
+<div class="portal-table-wrap"><table class="portal-table"><thead><tr><th>Product</th><th>Status</th><th>Variants</th><th>Available stock</th><th>Updated</th><th>Actions</th></tr></thead><tbody>
+{% for product in products %}
+<tr><td><strong>{{ product.name }}</strong></td><td>{{ product.status }}</td><td>{{ product.variants }}</td><td>{{ product.stock }}</td><td>{{ product.updated_at }}</td><td><a href="{{ product.href }}">Variants</a>{% if product.can_submit %}<form action="/shop/products/{{ product.id }}/submit" method="post"><button class="text-button" type="submit">Submit for review</button></form>{% else %}<small>Add an active variant before review.</small>{% endif %}</td></tr>
+{% endfor %}
+</tbody></table></div>
+{% else %}
+<div class="empty-state"><h2>No products yet</h2><p>Add your first product and its sizes or packs.</p><a class="button" href="/shop/products/new">Add a product</a></div>
+{% endif %}
+{% endblock %}

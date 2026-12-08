@@ -1,7 +1,7 @@
 use axum::{
     async_trait,
     extract::FromRequestParts,
-    http::{header, request::Parts},
+    http::{header, request::Parts, Method},
 };
 use uuid::Uuid;
 
@@ -10,7 +10,7 @@ use crate::{
     auth::{
         agent::authenticate_agent,
         context::{Actor, RequestContext},
-        jwt::verify_supabase_jwt,
+        jwt::verify_supabase_access_token,
     },
     error::ApiError,
 };
@@ -26,18 +26,18 @@ impl FromRequestParts<AppState> for Authenticated {
         parts: &mut Parts,
         state: &AppState,
     ) -> Result<Self, Self::Rejection> {
-        let token = bearer(parts)?;
+        let token = bearer_or_session(parts, state)?;
 
         if token.starts_with("hyg_agent_") {
             return Err(ApiError::Forbidden);
         }
 
-        let claims = verify_supabase_jwt(&token, &state.settings.auth)?;
+        let user_id = verify_supabase_access_token(&token, &state.settings.auth).await?;
 
         Ok(Self(RequestContext {
             request_id: request_id_from_headers(parts),
             actor: Actor::User {
-                user_id: claims.sub,
+                user_id,
                 role: None,
                 vendor_id: None,
                 specialist_id: None,
@@ -56,11 +56,14 @@ impl FromRequestParts<AppState> for OptionalAuth {
         parts: &mut Parts,
         state: &AppState,
     ) -> Result<Self, Self::Rejection> {
-        match parts.headers.get(header::AUTHORIZATION) {
-            Some(_) => Authenticated::from_request_parts(parts, state)
+        if parts.headers.contains_key(header::AUTHORIZATION)
+            || cookie_value(parts, "hyg_at").is_some()
+        {
+            Authenticated::from_request_parts(parts, state)
                 .await
-                .map(|a| OptionalAuth(Some(a.0))),
-            None => Ok(OptionalAuth(None)),
+                .map(|a| OptionalAuth(Some(a.0)))
+        } else {
+            Ok(OptionalAuth(None))
         }
     }
 }
@@ -178,6 +181,52 @@ where
             }),
         }
     }
+}
+
+fn bearer_or_session(parts: &Parts, state: &AppState) -> Result<String, ApiError> {
+    if parts.headers.contains_key(header::AUTHORIZATION) {
+        return bearer(parts);
+    }
+    let token = cookie_value(parts, "hyg_at").ok_or(ApiError::Unauthorized)?;
+    if !matches!(parts.method, Method::GET | Method::HEAD | Method::OPTIONS) {
+        let csrf_cookie = cookie_value(parts, "hyg_csrf").ok_or(ApiError::Unauthorized)?;
+        let csrf_header = parts
+            .headers
+            .get("x-csrf-token")
+            .and_then(|value| value.to_str().ok());
+        let csrf_key = crate::csrf::key_from_env().map_err(|_| ApiError::Forbidden)?;
+        let header_matches =
+            csrf_header.is_some_and(|value| crate::csrf::verify(&csrf_key, &csrf_cookie, value));
+        let expected_origin = state.settings.app.base_url.origin().ascii_serialization();
+        let origin_matches = parts
+            .headers
+            .get(header::ORIGIN)
+            .and_then(|value| value.to_str().ok())
+            .is_some_and(|origin| origin == expected_origin);
+        let referer_matches = parts
+            .headers
+            .get(header::REFERER)
+            .and_then(|value| value.to_str().ok())
+            .and_then(|value| url::Url::parse(value).ok())
+            .is_some_and(|url| url.origin().ascii_serialization() == expected_origin);
+        if !header_matches && !origin_matches && !referer_matches {
+            return Err(ApiError::Forbidden);
+        }
+    }
+    Ok(token)
+}
+
+fn cookie_value(parts: &Parts, name: &str) -> Option<String> {
+    parts
+        .headers
+        .get(header::COOKIE)?
+        .to_str()
+        .ok()?
+        .split(';')
+        .find_map(|pair| {
+            let (key, value) = pair.trim().split_once('=')?;
+            (key == name && !value.is_empty()).then(|| value.to_string())
+        })
 }
 
 fn bearer(parts: &Parts) -> Result<String, ApiError> {

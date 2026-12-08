@@ -1,0 +1,45 @@
+{% extends "layout/base.html" %}
+{% block content %}
+<section class="page-intro">
+  <p class="eyebrow">CHECKOUT · STEP 1 OF 3</p>
+  <h1>Delivery address</h1>
+  <p>Choose where your order should be delivered in Kampala or the active delivery area.</p>
+</section>
+{% if addresses.len() > 0 %}
+<section class="address-section">
+  <h2>Saved addresses</h2>
+  <form action="/checkout/review" method="post" class="address-selection-form">
+    <fieldset><legend>Choose a delivery address</legend>
+      {% for address in addresses %}
+      <label class="address-card">
+        <input type="radio" name="address_id" value="{{ address.id }}" {% if address.is_default %}checked{% endif %} required>
+        <span><strong>{{ address.label }}{% if address.is_default %} · Default{% endif %}</strong><span>{{ address.recipient_name }} · {{ address.phone }}</span><span>{{ address.landmark }}{% if address.street_detail != "" %}, {{ address.street_detail }}{% endif %}</span><small>{{ address.zone_name }} · {{ address.division }}</small></span>
+      </label>
+      {% endfor %}
+    </fieldset>
+    <fieldset class="payment-methods"><legend>Payment method</legend>
+      <label><input type="radio" name="payment_method" value="mtn_momo" checked required> MTN Mobile Money</label>
+      <label><input type="radio" name="payment_method" value="airtel_money"> Airtel Money</label>
+      <label><input type="radio" name="payment_method" value="cash_on_delivery"> Cash on delivery (where available)</label>
+    </fieldset>
+    <button class="button" type="submit">Review order</button>
+  </form>
+</section>
+{% endif %}
+<section class="address-section">
+  <h2>{% if addresses.len() > 0 %}Add another address{% else %}Add your delivery address{% endif %}</h2>
+  {% if zones.len() > 0 %}
+  <form action="/checkout/address" method="post" class="address-form">
+    <label>Address label<input name="label" maxlength="40" value="Home" required></label>
+    <label>Recipient name<input name="recipient_name" maxlength="80" autocomplete="name" required></label>
+    <label>Phone number<input name="phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="0700 000 000" required></label>
+    <label>Delivery area<select name="zone_id" required>{% for zone in zones %}<option value="{{ zone.id }}">{{ zone.name }} · {{ zone.division }} · {{ zone.fee }}</option>{% endfor %}</select></label>
+    <label>Parish or landmark<textarea name="landmark" minlength="3" maxlength="300" rows="2" required></textarea></label>
+    <label>Street, building or delivery note (optional)<textarea name="street_detail" maxlength="300" rows="2"></textarea></label>
+    <button class="button" type="submit">Save address</button>
+  </form>
+  {% else %}
+  <p>Delivery areas are not available at the moment. Please try again later.</p>
+  {% endif %}
+</section>
+{% endblock %}

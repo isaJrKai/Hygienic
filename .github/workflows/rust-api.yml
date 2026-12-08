@@ -35,12 +35,12 @@ permissions:
   contents: write
 
 concurrency:
-  group: hygienic-supabase-${{ github.ref }}
+  group: hygienic-rust-api-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
   rust-api:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 30
     env:
       APP_ENV: test
@@ -141,6 +141,49 @@ jobs:
         env:
           DATABASE_URL: postgresql://hygienic_app:hygienic-local-ci-password@127.0.0.1:54322/postgres
         run: cargo test --workspace --all-targets -- --ignored
+
+      - name: Install Node.js for browser verification
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Install browser test dependencies
+        working-directory: frontend
+        run: |
+          if npm ci --ignore-scripts; then :; else npm install --ignore-scripts; fi
+
+      - name: Install Chromium
+        working-directory: frontend
+        run: npx playwright install --with-deps chromium
+
+      - name: Start local Hygienic web server
+        env:
+          DATABASE_URL: postgresql://hygienic_app:hygienic-local-ci-password@127.0.0.1:54322/postgres
+          APP_BASE_URL: http://127.0.0.1:3000
+          APP_ALLOWED_ORIGINS: http://127.0.0.1:3000
+          WEB_CSRF_KEY: BwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwc
+          PORT: 3000
+        run: |
+          cargo run -p hygienic-api > /tmp/hygienic-api.log 2>&1 &
+          echo $! > /tmp/hygienic-api.pid
+          for attempt in $(seq 1 60); do
+            if curl --fail --silent http://127.0.0.1:3000/ > /dev/null; then exit 0; fi
+            sleep 1
+          done
+          cat /tmp/hygienic-api.log
+          exit 1
+
+      - name: Run Playwright browser and accessibility tests
+        working-directory: frontend
+        env:
+          CI: true
+          E2E_BASE_URL: http://127.0.0.1:3000
+        run: npm run test:e2e
+
+      - name: Stop Hygienic web server
+        if: always()
+        run: |
+          if [[ -f /tmp/hygienic-api.pid ]]; then kill "$(cat /tmp/hygienic-api.pid)" || true; fi
 
       - name: Upload generated Cargo lockfile
         uses: actions/upload-artifact@v4

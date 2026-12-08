@@ -1,0 +1,23 @@
+<section class="slot-results" aria-label="Available appointment times">
+  {% if slots.len() > 0 %}
+    <p>Times shown in Kampala time (EAT).</p>
+    <form action="/consult/{{ specialist_slug }}/book" method="post" class="booking-form">
+      <input type="hidden" name="specialist_id" value="{{ specialist_id }}">
+      <input type="hidden" name="service_id" value="{{ service_id }}">
+      <input type="hidden" name="idempotency_key" value="{{ idempotency_key }}">
+      <fieldset class="slot-choice-list"><legend>Choose an appointment time</legend>
+        {% for slot in slots %}
+        <label class="slot-choice"><input type="radio" name="scheduled_start" value="{{ slot.start_utc }}" {% if loop.first %}checked{% endif %} required><span>{{ slot.label }}</span></label>
+        {% endfor %}
+      </fieldset>
+      <label>What would you like help with?<textarea name="reason" minlength="5" maxlength="3000" rows="4" required></textarea></label>
+      <label>Payment method<select name="payment_method" required><option value="mtn_momo">MTN Mobile Money</option><option value="airtel_money">Airtel Money</option></select></label>
+      <label>Payer phone number (for paid consultations)<input type="tel" name="payer_phone" inputmode="tel" autocomplete="tel" placeholder="07xx xxx xxx"></label>
+      <label class="checkbox-row"><input type="checkbox" name="age_confirmed" value="yes"> I confirm the client meets the age requirement, if one applies</label>
+      <p class="privacy-note">Your reason is encrypted and visible only to you and the chosen specialist.</p>
+      <button class="button" type="submit">Request this consultation</button>
+    </form>
+  {% else %}
+    <p>No available times were found for this date range. Try another range.</p>
+  {% endif %}
+</section>

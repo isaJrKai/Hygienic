@@ -1,0 +1,10 @@
+{% extends "layout/base.html" %}
+{% block content %}
+<section class="page-intro"><p class="eyebrow">RESTRICTED ADMIN ACCESS</p><h1>Consultation content</h1><p>Access is recorded immutably with your administrator identity and the reason you provide.</p></section>
+<form action="/admin/bookings/{{ booking_id }}/access" method="post" class="portal-form"><label>Reason for access<textarea name="reason" minlength="10" maxlength="500" rows="3" required></textarea></label><button class="button" type="submit">Request audited access</button></form>
+{% if has_messages %}
+<section class="admin-sensitive-messages"><h2>Decrypted messages</h2><p class="privacy-note">This content was decrypted server-side after the access request was recorded.</p>
+{% for message in messages %}<article class="message-item"><div><strong>{{ message.sender_label }}</strong><time>{{ message.sent_at }}</time></div><p>{{ message.body }}</p></article>{% endfor %}
+</section>
+{% endif %}
+{% endblock %}

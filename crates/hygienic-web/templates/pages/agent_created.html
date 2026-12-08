@@ -1,0 +1,13 @@
+{% extends "layout/base.html" %}
+{% block content %}
+<section class="page-intro"><p class="eyebrow">ACCOUNT SECURITY</p><h1>Agent created</h1><p>{{ name }} can now act within the limits you selected.</p></section>
+<section class="agent-secret-panel">
+  <h2>Copy this secret now</h2>
+  <p>This token is displayed once. Hygienic stores only its hash and cannot retrieve it later.</p>
+  <label for="agent-token">Secret token</label>
+  <div class="copy-row"><input id="agent-token" type="text" value="{{ token }}" readonly autocomplete="off"><button class="button" type="button" data-copy-target="agent-token">Copy token</button></div>
+  <p>Client ID: <code>{{ client_id }}</code></p><p>Scopes: {{ scopes }}</p><p>Expires: {{ expires_at }}</p>
+  <p class="privacy-note">Never email this token or place it in browser storage, logs or public code.</p>
+  <a class="button" href="/account/agents">Return to agent settings</a>
+</section>
+{% endblock %}

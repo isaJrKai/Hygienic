@@ -34,7 +34,7 @@ fn test_settings() -> Settings {
         },
         auth: AuthSettings {
             supabase_url: Url::parse("https://project.supabase.co").unwrap(),
-            jwt_secret: SecretString::new("local-test-secret".into()),
+            jwt_secret: Some(SecretString::new("local-test-secret".into())),
             jwt_audience: Some("authenticated".into()),
             jwt_issuer: None,
         },
