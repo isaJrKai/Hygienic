@@ -8,7 +8,7 @@ use axum::{
     Router,
 };
 use hygienic_web::{
-    AccountPage, AdminDashboardPage, AdminQueueItem, AdminQueuePage, AdminSensitivePage, AgentCreatedPage, AgentSummaryView, AgentsPage, AddressPage, AddressView, BookingStatusFragment, BookingView, BookingsPage, CartItemView, CartPage, CategoryView, ConsultMessageView, ConsultRoomPage, DeliveryZoneView, DiscoverPage, DomainView, HomePage, MessageItemFragment, MessageListFragment, MessagePage, OrderDetailPage, OrderItemView, OrdersPage, OrderView, PaymentPendingPage, PaymentStatusFragment, PendingOrderView, ProductCard, ProductPage, ReviewLineView, ReviewPage, ReviewVendorView, VendorCategoryView, VendorDashboardPage, VendorInventoryPage, VendorInventoryRow, VendorOrderRow, VendorOrdersPage, VendorProductFormPage, VendorProductRow, VendorProductsPage, VendorVariantRow, VendorVariantsPage,
+    AccountPage, AdminDashboardPage, AdminQueueItem, AdminQueuePage, AdminSensitivePage, AgentCreatedPage, AgentSummaryView, AgentsPage, AddressPage, AddressView, BookingStatusFragment, BookingView, BookingsPage, CartItemView, CartPage, CategoryView, ConsultMessageView, ConsultRoomPage, DeliveryZoneView, DiscoverPage, DomainView, HomePage, MessageItemFragment, MessageListFragment, MessagePage, OrderDetailPage, OrderItemView, OrdersPage, OrderView, PaymentPendingPage, PaymentStatusFragment, PendingOrderView, ProductCard, ProductPage, ReviewLineView, ReviewPage, ReviewVendorView, ShopPage, ShopPortalPage, VendorCategoryView, VendorDashboardPage, VendorRegistrationPage, VendorSummaryView, VendorInventoryPage, VendorInventoryRow, VendorOrderRow, VendorOrdersPage, VendorProductFormPage, VendorProductRow, VendorProductsPage, VendorVariantRow, VendorVariantsPage,
     SearchResultsFragment, SignInPage, SpecialistsPage, SpecialistCardView,
     SpecialistProfilePage, SpecialistServiceView, SlotGridPage, SlotView, VerifyPage, ShopPage, ShopPortalPage, VendorSummaryView,
     VariantView,
@@ -2005,6 +2005,106 @@ async fn revoke_agent_from_form(
     crate::agentapi::service::revoke_agent(&mut tx, agent_id).await?;
     tx.commit().await?;
     Ok(Redirect::to("/account/agents").into_response())
+}
+
+async fn shop_entry(
+    State(state): State<AppState>,
+    crate::http::extract::OptionalAuth(optional): crate::http::extract::OptionalAuth,
+) -> Result<Response, ApiError> {
+    let Some(ctx) = optional else {
+        return render(MessagePage {
+            title: "For shops".into(),
+            description: "Bring your shop to Hygienic.".into(),
+            heading: "Bring your shop to Hygienic".into(),
+            message: "Sign in or register your shop to begin.".into(),
+            action_href: "/sign-in?next=%2Fshop".into(),
+            action_label: "Sign in".into(),
+        });
+    };
+    let user_id = ctx.user_id().ok_or(ApiError::Unauthorized)?;
+    let mut tx = state.pool.begin().await?;
+    let ctx = crate::db::rls::enrich_user_context(&mut tx, &ctx).await?;
+    crate::db::rls::set_request_context(&mut tx, &ctx).await?;
+    let rows = sqlx::query(
+        "SELECT v.name, v.slug::text AS slug, v.status::text AS status, v.division::text AS division
+         FROM app.vendor_members vm JOIN app.vendors v ON v.id = vm.vendor_id
+         WHERE vm.user_id = $1 ORDER BY vm.created_at"
+    ).bind(user_id).fetch_all(&mut *tx).await?;
+    tx.commit().await?;
+    if rows.is_empty() {
+        return render(MessagePage {
+            title: "For shops".into(),
+            description: "Register your shop on Hygienic.".into(),
+            heading: "Start selling on Hygienic".into(),
+            message: "Create your shop profile. It will be reviewed before products can be published.".into(),
+            action_href: "/shop/register".into(),
+            action_label: "Register your shop".into(),
+        });
+    }
+    if rows.len() == 1 {
+        return Ok(Redirect::to("/shop/dashboard").into_response());
+    }
+    let vendors = rows.into_iter().map(|row| {
+        let slug: String = row.get("slug");
+        VendorSummaryView {
+            name: row.get("name"),
+            slug: slug.clone(),
+            status: row.get("status"),
+            division: row.get("division"),
+            href: "/shop/dashboard".into(),
+        }
+    }).collect();
+    render_private(ShopPortalPage {
+        title: "Your shops".into(),
+        description: "Shops linked to your account.".into(),
+        vendors,
+    })
+}
+
+async fn vendor_register_page(
+    State(state): State<AppState>,
+    crate::http::extract::Authenticated(ctx): crate::http::extract::Authenticated,
+) -> Result<Response, ApiError> {
+    let mut tx = state.pool.begin().await?;
+    let ctx = crate::db::rls::enrich_user_context(&mut tx, &ctx).await?;
+    crate::db::rls::set_request_context(&mut tx, &ctx).await?;
+    let divisions = sqlx::query_scalar::<_, String>("SELECT DISTINCT division::text FROM app.delivery_zones WHERE is_active ORDER BY division::text")
+        .fetch_all(&mut *tx).await?;
+    tx.commit().await?;
+    render_private(VendorRegistrationPage {
+        title: "Register your shop".into(),
+        description: "Create a shop profile for review.".into(),
+        divisions,
+    })
+}
+
+#[derive(Debug, Deserialize)]
+struct VendorRegistrationForm {
+    name: String,
+    slug: String,
+    tagline: Option<String>,
+    description: Option<String>,
+    division: String,
+    pickup_address: String,
+    contact_phone: String,
+}
+
+async fn vendor_register(
+    State(state): State<AppState>,
+    crate::http::extract::Authenticated(ctx): crate::http::extract::Authenticated,
+    Form(form): Form<VendorRegistrationForm>,
+) -> Result<Response, ApiError> {
+    let payload = crate::vendor::dto::CreateVendorRequest {
+        name: form.name, slug: form.slug, tagline: form.tagline, description: form.description,
+        division: form.division, pickup_address: form.pickup_address, contact_phone: form.contact_phone,
+    };
+    payload.validate()?;
+    let mut tx = state.pool.begin().await?;
+    let ctx = crate::db::rls::enrich_user_context(&mut tx, &ctx).await?;
+    crate::db::rls::set_request_context(&mut tx, &ctx).await?;
+    crate::vendor::repo::create_vendor(&mut tx, &ctx, payload).await?;
+    tx.commit().await?;
+    Ok(Redirect::to("/shop/dashboard").into_response())
 }
 
 async fn vendor_dashboard(
