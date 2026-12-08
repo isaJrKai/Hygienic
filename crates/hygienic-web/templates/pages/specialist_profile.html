@@ -9,6 +9,30 @@
   {% if specialist.languages != "" %}<p>Languages: {{ specialist.languages }}</p>{% endif %}
   {% if let Some(rating) = specialist.rating %}<p class="rating-label">Average rating: {{ rating }} / 5</p>{% endif %}
   <p class="safety-note">Hygienic consultations are not emergency care and do not issue prescriptions.</p>
+  <section class="service-list" aria-labelledby="services-heading">
+    <h2 id="services-heading">Services</h2>
+    {% if services.len() > 0 %}
+      {% for service in services %}
+      <article class="service-row">
+        <div><h3>{{ service.title }}</h3><p>{{ service.mode }} · {{ service.duration }}</p></div>
+        <strong>{{ service.price }}</strong>
+      </article>
+      {% endfor %}
+      <form class="slot-search" action="/partials/specialists/{{ specialist.id }}/slots" method="get" hx-get="/partials/specialists/{{ specialist.id }}/slots" hx-target="#slot-grid" hx-swap="innerHTML">
+        <label>Service
+          <select name="service_id" required>
+            {% for service in services %}<option value="{{ service.id }}">{{ service.title }} — {{ service.price }}</option>{% endfor %}
+          </select>
+        </label>
+        <label>From <input type="date" name="from" required></label>
+        <label>To <input type="date" name="to" required></label>
+        <button class="button" type="submit">Check availability</button>
+      </form>
+      <div id="slot-grid" aria-live="polite"></div>
+    {% else %}
+      <p>There are no published services available to book right now.</p>
+    {% endif %}
+  </section>
   <a class="button" href="/sign-in?next=/consult/{{ specialist.slug }}">Sign in to request a consultation</a>
 </article>
 {% endblock %}
