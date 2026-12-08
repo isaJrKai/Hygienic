@@ -1,5 +1,8 @@
 use axum::{
+    body::{to_bytes, Body},
     extract::{Form, Path, Query, State},
+    http::Request,
+    middleware::{self, Next},
     response::{Html, IntoResponse, Redirect, Response},
     routing::{get, post},
     Router,
@@ -14,6 +17,7 @@ use serde::Deserialize;
 use axum::http::{header, HeaderMap, HeaderValue, StatusCode};
 use axum::Json;
 use rand::RngCore;
+use subtle::ConstantTimeEq;
 use sqlx::Row;
 use tower_http::services::ServeDir;
 
@@ -58,6 +62,96 @@ pub fn router() -> Router<AppState> {
         .route("/help", get(help_placeholder))
         .route("/shop", get(shop_portal))
         .route("/shop/:vendor_slug", get(shopfront))
+}
+
+#[derive(Clone)]
+struct CsrfToken(String);
+
+async fn csrf_middleware(mut request: Request<Body>, next: Next) -> Response {
+    let method = request.method().clone();
+    let existing = request.headers().get(header::COOKIE)
+        .and_then(|value| value.to_str().ok())
+        .and_then(|cookies| cookies.split(';').find_map(|part| {
+            let (name, value) = part.trim().split_once('=')?;
+            (name == "hyg_csrf" && !value.is_empty()).then(|| value.to_string())
+        }));
+    let mut token_bytes = [0_u8; 32];
+    let token = if let Some(value) = existing.clone() {
+        value
+    } else {
+        rand::thread_rng().fill_bytes(&mut token_bytes);
+        use base64::Engine;
+        base64::engine::general_purpose::URL_SAFE_NO_PAD.encode(token_bytes)
+    };
+
+    if !matches!(method, axum::http::Method::GET | axum::http::Method::HEAD | axum::http::Method::OPTIONS) {
+        let header_token = request.headers().get("x-csrf-token")
+            .and_then(|value| value.to_str().ok()).map(str::to_owned);
+        let (mut parts, body) = request.into_parts();
+        let bytes = match to_bytes(body, 1024 * 1024).await {
+            Ok(bytes) => bytes,
+            Err(_) => return StatusCode::BAD_REQUEST.into_response(),
+        };
+        let form_token = if header_token.is_none() {
+            url::form_urlencoded::parse(&bytes)
+                .find(|(key, _)| key == "csrf_token")
+                .map(|(_, value)| value.into_owned())
+        } else { None };
+        let supplied = header_token.or(form_token);
+        let valid = supplied.as_deref().is_some_and(|value| {
+            value.as_bytes().ct_eq(token.as_bytes()).into()
+        });
+        if !valid || existing.is_none() {
+            return StatusCode::FORBIDDEN.into_response();
+        }
+        request = Request::from_parts(parts, Body::from(bytes));
+    }
+    request.extensions_mut().insert(CsrfToken(token.clone()));
+    let mut response = next.run(request).await;
+    if existing.is_none() {
+        let secure = if std::env::var("APP_ENV").as_deref() == Ok("production") { "; Secure" } else { "" };
+        if let Ok(value) = HeaderValue::from_str(&format!("hyg_csrf={token}; SameSite=Lax; Path=/; Max-Age=2592000{secure}")) {
+            response.headers_mut().append(header::SET_COOKIE, value);
+        }
+    }
+    let is_html = response.headers().get(header::CONTENT_TYPE)
+        .and_then(|value| value.to_str().ok())
+        .is_some_and(|value| value.starts_with("text/html"));
+    if is_html {
+        let (parts, body) = response.into_parts();
+        let bytes = match to_bytes(body, 4 * 1024 * 1024).await {
+            Ok(bytes) => bytes,
+            Err(_) => return StatusCode::INTERNAL_SERVER_ERROR.into_response(),
+        };
+        let html = String::from_utf8_lossy(&bytes);
+        let mut output = String::with_capacity(html.len() + 128);
+        let mut cursor = 0;
+        while let Some(relative) = html[cursor..].find("<form") {
+            let start = cursor + relative;
+            output.push_str(&html[cursor..start]);
+            let Some(tag_offset) = html[start..].find('>') else {
+                output.push_str(&html[start..]);
+                cursor = html.len();
+                break;
+            };
+            let end = start + tag_offset + 1;
+            let tag = &html[start..end];
+            output.push_str(tag);
+            let posts = tag.contains("method=\"post\"") || tag.contains("method='post'") ||
+                tag.contains("hx-post=");
+            if posts {
+                output.push_str(&format!("<input type=\"hidden\" name=\"csrf_token\" value=\"{}\">", token));
+            }
+            cursor = end;
+        }
+        output.push_str(&html[cursor..]);
+        let mut response = Response::from_parts(parts, Body::from(output));
+        response.headers_mut().insert(header::CONTENT_LENGTH,
+            HeaderValue::from_str(&response.body().size_hint().lower().to_string()).unwrap_or_else(|_| HeaderValue::from_static("0")));
+        response
+    } else {
+        response
+    }
 }
 
 #[derive(Debug, Deserialize, Default)]
