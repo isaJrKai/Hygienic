@@ -1,0 +1,10 @@
+<section class="slot-results" aria-label="Available appointment times">
+  {% if slots.len() > 0 %}
+    <p>Times shown in Kampala time (EAT).</p>
+    <ul>
+      {% for slot in slots %}<li><button type="button" class="slot-option" data-slot-start="{{ slot.start_utc }}">{{ slot.label }}</button></li>{% endfor %}
+    </ul>
+  {% else %}
+    <p>No available times were found for this date range. Try another range.</p>
+  {% endif %}
+</section>
