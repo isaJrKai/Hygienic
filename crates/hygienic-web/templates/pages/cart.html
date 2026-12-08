@@ -1,0 +1,48 @@
+{% extends "layout/base.html" %}
+{% block content %}
+<section class="page-intro">
+  <p class="eyebrow">YOUR SELECTION</p>
+  <h1>Your cart</h1>
+  <p>Prices and availability are checked again before checkout.</p>
+</section>
+{% if items.len() > 0 %}
+<section id="cart-content" class="cart-layout">
+  <div class="cart-lines">
+    {% for item in items %}
+    <article class="cart-line">
+      {% if item.image_url != "" %}<img src="{{ item.image_url }}" alt="{{ item.product_name }}" loading="lazy">{% else %}<div class="cart-image-placeholder" aria-hidden="true">H</div>{% endif %}
+      <div class="cart-line-info">
+        <h2>{{ item.product_name }}</h2>
+        <p>{{ item.variant_label }}</p>
+        <p>{{ item.unit_price }} each</p>
+        {% if item.unavailable %}<p class="cart-warning" role="alert">Only {{ item.available_qty }} available. Reduce the quantity before checkout.</p>{% endif %}
+        <form class="cart-quantity-form" action="/cart/items" method="post" hx-post="/cart/items" hx-swap="none">
+          <input type="hidden" name="variant_id" value="{{ item.variant_id }}">
+          <label for="qty-{{ item.variant_id }}">Quantity</label>
+          <input id="qty-{{ item.variant_id }}" type="number" name="qty" min="1" max="50" value="{{ item.quantity }}" required>
+          <button class="button button-small" type="submit">Update</button>
+        </form>
+        <form action="/cart/items/{{ item.variant_id }}/remove" method="post" hx-post="/cart/items/{{ item.variant_id }}/remove" hx-swap="none">
+          <button class="text-button" type="submit">Remove</button>
+        </form>
+      </div>
+      <strong class="cart-line-total">{{ item.line_total }}</strong>
+    </article>
+    {% endfor %}
+  </div>
+  <aside class="cart-summary">
+    <h2>Order summary</h2>
+    <div><span>Subtotal</span><strong>{{ subtotal }}</strong></div>
+    <p>Delivery and final totals are confirmed in the next step.</p>
+    {% if has_unavailable_items %}
+      <button class="button" type="button" disabled>Resolve availability to continue</button>
+    {% else %}
+      <a class="button" href="/checkout/address">Continue to checkout</a>
+    {% endif %}
+    <a href="/discover">Continue shopping</a>
+  </aside>
+</section>
+{% else %}
+<div class="empty-state"><h2>Your cart is empty</h2><p>Explore everyday essentials or find a specialist for private guidance.</p><div class="empty-actions"><a class="button" href="/discover">Discover products</a><a href="/consult">Consultations</a></div></div>
+{% endif %}
+{% endblock %}
