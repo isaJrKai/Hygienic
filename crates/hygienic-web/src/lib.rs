@@ -583,6 +583,62 @@ pub struct VendorRegistrationPage {
     pub divisions: Vec<String>,
 }
 
+#[derive(Template)]
+#[template(path = "pages/specialist_dashboard.html")]
+pub struct SpecialistDashboardPage {
+    pub title: String,
+    pub description: String,
+    pub display_name: String,
+    pub status: String,
+    pub upcoming: String,
+    pub active: String,
+    pub completed: String,
+    pub rating: String,
+    pub payable: String,
+}
+#[derive(Clone)]
+pub struct SpecialistBookingRow {
+    pub id: String,
+    pub booking_number: String,
+    pub client_first_name: String,
+    pub service_title: String,
+    pub mode: String,
+    pub status: String,
+    pub status_class: String,
+    pub scheduled: String,
+    pub price: String,
+    pub version: String,
+    pub can_start: bool,
+    pub can_complete: bool,
+    pub can_no_show: bool,
+}
+#[derive(Template)]
+#[template(path = "pages/specialist_bookings.html")]
+pub struct SpecialistBookingsPage {
+    pub title: String,
+    pub description: String,
+    pub bookings: Vec<SpecialistBookingRow>,
+}
+#[derive(Clone)]
+pub struct AvailabilityRuleView {
+    pub weekday: String,
+    pub hours: String,
+}
+#[derive(Template)]
+#[template(path = "pages/specialist_availability.html")]
+pub struct SpecialistAvailabilityPage {
+    pub title: String,
+    pub description: String,
+    pub rules: Vec<AvailabilityRuleView>,
+}
+#[derive(Template)]
+#[template(path = "pages/specialist_services.html")]
+pub struct SpecialistServicesPage {
+    pub title: String,
+    pub description: String,
+    pub services: Vec<SpecialistServiceView>,
+}
+
 pub trait PageTemplate {
     fn render_html(&self) -> Result<String, askama::Error>;
 }
