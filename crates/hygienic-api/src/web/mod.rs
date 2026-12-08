@@ -5,7 +5,7 @@ use axum::{
     Router,
 };
 use hygienic_web::{
-    AccountPage, CategoryView, DiscoverPage, DomainView, HomePage, MessagePage, ProductCard, ProductPage,
+    AccountPage, CartItemView, CartPage, CategoryView, DiscoverPage, DomainView, HomePage, MessagePage, ProductCard, ProductPage,
     SearchResultsFragment, SignInPage, SpecialistsPage, SpecialistCardView,
     SpecialistProfilePage, SpecialistServiceView, SlotGridPage, SlotView, VerifyPage,
     VariantView,
@@ -41,7 +41,9 @@ pub fn router() -> Router<AppState> {
         .route("/verify", get(verify_code_page).post(verify_email_code))
         .route("/sign-out", post(sign_out))
         .route("/session/refresh", post(refresh_session))
-        .route("/cart", get(cart_placeholder))
+        .route("/cart", get(cart_page))
+        .route("/cart/items", post(add_cart_item))
+        .route("/cart/items/:variant_id/remove", post(remove_cart_item))
         .route("/consult", get(consult))
         .route("/consult/:specialist_slug", get(specialist_profile))
         .route("/partials/specialists/:specialist_id/slots", get(specialist_slots))
@@ -300,6 +302,7 @@ async fn product(
         .variants
         .into_iter()
         .map(|v| VariantView {
+            id: v.id.to_string(),
             label: v.label,
             price: format!("UGX {}", v.price_ugx),
             availability: if v.available_qty <= 0 {
@@ -314,6 +317,7 @@ async fn product(
         .collect();
     let name = p.name;
     let description = p.description.unwrap_or_default();
+    let has_available_variant = variants.iter().any(|variant: &VariantView| !variant.disabled);
     render(ProductPage {
         title: name.clone(),
         description: if description.is_empty() {
@@ -331,6 +335,7 @@ async fn product(
         ingredients: p.ingredients.unwrap_or_default(),
         usage_notes: p.usage_notes.unwrap_or_default(),
         variants,
+        has_available_variant,
     })
 }
 
@@ -680,6 +685,105 @@ fn safe_next(value: Option<&str>) -> String {
     match value {
         Some(path) if path.starts_with('/') && !path.starts_with("//") && !path.contains('\\') && path.chars().all(|c| c.is_ascii_graphic()) => path.to_string(),
         _ => "/account".into(),
+    }
+}
+
+#[derive(Debug, Deserialize)]
+struct CartItemForm {
+    variant_id: uuid::Uuid,
+    qty: i32,
+}
+
+async fn cart_page(
+    State(state): State<AppState>,
+    crate::http::extract::OptionalAuth(optional): crate::http::extract::OptionalAuth,
+) -> Result<Response, ApiError> {
+    let Some(ctx) = optional else {
+        return render(MessagePage {
+            title: "Your cart".into(),
+            description: "Your Hygienic cart.".into(),
+            heading: "Sign in to view your cart".into(),
+            message: "Your cart is linked to your private account.".into(),
+            action_href: "/sign-in?next=%2Fcart".into(),
+            action_label: "Sign in".into(),
+        });
+    };
+    let mut tx = state.pool.begin().await?;
+    let ctx = crate::db::rls::enrich_user_context(&mut tx, &ctx).await?;
+    crate::db::rls::set_request_context(&mut tx, &ctx).await?;
+    let cart_id = crate::cart::repo::get_or_create_cart(&mut tx, &ctx).await?;
+    let cart = crate::cart::repo::cart_detail(&mut tx, cart_id).await?;
+    tx.commit().await?;
+    let storage = format!("{}/storage/v1/object/public/product-media/", state.settings.auth.supabase_url.as_str().trim_end_matches('/'));
+    let items: Vec<CartItemView> = cart.items.into_iter().map(|item| {
+        let unavailable = item.available_qty <= 0 || item.qty > item.available_qty;
+        CartItemView {
+            variant_id: item.variant_id.to_string(),
+            product_name: item.product_name,
+            variant_label: item.variant_label,
+            unit_price: format!("UGX {}", item.price_ugx),
+            quantity: item.qty,
+            line_total: format!("UGX {}", item.line_total_ugx),
+            available_qty: item.available_qty,
+            image_url: item.image_key.map(|key| format!("{storage}{key}")).unwrap_or_default(),
+            unavailable,
+        }
+    }).collect();
+    let has_unavailable_items = items.iter().any(|item| item.unavailable);
+    let mut response = render(CartPage {
+        title: "Your cart".into(),
+        description: "Review your Hygienic cart.".into(),
+        items,
+        subtotal: format!("UGX {}", cart.subtotal_ugx),
+        has_unavailable_items,
+    })?;
+    response.headers_mut().insert(header::CACHE_CONTROL, HeaderValue::from_static("no-store"));
+    Ok(response)
+}
+
+async fn add_cart_item(
+    State(state): State<AppState>,
+    crate::http::extract::Authenticated(ctx): crate::http::extract::Authenticated,
+    headers: HeaderMap,
+    Form(form): Form<CartItemForm>,
+) -> Result<Response, ApiError> {
+    if !(1..=50).contains(&form.qty) {
+        return Err(ApiError::Validation("Quantity must be between 1 and 50.".into()));
+    }
+    let mut tx = state.pool.begin().await?;
+    let ctx = crate::db::rls::enrich_user_context(&mut tx, &ctx).await?;
+    crate::db::rls::set_request_context(&mut tx, &ctx).await?;
+    let cart_id = crate::cart::repo::get_or_create_cart(&mut tx, &ctx).await?;
+    crate::cart::repo::upsert_item(&mut tx, cart_id, form.variant_id, form.qty).await?;
+    tx.commit().await?;
+    Ok(cart_change_response(&headers))
+}
+
+async fn remove_cart_item(
+    State(state): State<AppState>,
+    crate::http::extract::Authenticated(ctx): crate::http::extract::Authenticated,
+    headers: HeaderMap,
+    Path(variant_id): Path<uuid::Uuid>,
+) -> Result<Response, ApiError> {
+    let mut tx = state.pool.begin().await?;
+    let ctx = crate::db::rls::enrich_user_context(&mut tx, &ctx).await?;
+    crate::db::rls::set_request_context(&mut tx, &ctx).await?;
+    let cart_id = crate::cart::repo::get_or_create_cart(&mut tx, &ctx).await?;
+    crate::cart::repo::delete_item(&mut tx, cart_id, variant_id).await?;
+    tx.commit().await?;
+    Ok(cart_change_response(&headers))
+}
+
+fn cart_change_response(headers: &HeaderMap) -> Response {
+    if headers.contains_key("hx-request") {
+        let mut response = StatusCode::NO_CONTENT.into_response();
+        response.headers_mut().insert(
+            header::HeaderName::from_static("hx-trigger"),
+            HeaderValue::from_static("{\"cart:changed\":true}"),
+        );
+        response
+    } else {
+        Redirect::to("/cart").into_response()
     }
 }
 
