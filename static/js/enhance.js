@@ -35,10 +35,12 @@
     const csrf = readCookie("hyg_csrf_sig");
     if (csrf) event.detail.headers["x-csrf-token"] = decodeURIComponent(csrf);
   });
-  if (readCookie("hyg_csrf_sig")) {
-    window.setTimeout(() => {
-      const csrf = readCookie("hyg_csrf");
-      if (csrf) fetch("/session/refresh", { method: "POST", credentials: "same-origin", headers: { "x-csrf-token": decodeURIComponent(csrf) } }).catch(() => {});
-    }, 45 * 60 * 1000);
-  }
+  const refreshSession = () => {
+    const signature = readCookie("hyg_csrf_sig");
+    if (!signature) return;
+    fetch("/session/refresh", { method: "POST", credentials: "same-origin", headers: { "x-csrf-token": decodeURIComponent(signature) } })
+      .catch(() => { if (live) live.textContent = "Your session may have expired. Sign in again to continue."; })
+      .finally(() => window.setTimeout(refreshSession, 45 * 60 * 1000));
+  };
+  if (readCookie("hyg_csrf_sig")) window.setTimeout(refreshSession, 45 * 60 * 1000);
 })();
