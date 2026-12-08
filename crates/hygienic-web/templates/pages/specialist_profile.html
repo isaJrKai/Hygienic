@@ -1,0 +1,14 @@
+{% extends "layout/base.html" %}
+{% block content %}
+<nav class="breadcrumbs" aria-label="Breadcrumb"><a href="/consult">Consultations</a><span>/</span><span>{{ specialist.display_name }}</span></nav>
+<article class="specialist-profile">
+  <span class="scope-label">{{ specialist.scope_label }}</span>
+  <h1>{{ specialist.display_name }}</h1>
+  <p class="specialist-type">{{ specialist.specialist_type }}</p>
+  {% if specialist.headline != "" %}<p class="specialist-headline">{{ specialist.headline }}</p>{% endif %}
+  {% if specialist.languages != "" %}<p>Languages: {{ specialist.languages }}</p>{% endif %}
+  {% if let Some(rating) = specialist.rating %}<p class="rating-label">Average rating: {{ rating }} / 5</p>{% endif %}
+  <p class="safety-note">Hygienic consultations are not emergency care and do not issue prescriptions.</p>
+  <a class="button" href="/sign-in?next=/consult/{{ specialist.slug }}">Sign in to request a consultation</a>
+</article>
+{% endblock %}
