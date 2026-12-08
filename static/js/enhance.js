@@ -11,4 +11,12 @@
   document.body.addEventListener("htmx:responseError", () => {
     if (live) live.textContent = "That request could not be completed. Please try again.";
   });
+
+  const readCookie = (name) => document.cookie.split(";").map((item) => item.trim()).find((item) => item.startsWith(name + "="))?.slice(name.length + 1);
+  if (readCookie("hyg_csrf")) {
+    window.setTimeout(() => {
+      const csrf = readCookie("hyg_csrf");
+      if (csrf) fetch("/session/refresh", { method: "POST", credentials: "same-origin", headers: { "x-csrf-token": decodeURIComponent(csrf) } }).catch(() => {});
+    }, 45 * 60 * 1000);
+  }
 })();
