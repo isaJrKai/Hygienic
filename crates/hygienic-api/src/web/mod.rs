@@ -2214,7 +2214,7 @@ async fn admin_read_sensitive(
     let messages = crate::admin::repo::read_sensitive_messages(&mut tx, &state.cipher, booking_id, payload.reason).await?;
     tx.commit().await?;
     let kampala = chrono::FixedOffset::east_opt(3 * 60 * 60).expect("valid Kampala offset");
-    let messages = messages.into_iter().map(|message| ConsultMessageView {
+    let messages: Vec<ConsultMessageView> = messages.into_iter().map(|message| ConsultMessageView {
         sender_label: message.sender_role,
         sent_at: message.created_at.with_timezone(&kampala).format("%d %b · %H:%M").to_string(),
         body: message.body,
