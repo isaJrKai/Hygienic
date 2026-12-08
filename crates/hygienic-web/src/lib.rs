@@ -76,6 +76,7 @@ pub struct MessagePage {
 }
 #[derive(Clone)]
 pub struct SpecialistCardView {
+    pub id: String,
     pub slug: String,
     pub display_name: String,
     pub specialist_type: String,
@@ -100,6 +101,26 @@ pub struct SpecialistProfilePage {
     pub title: String,
     pub description: String,
     pub specialist: SpecialistCardView,
+    pub services: Vec<SpecialistServiceView>,
+}
+#[derive(Clone)]
+pub struct SpecialistServiceView {
+    pub id: String,
+    pub title: String,
+    pub mode: String,
+    pub duration: String,
+    pub price: String,
+}
+
+#[derive(Clone)]
+pub struct SlotView {
+    pub start_utc: String,
+    pub label: String,
+}
+#[derive(Template)]
+#[template(path = "partials/slot_grid.html")]
+pub struct SlotGridPage {
+    pub slots: Vec<SlotView>,
 }
 
 #[derive(Template)]
