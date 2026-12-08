@@ -771,3 +771,17 @@ fn render<T: hygienic_web::PageTemplate>(page: T) -> Result<Response, ApiError> 
     );
     Ok(response)
 }
+
+#[cfg(test)]
+mod web_tests {
+    use super::safe_next;
+
+    #[test]
+    fn next_path_is_local_and_cannot_escape_origin() {
+        assert_eq!(safe_next(Some("/account/orders")), "/account/orders");
+        assert_eq!(safe_next(Some("https://evil.example")), "/account");
+        assert_eq!(safe_next(Some("//evil.example/path")), "/account");
+        assert_eq!(safe_next(Some("/\\\\evil.example")), "/account");
+        assert_eq!(safe_next(Some("/account\\r\\nLocation: https://evil.example")), "/account");
+    }
+}
