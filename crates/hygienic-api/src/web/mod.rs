@@ -6,6 +6,7 @@ use axum::{
 };
 use hygienic_web::{CategoryView, DiscoverPage, DomainView, HomePage, MessagePage, ProductCard, ProductPage, VariantView};
 use serde::Deserialize;
+use tower_http::services::ServeDir;
 use sqlx::Row;
 
 use crate::{
@@ -18,6 +19,7 @@ pub mod status;
 
 pub fn router() -> Router<AppState> {
     Router::new()
+        .nest_service("/static", ServeDir::new("static"))
         .route("/", get(home))
         .route("/discover", get(discover))
         .route("/search", get(search))
