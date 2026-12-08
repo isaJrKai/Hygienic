@@ -1,0 +1,23 @@
+{% extends "layout/base.html" %}
+{% block content %}
+<section class="page-intro">
+  <p class="eyebrow">CHECKOUT · STEP 3 OF 3</p>
+  <h1>Your order has been created</h1>
+  <p>Payment is not yet confirmed. Hygienic updates the order only after a verified provider result.</p>
+</section>
+<div class="payment-pending-list">
+  {% for order in orders %}
+  <article class="payment-order-card">
+    <div class="payment-order-head"><div><p class="eyebrow">ORDER</p><h2>{{ order.order_number }}</h2></div><span class="status-pill status-warning">{{ order.status_label }}</span></div>
+    <div class="payment-order-details"><div><small>Amount</small><strong>{{ order.amount }}</strong></div><div><small>Payment method</small><strong>{{ order.provider }}</strong></div></div>
+    <p class="payment-reference">Reference: <strong>{{ order.reference }}</strong></p>
+    {% if order.provider == "Cash on delivery" %}
+      <p>Cash on delivery was selected. The shop still needs to process and confirm the order.</p>
+    {% else %}
+      <p>Keep this reference. Do not treat the order as paid until the status changes to “Payment confirmed”.</p>
+    {% endif %}
+  </article>
+  {% endfor %}
+</div>
+<a class="button" href="/account">Go to your account</a>
+{% endblock %}
