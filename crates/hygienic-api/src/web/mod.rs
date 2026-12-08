@@ -1649,7 +1649,7 @@ async fn confirm_checkout_quote(
     if let Some(quote_id) = refresh_expired_quote(&state, &ctx, form.quote_id).await? {
         return Ok(Redirect::to(&format!("/checkout/review?quote_id={quote_id}&refreshed=true")).into_response());
     }
-    crate::quote::confirm_quote(State(state), crate::http::extract::Authenticated(ctx), Path(form.quote_id)).await?;
+    let _ = crate::quote::confirm_quote(State(state), crate::http::extract::Authenticated(ctx), Path(form.quote_id)).await?;
     Ok(Redirect::to(&format!("/checkout/review?quote_id={}", form.quote_id)).into_response())
 }
 
@@ -2461,60 +2461,6 @@ async fn revoke_agent_from_form(
     crate::agentapi::service::revoke_agent(&mut tx, agent_id).await?;
     tx.commit().await?;
     Ok(Redirect::to("/account/agents").into_response())
-}
-
-async fn shop_entry(
-    State(state): State<AppState>,
-    crate::http::extract::OptionalAuth(optional): crate::http::extract::OptionalAuth,
-) -> Result<Response, ApiError> {
-    let Some(ctx) = optional else {
-        return render(MessagePage {
-            title: "For shops".into(),
-            description: "Bring your shop to Hygienic.".into(),
-            heading: "Bring your shop to Hygienic".into(),
-            message: "Sign in or register your shop to begin.".into(),
-            action_href: "/sign-in?next=%2Fshop".into(),
-            action_label: "Sign in".into(),
-        });
-    };
-    let user_id = ctx.user_id().ok_or(ApiError::Unauthorized)?;
-    let mut tx = state.pool.begin().await?;
-    let ctx = crate::db::rls::enrich_user_context(&mut tx, &ctx).await?;
-    crate::db::rls::set_request_context(&mut tx, &ctx).await?;
-    let rows = sqlx::query(
-        "SELECT v.name, v.slug::text AS slug, v.status::text AS status, v.division::text AS division
-         FROM app.vendor_members vm JOIN app.vendors v ON v.id = vm.vendor_id
-         WHERE vm.user_id = $1 ORDER BY vm.created_at"
-    ).bind(user_id).fetch_all(&mut *tx).await?;
-    tx.commit().await?;
-    if rows.is_empty() {
-        return render(MessagePage {
-            title: "For shops".into(),
-            description: "Register your shop on Hygienic.".into(),
-            heading: "Start selling on Hygienic".into(),
-            message: "Create your shop profile. It will be reviewed before products can be published.".into(),
-            action_href: "/shop/register".into(),
-            action_label: "Register your shop".into(),
-        });
-    }
-    if rows.len() == 1 {
-        return Ok(Redirect::to("/shop/dashboard").into_response());
-    }
-    let vendors = rows.into_iter().map(|row| {
-        let slug: String = row.get("slug");
-        VendorSummaryView {
-            name: row.get("name"),
-            slug: slug.clone(),
-            status: row.get("status"),
-            division: row.get("division"),
-            href: "/shop/dashboard".into(),
-        }
-    }).collect();
-    render_private(ShopPortalPage {
-        title: "Your shops".into(),
-        description: "Shops linked to your account.".into(),
-        vendors,
-    })
 }
 
 async fn vendor_register_page(
