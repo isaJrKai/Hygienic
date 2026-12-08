@@ -641,6 +641,13 @@ pub struct SpecialistServicesPage {
     pub services: Vec<SpecialistServiceView>,
 }
 
+#[derive(Template)]
+#[template(path = "pages/help.html")]
+pub struct HelpPage {
+    pub title: String,
+    pub description: String,
+}
+
 pub trait PageTemplate {
     fn render_html(&self) -> Result<String, askama::Error>;
 }
