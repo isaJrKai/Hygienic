@@ -1597,11 +1597,58 @@ async fn checkout_review(
     Ok(response)
 }
 
+async fn refresh_expired_quote(
+    state: &AppState,
+    ctx: &crate::auth::context::RequestContext,
+    quote_id: uuid::Uuid,
+) -> Result<Option<uuid::Uuid>, ApiError> {
+    let user_id = ctx.user_id().ok_or(ApiError::Unauthorized)?;
+    let mut tx = state.pool.begin().await?;
+    let ctx = crate::db::rls::enrich_user_context(&mut tx, ctx).await?;
+    crate::db::rls::set_request_context(&mut tx, &ctx).await?;
+    let row = sqlx::query(
+        "SELECT address_id, payment_method, status, expires_at
+         FROM app.quotes WHERE id = $1 AND user_id = $2"
+    )
+    .bind(quote_id)
+    .bind(user_id)
+    .fetch_optional(&mut *tx)
+    .await?
+    .ok_or(ApiError::NotFound)?;
+    let address_id: uuid::Uuid = row.get("address_id");
+    let payment_method: String = row.get("payment_method");
+    let status: String = row.get("status");
+    let expires_at: chrono::DateTime<chrono::Utc> = row.get("expires_at");
+    tx.commit().await?;
+
+    if expires_at > chrono::Utc::now() && status != "expired" {
+        return Ok(None);
+    }
+
+    let payment_method = match payment_method.as_str() {
+        "mtn_momo" => crate::quote::dto::PaymentMethod::MtnMomo,
+        "airtel_money" => crate::quote::dto::PaymentMethod::AirtelMoney,
+        "cash_on_delivery" => crate::quote::dto::PaymentMethod::CashOnDelivery,
+        _ => return Err(ApiError::Validation("The previous payment method is no longer supported. Return to checkout and choose another method.".into())),
+    };
+    let refreshed = crate::quote::create_quote(
+        State(state.clone()),
+        crate::http::extract::Authenticated(ctx),
+        crate::http::extract::IdempotencyKey(Some(uuid::Uuid::new_v4().to_string())),
+        Json(crate::quote::dto::CreateQuoteRequest { address_id, payment_method }),
+    )
+    .await?;
+    Ok(Some(refreshed.0.data.quote_id))
+}
+
 async fn confirm_checkout_quote(
     State(state): State<AppState>,
     crate::http::extract::Authenticated(ctx): crate::http::extract::Authenticated,
     Form(form): Form<ConfirmQuoteForm>,
 ) -> Result<Response, ApiError> {
+    if let Some(quote_id) = refresh_expired_quote(&state, &ctx, form.quote_id).await? {
+        return Ok(Redirect::to(&format!("/checkout/review?quote_id={quote_id}&refreshed=true")).into_response());
+    }
     crate::quote::confirm_quote(State(state), crate::http::extract::Authenticated(ctx), Path(form.quote_id)).await?;
     Ok(Redirect::to(&format!("/checkout/review?quote_id={}", form.quote_id)).into_response())
 }
@@ -1658,6 +1705,9 @@ async fn place_checkout_order(
     crate::http::extract::Authenticated(ctx): crate::http::extract::Authenticated,
     Form(form): Form<PlaceOrderForm>,
 ) -> Result<Response, ApiError> {
+    if let Some(quote_id) = refresh_expired_quote(&state, &ctx, form.quote_id).await? {
+        return Ok(Redirect::to(&format!("/checkout/review?quote_id={quote_id}&refreshed=true")).into_response());
+    }
     let payer_phone_e164 = crate::phone::normalise_ug(&form.payer_phone)?;
     let payer_masked = mask_payer_phone(&payer_phone_e164);
     if form.idempotency_key.len() < 8 || form.idempotency_key.len() > 128 {
