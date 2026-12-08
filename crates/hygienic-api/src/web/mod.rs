@@ -246,7 +246,7 @@ async fn csrf_middleware(
 
     if existing_csrf.is_none() {
         let secure = if state.settings.app.env == "production" { "; Secure" } else { "" };
-        if let Ok(value) = HeaderValue::from_str(&format!("hyg_csrf={csrf_cookie}; SameSite=Lax; Path=/; Max-Age=2592000{secure}")) {
+        if let Ok(value) = HeaderValue::from_str(&format!("hyg_csrf={csrf_cookie}; HttpOnly; SameSite=Lax; Path=/; Max-Age=2592000{secure}")) {
             response.headers_mut().append(header::SET_COOKIE, value);
         }
     }
@@ -289,7 +289,7 @@ async fn csrf_middleware(
         output.push_str(&html[cursor..]);
         let mut output = output;
         if !output.contains("hx-headers=") {
-            output = output.replacen("<body", &format!("<body hx-headers='{{\\\"x-csrf-token\\\":\\\"{csrf_signature}\\\"}}'"), 1);
+            output = output.replacen("<body", &format!("<body hx-headers='{{\"x-csrf-token\":\"{csrf_signature}\"}}'"), 1);
         }
         let mut response = Response::from_parts(parts, Body::from(output));
         response.headers_mut().remove(header::CONTENT_LENGTH);
