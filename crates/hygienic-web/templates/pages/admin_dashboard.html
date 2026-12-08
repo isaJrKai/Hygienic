@@ -1,0 +1,11 @@
+{% extends "layout/base.html" %}
+{% block content %}
+<section class="page-intro"><p class="eyebrow">ADMINISTRATION</p><h1>Moderation</h1><p>Review submissions and sensitive account changes.</p></section>
+<nav class="portal-nav" aria-label="Admin queues"><a href="/admin/vendors">Vendors</a><a href="/admin/specialists">Specialists</a><a href="/admin/products">Products</a><a href="/admin/payout-destination-changes">Payout changes</a></nav>
+<section class="vendor-metrics">
+<a href="/admin/vendors"><span>Vendors awaiting review</span><strong>{{ vendors_pending }}</strong></a>
+<a href="/admin/specialists"><span>Specialists awaiting review</span><strong>{{ specialists_pending }}</strong></a>
+<a href="/admin/products"><span>Products awaiting review</span><strong>{{ products_pending }}</strong></a>
+<a href="/admin/payout-destination-changes"><span>Payout changes awaiting review</span><strong>{{ payout_changes_pending }}</strong></a>
+</section>
+{% endblock %}
