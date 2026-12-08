@@ -146,8 +146,7 @@ async fn csrf_middleware(mut request: Request<Body>, next: Next) -> Response {
         }
         output.push_str(&html[cursor..]);
         let mut response = Response::from_parts(parts, Body::from(output));
-        response.headers_mut().insert(header::CONTENT_LENGTH,
-            HeaderValue::from_str(&response.body().size_hint().lower().to_string()).unwrap_or_else(|_| HeaderValue::from_static("0")));
+        response.headers_mut().remove(header::CONTENT_LENGTH);
         response
     } else {
         response
