@@ -8,12 +8,13 @@ use axum::{
     Router,
 };
 use hygienic_web::{
-    AccountPage, AddressPage, AddressView, CartItemView, CartPage, CategoryView, DeliveryZoneView, DiscoverPage, DomainView, HomePage, MessagePage, OrderDetailPage, OrderItemView, OrdersPage, OrderView, PaymentPendingPage, PaymentStatusFragment, PendingOrderView, ProductCard, ProductPage, ReviewLineView, ReviewPage, ReviewVendorView,
+    AccountPage, AddressPage, AddressView, BookingStatusFragment, BookingView, BookingsPage, CartItemView, CartPage, CategoryView, ConsultMessageView, ConsultRoomPage, DeliveryZoneView, DiscoverPage, DomainView, HomePage, MessageItemFragment, MessageListFragment, MessagePage, OrderDetailPage, OrderItemView, OrdersPage, OrderView, PaymentPendingPage, PaymentStatusFragment, PendingOrderView, ProductCard, ProductPage, ReviewLineView, ReviewPage, ReviewVendorView,
     SearchResultsFragment, SignInPage, SpecialistsPage, SpecialistCardView,
     SpecialistProfilePage, SpecialistServiceView, SlotGridPage, SlotView, VerifyPage, ShopPage, ShopPortalPage, VendorSummaryView,
     VariantView,
 };
 use serde::Deserialize;
+use validator::Validate;
 use axum::http::{header, HeaderMap, HeaderValue, StatusCode};
 use axum::Json;
 use subtle::ConstantTimeEq;
@@ -58,6 +59,13 @@ pub fn router() -> Router<AppState> {
         .route("/consult", get(consult))
         .route("/consult/:specialist_slug", get(specialist_profile))
         .route("/partials/specialists/:specialist_id/slots", get(specialist_slots))
+        .route("/consult/:specialist_slug/book", post(create_booking))
+        .route("/bookings", get(bookings_page))
+        .route("/bookings/:booking_id", get(consult_room))
+        .route("/partials/bookings/:booking_id/messages", get(booking_messages))
+        .route("/bookings/:booking_id/messages", post(send_booking_message))
+        .route("/bookings/:booking_id/review", post(review_booking))
+        .route("/partials/bookings/:booking_id/status", get(booking_status))
         .route("/help", get(help_placeholder))
         .route("/shop", get(shop_portal))
         .route("/shop/:vendor_slug", get(shopfront))
@@ -580,7 +588,7 @@ async fn specialist_slots(
         start_utc: slot.slot_start.to_rfc3339(),
         label: slot.slot_start.with_timezone(&kampala).format("%a, %d %b · %H:%M").to_string(),
     }).collect();
-    render(SlotGridPage { slots })
+    render(SlotGridPage { slots, specialist_id: specialist_id.to_string(), service_id: query.service_id.to_string(), idempotency_key: uuid::Uuid::new_v4().to_string() })
 }
 
 #[derive(Debug, Deserialize, Default)]
@@ -714,6 +722,259 @@ async fn account(
         header::CACHE_CONTROL,
         HeaderValue::from_static("no-store"),
     );
+    Ok(response)
+}
+
+#[derive(Debug, Deserialize)]
+struct BookingForm {
+    specialist_id: uuid::Uuid,
+    service_id: uuid::Uuid,
+    scheduled_start: chrono::DateTime<chrono::Utc>,
+    payment_method: String,
+    reason: String,
+    age_confirmed: Option<String>,
+    guardian_user_id: Option<uuid::Uuid>,
+    payer_phone: Option<String>,
+    idempotency_key: String,
+}
+
+async fn create_booking(
+    State(state): State<AppState>,
+    Path(specialist_slug): Path<String>,
+    crate::http::extract::Authenticated(ctx): crate::http::extract::Authenticated,
+    Form(form): Form<BookingForm>,
+) -> Result<Response, ApiError> {
+    if form.idempotency_key.len() < 8 || form.idempotency_key.len() > 128 ||
+        !form.idempotency_key.chars().all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '_') {
+        return Err(ApiError::Validation("Booking submission key is invalid. Reload the availability list.".into()));
+    }
+    let specialist_matches: bool = sqlx::query_scalar(
+        "SELECT EXISTS(SELECT 1 FROM app.specialists WHERE id = $1 AND slug::text = $2 AND status = 'approved' AND deleted_at IS NULL)"
+    ).bind(form.specialist_id).bind(&specialist_slug).fetch_one(&state.pool).await?;
+    if !specialist_matches { return Err(ApiError::NotFound); }
+    let payload = crate::consultations::dto::CreateBookingRequest {
+        specialist_id: form.specialist_id,
+        service_id: form.service_id,
+        category_id: None,
+        scheduled_start: form.scheduled_start,
+        payment_method: form.payment_method,
+        reason: form.reason,
+        age_confirmed: form.age_confirmed.is_some(),
+        guardian_user_id: form.guardian_user_id,
+        payer_phone: form.payer_phone,
+    };
+    payload.validate()?;
+    let hash = crate::db::idempotency::request_hash(&serde_json::to_vec(&payload).unwrap_or_default());
+    let mut tx = state.pool.begin().await?;
+    let ctx = crate::db::rls::enrich_user_context(&mut tx, &ctx).await?;
+    crate::db::rls::set_request_context(&mut tx, &ctx).await?;
+    if let Some(saved) = crate::db::idempotency::reserve(&mut tx, &ctx, &form.idempotency_key, &hash).await? {
+        let booking: crate::consultations::dto::BookingCreatedDto = serde_json::from_value(saved)
+            .map_err(|error| ApiError::Internal(anyhow::anyhow!(error)))?;
+        tx.commit().await?;
+        return Ok(Redirect::to(&format!("/bookings/{}", booking.booking_id)).into_response());
+    }
+    let booking = crate::consultations::service::create_booking(&mut tx, &state.cipher, &ctx, payload).await?;
+    crate::db::idempotency::store_response(
+        &mut tx, &ctx, &form.idempotency_key, 200,
+        &serde_json::to_value(&booking).map_err(|error| ApiError::Internal(anyhow::anyhow!(error)))?
+    ).await?;
+    tx.commit().await?;
+    Ok(Redirect::to(&format!("/bookings/{}", booking.booking_id)).into_response())
+}
+
+async fn bookings_page(
+    State(state): State<AppState>,
+    crate::http::extract::Authenticated(ctx): crate::http::extract::Authenticated,
+) -> Result<Response, ApiError> {
+    let mut tx = state.pool.begin().await?;
+    let ctx = crate::db::rls::enrich_user_context(&mut tx, &ctx).await?;
+    crate::db::rls::set_request_context(&mut tx, &ctx).await?;
+    let bookings = crate::consultations::service::list_bookings(&mut tx).await?;
+    tx.commit().await?;
+    let kampala = chrono::FixedOffset::east_opt(3 * 60 * 60).expect("valid Kampala offset");
+    let bookings = bookings.into_iter().map(|booking| {
+        let status = booking.status.as_str();
+        let scheduled = booking.scheduled_start
+            .map(|value| value.with_timezone(&kampala).format("%a, %d %b %Y · %H:%M EAT").to_string())
+            .unwrap_or_else(|| "Time to be arranged".into());
+        BookingView {
+            id: booking.id.to_string(),
+            booking_number: booking.booking_number,
+            specialist_name: booking.specialist_name,
+            service_title: booking.service_title,
+            mode: booking.mode,
+            status_label: crate::web::status::booking_label(status).into(),
+            status_class: format!("status-{}", crate::web::status::booking_status_class(status)),
+            scheduled,
+            price: format!("UGX {}", booking.price_ugx),
+            href: format!("/bookings/{}", booking.id),
+        }
+    }).collect();
+    render_private(BookingsPage {
+        title: "Your consultations".into(),
+        description: "Your private consultation bookings.".into(),
+        bookings,
+    })
+}
+
+async fn load_booking_context(
+    tx: &mut sqlx::Transaction<'_, sqlx::Postgres>,
+    user_id: uuid::Uuid,
+    booking_id: uuid::Uuid,
+) -> Result<sqlx::postgres::PgRow, ApiError> {
+    sqlx::query(
+        "SELECT b.id, b.booking_number, b.status::text AS status, b.mode::text AS mode,
+                b.scheduled_start, b.price_ugx, s.display_name AS specialist_name,
+                cs.title AS service_title
+         FROM app.bookings b
+         JOIN app.specialists s ON s.id = b.specialist_id
+         JOIN app.consult_services cs ON cs.id = b.service_id
+         WHERE b.id = $1 AND (b.client_user_id = $2 OR s.user_id = $2)"
+    ).bind(booking_id).bind(user_id).fetch_optional(&mut **tx).await?.ok_or(ApiError::NotFound)
+}
+
+async fn consult_room(
+    State(state): State<AppState>,
+    crate::http::extract::Authenticated(ctx): crate::http::extract::Authenticated,
+    Path(booking_id): Path<uuid::Uuid>,
+) -> Result<Response, ApiError> {
+    let user_id = ctx.user_id().ok_or(ApiError::Unauthorized)?;
+    let mut tx = state.pool.begin().await?;
+    let ctx = crate::db::rls::enrich_user_context(&mut tx, &ctx).await?;
+    crate::db::rls::set_request_context(&mut tx, &ctx).await?;
+    let row = load_booking_context(&mut tx, user_id, booking_id).await?;
+    let status: String = row.get("status");
+    let messages = if matches!(status.as_str(), "confirmed" | "in_progress" | "completed") {
+        crate::consultations::service::list_messages(&mut tx, &state.cipher, booking_id).await?
+    } else { Vec::new() };
+    tx.commit().await?;
+    let kampala = chrono::FixedOffset::east_opt(3 * 60 * 60).expect("valid Kampala offset");
+    let scheduled: Option<chrono::DateTime<chrono::Utc>> = row.get("scheduled_start");
+    let messages = messages.into_iter().map(|message| ConsultMessageView {
+        sender_label: if message.sender_role == "specialist" { "Specialist".into() } else { "You".into() },
+        sent_at: message.created_at.with_timezone(&kampala).format("%d %b · %H:%M").to_string(),
+        body: message.body,
+    }).collect();
+    let mut response = render(ConsultRoomPage {
+        title: "Private consultation".into(),
+        description: "Your private consultation room.".into(),
+        booking_id: booking_id.to_string(),
+        booking_number: row.get("booking_number"),
+        specialist_name: row.get("specialist_name"),
+        service_title: row.get("service_title"),
+        mode: row.get("mode"),
+        status_label: crate::web::status::booking_label(&status).into(),
+        status_class: format!("status-{}", crate::web::status::booking_status_class(&status)),
+        scheduled: scheduled.map(|value| value.with_timezone(&kampala).format("%a, %d %b %Y · %H:%M EAT").to_string()).unwrap_or_else(|| "Time to be arranged".into()),
+        price: format!("UGX {}", row.get::<i64, _>("price_ugx")),
+        messages,
+        can_message: matches!(status.as_str(), "confirmed" | "in_progress"),
+        pending_payment: status == "pending_payment",
+        completed: status == "completed",
+    })?;
+    response.headers_mut().insert(header::CACHE_CONTROL, HeaderValue::from_static("no-store"));
+    response.headers_mut().insert(header::REFERRER_POLICY, HeaderValue::from_static("no-referrer"));
+    Ok(response)
+}
+
+async fn booking_messages(
+    State(state): State<AppState>,
+    crate::http::extract::Authenticated(ctx): crate::http::extract::Authenticated,
+    Path(booking_id): Path<uuid::Uuid>,
+) -> Result<Response, ApiError> {
+    let user_id = ctx.user_id().ok_or(ApiError::Unauthorized)?;
+    let mut tx = state.pool.begin().await?;
+    let ctx = crate::db::rls::enrich_user_context(&mut tx, &ctx).await?;
+    crate::db::rls::set_request_context(&mut tx, &ctx).await?;
+    let row = load_booking_context(&mut tx, user_id, booking_id).await?;
+    let status: String = row.get("status");
+    let messages = if matches!(status.as_str(), "confirmed" | "in_progress" | "completed") {
+        crate::consultations::service::list_messages(&mut tx, &state.cipher, booking_id).await?
+    } else { Vec::new() };
+    tx.commit().await?;
+    let kampala = chrono::FixedOffset::east_opt(3 * 60 * 60).expect("valid Kampala offset");
+    let messages = messages.into_iter().map(|message| ConsultMessageView {
+        sender_label: if message.sender_role == "specialist" { "Specialist".into() } else { "You".into() },
+        sent_at: message.created_at.with_timezone(&kampala).format("%d %b · %H:%M").to_string(),
+        body: message.body,
+    }).collect();
+    let mut response = render(MessageListFragment { messages })?;
+    response.headers_mut().insert(header::CACHE_CONTROL, HeaderValue::from_static("no-store"));
+    response.headers_mut().insert(header::REFERRER_POLICY, HeaderValue::from_static("no-referrer"));
+    Ok(response)
+}
+
+#[derive(Debug, Deserialize)]
+struct SendMessageForm { body: String }
+
+async fn send_booking_message(
+    State(state): State<AppState>,
+    crate::http::extract::Authenticated(ctx): crate::http::extract::Authenticated,
+    Path(booking_id): Path<uuid::Uuid>,
+    headers: HeaderMap,
+    Form(form): Form<SendMessageForm>,
+) -> Result<Response, ApiError> {
+    let payload = crate::consultations::dto::SendMessageRequest { body: form.body, attachment_key: None };
+    payload.validate()?;
+    let mut tx = state.pool.begin().await?;
+    let ctx = crate::db::rls::enrich_user_context(&mut tx, &ctx).await?;
+    crate::db::rls::set_request_context(&mut tx, &ctx).await?;
+    let message = crate::consultations::service::send_message(&mut tx, &state.cipher, &ctx, booking_id, payload).await?;
+    tx.commit().await?;
+    if headers.contains_key("hx-request") {
+        let kampala = chrono::FixedOffset::east_opt(3 * 60 * 60).expect("valid Kampala offset");
+        let item = ConsultMessageView {
+            sender_label: "You".into(),
+            sent_at: message.created_at.with_timezone(&kampala).format("%d %b · %H:%M").to_string(),
+            body: message.body,
+        };
+        return render(MessageItemFragment { message: item });
+    }
+    Ok(Redirect::to(&format!("/bookings/{booking_id}")).into_response())
+}
+
+#[derive(Debug, Deserialize)]
+struct ReviewBookingForm { rating: i16, body: Option<String> }
+
+async fn review_booking(
+    State(state): State<AppState>,
+    crate::http::extract::Authenticated(ctx): crate::http::extract::Authenticated,
+    Path(booking_id): Path<uuid::Uuid>,
+    Form(form): Form<ReviewBookingForm>,
+) -> Result<Response, ApiError> {
+    let payload = crate::consultations::dto::ConsultReviewRequest { rating: form.rating, body: form.body };
+    payload.validate()?;
+    let mut tx = state.pool.begin().await?;
+    let ctx = crate::db::rls::enrich_user_context(&mut tx, &ctx).await?;
+    crate::db::rls::set_request_context(&mut tx, &ctx).await?;
+    crate::consultations::service::review(&mut tx, &ctx, booking_id, payload).await?;
+    tx.commit().await?;
+    Ok(Redirect::to(&format!("/bookings/{booking_id}")).into_response())
+}
+
+async fn booking_status(
+    State(state): State<AppState>,
+    crate::http::extract::Authenticated(ctx): crate::http::extract::Authenticated,
+    Path(booking_id): Path<uuid::Uuid>,
+) -> Result<Response, ApiError> {
+    let user_id = ctx.user_id().ok_or(ApiError::Unauthorized)?;
+    let mut tx = state.pool.begin().await?;
+    let ctx = crate::db::rls::enrich_user_context(&mut tx, &ctx).await?;
+    crate::db::rls::set_request_context(&mut tx, &ctx).await?;
+    let row = load_booking_context(&mut tx, user_id, booking_id).await?;
+    tx.commit().await?;
+    let status: String = row.get("status");
+    let (label, detail, terminal) = match status.as_str() {
+        "confirmed" => ("Confirmed".to_string(), "Your consultation is confirmed.".to_string(), true),
+        "in_progress" => ("In progress".to_string(), "Your consultation is in progress.".to_string(), true),
+        "completed" => ("Completed".to_string(), "This consultation is complete.".to_string(), true),
+        "failed" => ("Payment did not go through".to_string(), "The payment was not completed.".to_string(), true),
+        "cancelled" => ("Cancelled".to_string(), "This booking is no longer active.".to_string(), true),
+        _ => ("Waiting for your payment".to_string(), "We are waiting for a verified payment result.".to_string(), false),
+    };
+    let mut response = render(BookingStatusFragment { label, detail, terminal })?;
+    response.headers_mut().insert(header::CACHE_CONTROL, HeaderValue::from_static("no-store"));
     Ok(response)
 }
 
