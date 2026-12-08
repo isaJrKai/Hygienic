@@ -15,7 +15,7 @@
       <fieldset class="variant-list"><legend>Choose a size or pack</legend>
         {% for variant in variants %}
         <label class="variant-option">
-          <input type="radio" name="variant_id" value="{{ variant.id }}" {% if loop.first %}checked{% endif %} {% if variant.disabled %}disabled{% endif %} required>
+          <input type="radio" name="variant_id" value="{{ variant.id }}" {% if variant.selected %}checked{% endif %} {% if variant.disabled %}disabled{% endif %} required>
           <span><strong>{{ variant.label }}</strong><small>{{ variant.availability }}</small></span>
           <b>{{ variant.price }}</b>
         </label>
