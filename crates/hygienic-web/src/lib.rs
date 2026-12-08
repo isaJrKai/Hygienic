@@ -58,6 +58,7 @@ pub struct ProductPage {
     pub brand: String,
     pub vendor_name: String,
     pub vendor_slug: String,
+    pub product_slug: String,
     pub hero_image: String,
     pub image_alt: String,
     pub product_description: String,
