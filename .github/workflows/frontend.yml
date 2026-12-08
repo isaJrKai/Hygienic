@@ -33,7 +33,7 @@ jobs:
       - name: Install frontend dependencies
         working-directory: frontend
         run: |
-          if [ -f package-lock.json ]; then npm ci --ignore-scripts; else npm install --ignore-scripts; fi
+          if [ -f package-lock.json ] && npm ci --ignore-scripts; then :; else npm install --ignore-scripts; fi
       - name: Commit generated lockfile when bootstrapping
         if: github.event_name == 'pull_request'
         run: |
