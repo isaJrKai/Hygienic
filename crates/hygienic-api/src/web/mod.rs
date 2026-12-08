@@ -16,7 +16,6 @@ use hygienic_web::{
 use serde::Deserialize;
 use axum::http::{header, HeaderMap, HeaderValue, StatusCode};
 use axum::Json;
-use rand::RngCore;
 use subtle::ConstantTimeEq;
 use sqlx::Row;
 use tower_http::services::ServeDir;
@@ -802,15 +801,14 @@ async fn verify_email_code(
     };
     let secure = if state.settings.app.env == "production" { "; Secure" } else { "" };
     let access_age = session.expires_in.clamp(60, 3600);
-    let mut csrf_bytes = [0_u8; 32];
-    rand::thread_rng().fill_bytes(&mut csrf_bytes);
-    use base64::Engine;
-    let csrf = base64::engine::general_purpose::URL_SAFE_NO_PAD.encode(csrf_bytes);
+    let csrf_key = crate::csrf::key_from_env().map_err(|error| ApiError::Internal(anyhow::anyhow!(error)))?;
+    let (csrf, csrf_signature) = crate::csrf::issue(&csrf_key);
     let mut response = Redirect::to(&safe_next(form.next.as_deref())).into_response();
     for cookie in [
         format!("hyg_at={}; HttpOnly; SameSite=Lax; Path=/; Max-Age={}{}", session.access_token, access_age, secure),
         format!("hyg_rt={}; HttpOnly; SameSite=Lax; Path=/; Max-Age=2592000{}", session.refresh_token, secure),
         format!("hyg_csrf={}; SameSite=Lax; Path=/; Max-Age=2592000{}", csrf, secure),
+        format!("hyg_csrf_sig={}; SameSite=Lax; Path=/; Max-Age=2592000{}", csrf_signature, secure),
     ] {
         let value = HeaderValue::from_str(&cookie).map_err(|error| ApiError::Internal(anyhow::anyhow!(error)))?;
         response.headers_mut().append(header::SET_COOKIE, value);
@@ -825,7 +823,8 @@ async fn refresh_session(
     let refresh_token = header_cookie(&headers, "hyg_rt").ok_or(ApiError::Unauthorized)?;
     let csrf_cookie = header_cookie(&headers, "hyg_csrf").ok_or(ApiError::Unauthorized)?;
     let csrf_header = headers.get("x-csrf-token").and_then(|value| value.to_str().ok());
-    let csrf_matches = csrf_header.is_some_and(|value| value.as_bytes() == csrf_cookie.as_bytes());
+    let csrf_key = crate::csrf::key_from_env().map_err(|_| ApiError::Forbidden)?;
+    let csrf_matches = csrf_header.is_some_and(|value| crate::csrf::verify(&csrf_key, &csrf_cookie, value));
     let expected_origin = state.settings.app.base_url.origin().ascii_serialization();
     let origin_matches = headers.get(header::ORIGIN).and_then(|value| value.to_str().ok()) == Some(expected_origin.as_str());
     if !csrf_matches || !origin_matches {
@@ -869,7 +868,7 @@ async fn sign_out(
 ) -> Response {
     let secure = if state.settings.app.env == "production" { "; Secure" } else { "" };
     let mut response = Redirect::to("/").into_response();
-    for name in ["hyg_at", "hyg_rt", "hyg_csrf"] {
+    for name in ["hyg_at", "hyg_rt", "hyg_csrf", "hyg_csrf_sig"] {
         if let Ok(value) = HeaderValue::from_str(&format!("{name}=; HttpOnly; SameSite=Lax; Path=/; Max-Age=0{secure}")) {
             response.headers_mut().append(header::SET_COOKIE, value);
         }
