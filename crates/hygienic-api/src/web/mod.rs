@@ -13,7 +13,7 @@ use hygienic_web::{
     AccountPage, AddressPage, AddressView, AdminDashboardPage, AdminQueueItem, AdminQueuePage,
     AdminSensitivePage, AgentCreatedPage, AgentSummaryView, AgentsPage, AvailabilityRuleView,
     BookingStatusFragment, BookingView, BookingsPage, CartItemView, CartPage, CategoryView,
-    ConsultMessageView, ConsultRoomPage, DeliveryZoneView, DiscoverPage, DomainView, HomePage,
+    ConsultMessageView, ConsultRoomPage, DeliveryZoneView, DiscoverPage, DomainView, HomePage, HelpPage,
     MessageItemFragment, MessageListFragment, MessagePage, OrderDetailPage, OrderItemView,
     OrderView, OrdersPage, PaymentPendingPage, PaymentStatusFragment, PendingOrderView,
     ProductCard, ProductPage, ReviewLineView, ReviewPage, ReviewVendorView, SearchResultsFragment,
@@ -3643,13 +3643,9 @@ async fn submit_vendor_product(
 }
 
 async fn help_placeholder() -> Result<Response, ApiError> {
-    render(MessagePage {
-        title: "Help".into(),
-        description: "Hygienic help and support.".into(),
-        heading: "How can we help?".into(),
-        message: "Support information will be available here.".into(),
-        action_href: "/".into(),
-        action_label: "Back to home".into(),
+    render(HelpPage {
+        title: "Help and support".into(),
+        description: "Guidance for shopping, payments, orders and consultations on Hygienic.".into(),
     })
 }
 async fn shop_portal(
