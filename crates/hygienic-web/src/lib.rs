@@ -322,6 +322,9 @@ pub struct SlotView {
 #[template(path = "partials/slot_grid.html")]
 pub struct SlotGridPage {
     pub slots: Vec<SlotView>,
+    pub specialist_id: String,
+    pub service_id: String,
+    pub idempotency_key: String,
 }
 
 #[derive(Template)]
