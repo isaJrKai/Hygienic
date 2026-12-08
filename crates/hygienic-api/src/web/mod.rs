@@ -660,7 +660,7 @@ async fn sign_out(
 
 fn safe_next(value: Option<&str>) -> String {
     match value {
-        Some(path) if path.starts_with('/') && !path.starts_with("//") && !path.contains('\\') => path.to_string(),
+        Some(path) if path.starts_with('/') && !path.starts_with("//") && !path.contains('\\') && path.chars().all(|c| c.is_ascii_graphic()) => path.to_string(),
         _ => "/account".into(),
     }
 }
