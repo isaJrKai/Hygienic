@@ -8,7 +8,7 @@ use axum::{
     Router,
 };
 use hygienic_web::{
-    AccountPage, AdminDashboardPage, AdminQueueItem, AdminQueuePage, AdminSensitivePage, AgentCreatedPage, AgentSummaryView, AgentsPage, AddressPage, AddressView, BookingStatusFragment, BookingView, BookingsPage, CartItemView, CartPage, CategoryView, ConsultMessageView, ConsultRoomPage, DeliveryZoneView, DiscoverPage, DomainView, HomePage, MessageItemFragment, MessageListFragment, MessagePage, OrderDetailPage, OrderItemView, OrdersPage, OrderView, PaymentPendingPage, PaymentStatusFragment, PendingOrderView, ProductCard, ProductPage, ReviewLineView, ReviewPage, ReviewVendorView, ShopPage, ShopPortalPage, VendorCategoryView, VendorDashboardPage, VendorRegistrationPage, VendorSummaryView, VendorInventoryPage, VendorInventoryRow, VendorOrderRow, VendorOrdersPage, VendorProductFormPage, VendorProductRow, VendorProductsPage, VendorVariantRow, VendorVariantsPage,
+    AccountPage, AdminDashboardPage, AdminQueueItem, AdminQueuePage, AdminSensitivePage, AgentCreatedPage, AgentSummaryView, AgentsPage, AddressPage, AddressView, BookingStatusFragment, BookingView, BookingsPage, CartItemView, CartPage, CategoryView, ConsultMessageView, ConsultRoomPage, DeliveryZoneView, DiscoverPage, DomainView, HomePage, MessageItemFragment, MessageListFragment, MessagePage, OrderDetailPage, OrderItemView, OrdersPage, OrderView, PaymentPendingPage, PaymentStatusFragment, PendingOrderView, ProductCard, ProductPage, ReviewLineView, ReviewPage, ReviewVendorView, SpecialistAvailabilityPage, SpecialistBookingRow, SpecialistBookingsPage, SpecialistDashboardPage, SpecialistServicesPage, AvailabilityRuleView, ShopPage, ShopPortalPage, VendorCategoryView, VendorDashboardPage, VendorRegistrationPage, VendorSummaryView, VendorInventoryPage, VendorInventoryRow, VendorOrderRow, VendorOrdersPage, VendorProductFormPage, VendorProductRow, VendorProductsPage, VendorVariantRow, VendorVariantsPage,
     SearchResultsFragment, SignInPage, SpecialistsPage, SpecialistCardView,
     SpecialistProfilePage, SpecialistServiceView, SlotGridPage, SlotView, VerifyPage, ShopPage, ShopPortalPage, VendorSummaryView,
     VariantView,
@@ -45,6 +45,13 @@ pub fn router(state: AppState) -> Router<AppState> {
         .route("/account", get(account))
         .route("/account/agents", get(agents_page).post(create_agent_from_form))
         .route("/account/agents/:agent_id/revoke", post(revoke_agent_from_form))
+        .route("/practice", get(specialist_dashboard))
+        .route("/practice/bookings", get(specialist_bookings))
+        .route("/practice/bookings/:booking_id/start", post(specialist_start_booking))
+        .route("/practice/bookings/:booking_id/no-show", post(specialist_no_show))
+        .route("/practice/bookings/:booking_id/complete", post(specialist_complete_booking))
+        .route("/practice/services", get(specialist_services).post(specialist_create_service))
+        .route("/practice/availability", get(specialist_availability).post(specialist_add_availability))
         .route("/admin", get(admin_dashboard))
         .route("/admin/vendors", get(admin_queue_vendors))
         .route("/admin/specialists", get(admin_queue_specialists))
@@ -1701,6 +1708,272 @@ fn render_admin<T: hygienic_web::PageTemplate>(page: T) -> Result<Response, ApiE
         HeaderValue::from_static("noindex, nofollow"),
     );
     Ok(response)
+}
+
+async fn specialist_dashboard(
+    State(state): State<AppState>,
+    crate::http::extract::Authenticated(ctx): crate::http::extract::Authenticated,
+) -> Result<Response, ApiError> {
+    let mut tx = state.pool.begin().await?;
+    let ctx = crate::db::rls::enrich_user_context(&mut tx, &ctx).await?;
+    let actor = crate::db::rls::resolve_specialist_actor(&mut tx, &ctx).await?;
+    let dashboard = crate::specialists::repo::dashboard(&mut tx, actor.specialist_id).await?;
+    tx.commit().await?;
+    render_private(SpecialistDashboardPage {
+        title: "Specialist workspace".into(),
+        description: "Your consultation activity and service settings.".into(),
+        display_name: dashboard.display_name,
+        status: dashboard.status,
+        upcoming: dashboard.upcoming_bookings.to_string(),
+        active: dashboard.active_consultations.to_string(),
+        completed: dashboard.completed_consultations.to_string(),
+        rating: format!("{:.1}", dashboard.average_rating),
+        payable: format!("UGX {}", dashboard.payable_balance_ugx),
+    })
+}
+
+async fn specialist_bookings(
+    State(state): State<AppState>,
+    crate::http::extract::Authenticated(ctx): crate::http::extract::Authenticated,
+) -> Result<Response, ApiError> {
+    let mut tx = state.pool.begin().await?;
+    let ctx = crate::db::rls::enrich_user_context(&mut tx, &ctx).await?;
+    let actor = crate::db::rls::resolve_specialist_actor(&mut tx, &ctx).await?;
+    let rows = sqlx::query(
+        "SELECT b.id, b.booking_number, b.status::text AS status, b.mode::text AS mode,
+                b.scheduled_start, b.price_ugx, b.version, cs.title AS service_title,
+                split_part(p.display_name, ' ', 1) AS client_first_name
+         FROM app.bookings b
+         JOIN app.profiles p ON p.id = b.client_user_id
+         JOIN app.consult_services cs ON cs.id = b.service_id
+         WHERE b.specialist_id = $1
+         ORDER BY b.scheduled_start DESC NULLS LAST, b.created_at DESC LIMIT 100"
+    ).bind(actor.specialist_id).fetch_all(&mut *tx).await?;
+    tx.commit().await?;
+    let kampala = chrono::FixedOffset::east_opt(3 * 60 * 60).expect("valid Kampala offset");
+    let bookings = rows.into_iter().map(|row| {
+        let status: String = row.get("status");
+        let scheduled: Option<chrono::DateTime<chrono::Utc>> = row.get("scheduled_start");
+        SpecialistBookingRow {
+            id: row.get::<uuid::Uuid, _>("id").to_string(),
+            booking_number: row.get("booking_number"),
+            client_first_name: row.get("client_first_name"),
+            service_title: row.get("service_title"),
+            mode: row.get("mode"),
+            status: status.clone(),
+            status_class: format!("status-{}", crate::web::status::booking_status_class(&status)),
+            scheduled: scheduled.map(|value| value.with_timezone(&kampala).format("%a, %d %b · %H:%M EAT").to_string()).unwrap_or_else(|| "Time to be arranged".into()),
+            price: format!("UGX {}", row.get::<i64, _>("price_ugx")),
+            version: row.get::<i32, _>("version").to_string(),
+            can_start: status == "confirmed",
+            can_complete: status == "in_progress",
+            can_no_show: status == "confirmed",
+        }
+    }).collect();
+    render_private(SpecialistBookingsPage {
+        title: "Consultation bookings".into(),
+        description: "Bookings assigned to your specialist account.".into(),
+        bookings,
+    })
+}
+
+#[derive(Debug, Deserialize)]
+struct SpecialistBookingVersionForm { expected_version: i32, reason: Option<String> }
+
+async fn specialist_start_booking(
+    State(state): State<AppState>,
+    crate::http::extract::Authenticated(ctx): crate::http::extract::Authenticated,
+    Path(booking_id): Path<uuid::Uuid>,
+    Form(form): Form<SpecialistBookingVersionForm>,
+) -> Result<Response, ApiError> {
+    let mut tx = state.pool.begin().await?;
+    let ctx = crate::db::rls::enrich_user_context(&mut tx, &ctx).await?;
+    let actor = crate::db::rls::resolve_specialist_actor(&mut tx, &ctx).await?;
+    crate::consultations::service::change_status(
+        &mut tx, &state.cipher, &actor.ctx, booking_id,
+        crate::consultations::dto::BookingStatusRequest {
+            status: "in_progress".into(), expected_version: form.expected_version, reason: None,
+        }
+    ).await?;
+    tx.commit().await?;
+    Ok(Redirect::to("/practice/bookings").into_response())
+}
+
+async fn specialist_no_show(
+    State(state): State<AppState>,
+    crate::http::extract::Authenticated(ctx): crate::http::extract::Authenticated,
+    Path(booking_id): Path<uuid::Uuid>,
+    Form(form): Form<SpecialistBookingVersionForm>,
+) -> Result<Response, ApiError> {
+    let mut tx = state.pool.begin().await?;
+    let ctx = crate::db::rls::enrich_user_context(&mut tx, &ctx).await?;
+    let actor = crate::db::rls::resolve_specialist_actor(&mut tx, &ctx).await?;
+    crate::consultations::service::change_status(
+        &mut tx, &state.cipher, &actor.ctx, booking_id,
+        crate::consultations::dto::BookingStatusRequest {
+            status: "no_show".into(), expected_version: form.expected_version, reason: form.reason,
+        }
+    ).await?;
+    tx.commit().await?;
+    Ok(Redirect::to("/practice/bookings").into_response())
+}
+
+#[derive(Debug, Deserialize)]
+struct SpecialistCompleteForm {
+    expected_version: i32,
+    summary: String,
+    self_care_plan: Option<String>,
+    referral_note: Option<String>,
+    escalated: Option<String>,
+    product_suggestions: Vec<uuid::Uuid>,
+}
+
+async fn specialist_complete_booking(
+    State(state): State<AppState>,
+    crate::http::extract::Authenticated(ctx): crate::http::extract::Authenticated,
+    Path(booking_id): Path<uuid::Uuid>,
+    Form(form): Form<SpecialistCompleteForm>,
+) -> Result<Response, ApiError> {
+    let outcome = crate::specialists::dto::CompleteConsultRequest {
+        summary: form.summary,
+        self_care_plan: form.self_care_plan,
+        referral_note: form.referral_note,
+        escalated: form.escalated.is_some(),
+        product_suggestions: form.product_suggestions,
+    };
+    outcome.validate()?;
+    let mut tx = state.pool.begin().await?;
+    let ctx = crate::db::rls::enrich_user_context(&mut tx, &ctx).await?;
+    let actor = crate::db::rls::resolve_specialist_actor(&mut tx, &ctx).await?;
+    crate::specialists::repo::complete_consultation(
+        &mut tx, &state.cipher, &actor.ctx, actor.specialist_id,
+        booking_id, form.expected_version, outcome
+    ).await?;
+    tx.commit().await?;
+    Ok(Redirect::to("/practice/bookings").into_response())
+}
+
+async fn specialist_services(
+    State(state): State<AppState>,
+    crate::http::extract::Authenticated(ctx): crate::http::extract::Authenticated,
+) -> Result<Response, ApiError> {
+    let mut tx = state.pool.begin().await?;
+    let ctx = crate::db::rls::enrich_user_context(&mut tx, &ctx).await?;
+    let actor = crate::db::rls::resolve_specialist_actor(&mut tx, &ctx).await?;
+    let rows = sqlx::query(
+        "SELECT id, title, mode::text AS mode, duration_min, price_ugx, is_free
+         FROM app.consult_services WHERE specialist_id = $1 ORDER BY created_at"
+    ).bind(actor.specialist_id).fetch_all(&mut *tx).await?;
+    tx.commit().await?;
+    let services = rows.into_iter().map(|row| {
+        let free: bool = row.get("is_free");
+        let price: i64 = row.get("price_ugx");
+        SpecialistServiceView {
+            id: row.get::<uuid::Uuid, _>("id").to_string(),
+            title: row.get("title"),
+            mode: row.get("mode"),
+            duration: format!("{} minutes", row.get::<i32, _>("duration_min")),
+            price: if free { "Free".into() } else { format!("UGX {}", price) },
+        }
+    }).collect();
+    render_private(SpecialistServicesPage {
+        title: "Your services".into(),
+        description: "Manage the consultation services shoppers can book.".into(),
+        services,
+    })
+}
+
+#[derive(Debug, Deserialize)]
+struct SpecialistServiceForm {
+    title: String,
+    mode: String,
+    duration_min: i32,
+    price_ugx: i64,
+    is_free: Option<String>,
+    description: Option<String>,
+    is_active: Option<String>,
+}
+
+async fn specialist_create_service(
+    State(state): State<AppState>,
+    crate::http::extract::Authenticated(ctx): crate::http::extract::Authenticated,
+    Form(form): Form<SpecialistServiceForm>,
+) -> Result<Response, ApiError> {
+    let payload = crate::specialists::dto::UpsertServiceRequest {
+        title: form.title, mode: form.mode, duration_min: form.duration_min,
+        price_ugx: form.price_ugx, is_free: form.is_free.is_some(),
+        description: form.description, is_active: form.is_active.is_some(),
+    };
+    payload.validate()?;
+    let mut tx = state.pool.begin().await?;
+    let ctx = crate::db::rls::enrich_user_context(&mut tx, &ctx).await?;
+    let actor = crate::db::rls::resolve_specialist_actor(&mut tx, &ctx).await?;
+    crate::specialists::repo::upsert_service(&mut tx, actor.specialist_id, None, payload).await?;
+    tx.commit().await?;
+    Ok(Redirect::to("/practice/services").into_response())
+}
+
+async fn specialist_availability(
+    State(state): State<AppState>,
+    crate::http::extract::Authenticated(ctx): crate::http::extract::Authenticated,
+) -> Result<Response, ApiError> {
+    let mut tx = state.pool.begin().await?;
+    let ctx = crate::db::rls::enrich_user_context(&mut tx, &ctx).await?;
+    let actor = crate::db::rls::resolve_specialist_actor(&mut tx, &ctx).await?;
+    let rows = sqlx::query(
+        "SELECT weekday, start_minute, end_minute FROM app.specialist_availability
+         WHERE specialist_id = $1 ORDER BY weekday, start_minute"
+    ).bind(actor.specialist_id).fetch_all(&mut *tx).await?;
+    tx.commit().await?;
+    let weekdays = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
+    let rules = rows.into_iter().map(|row| {
+        let day: i16 = row.get("weekday");
+        let start: i16 = row.get("start_minute");
+        let end: i16 = row.get("end_minute");
+        AvailabilityRuleView {
+            weekday: weekdays.get(day as usize).unwrap_or(&"Day").to_string(),
+            hours: format!("{:02}:{:02}–{:02}:{:02}", start / 60, start % 60, end / 60, end % 60),
+        }
+    }).collect();
+    render_private(SpecialistAvailabilityPage {
+        title: "Availability".into(),
+        description: "Set the weekly times when clients can book you.".into(),
+        rules,
+    })
+}
+
+#[derive(Debug, Deserialize)]
+struct SpecialistAvailabilityForm {
+    weekday: i16,
+    start_minute: i16,
+    end_minute: i16,
+}
+
+async fn specialist_add_availability(
+    State(state): State<AppState>,
+    crate::http::extract::Authenticated(ctx): crate::http::extract::Authenticated,
+    Form(form): Form<SpecialistAvailabilityForm>,
+) -> Result<Response, ApiError> {
+    let mut rules = vec![crate::specialists::dto::AvailabilityRuleRequest {
+        weekday: form.weekday, start_minute: form.start_minute, end_minute: form.end_minute,
+    }];
+    for rule in &rules { rule.validate()?; }
+    let mut tx = state.pool.begin().await?;
+    let ctx = crate::db::rls::enrich_user_context(&mut tx, &ctx).await?;
+    let actor = crate::db::rls::resolve_specialist_actor(&mut tx, &ctx).await?;
+    let existing = sqlx::query(
+        "SELECT weekday, start_minute, end_minute FROM app.specialist_availability
+         WHERE specialist_id = $1 ORDER BY weekday, start_minute"
+    ).bind(actor.specialist_id).fetch_all(&mut *tx).await?;
+    let mut all_rules: Vec<crate::specialists::dto::AvailabilityRuleRequest> = existing.into_iter().map(|row| {
+        crate::specialists::dto::AvailabilityRuleRequest {
+            weekday: row.get("weekday"), start_minute: row.get("start_minute"), end_minute: row.get("end_minute"),
+        }
+    }).collect();
+    all_rules.append(&mut rules);
+    crate::specialists::repo::replace_availability(&mut tx, actor.specialist_id, all_rules).await?;
+    tx.commit().await?;
+    Ok(Redirect::to("/practice/availability").into_response())
 }
 
 async fn admin_dashboard(
