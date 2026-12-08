@@ -2829,7 +2829,7 @@ async fn specialist_availability(
     let ctx = crate::db::rls::enrich_user_context(&mut tx, &ctx).await?;
     let actor = crate::db::rls::resolve_specialist_actor(&mut tx, &ctx).await?;
     let rows = sqlx::query(
-        "SELECT weekday, start_minute, end_minute FROM app.specialist_availability
+        "SELECT weekday, start_minute, end_minute FROM app.availability_rules
          WHERE specialist_id = $1 ORDER BY weekday, start_minute",
     )
     .bind(actor.specialist_id)
@@ -2912,7 +2912,7 @@ async fn specialist_add_availability(
     let ctx = crate::db::rls::enrich_user_context(&mut tx, &ctx).await?;
     let actor = crate::db::rls::resolve_specialist_actor(&mut tx, &ctx).await?;
     let existing = sqlx::query(
-        "SELECT weekday, start_minute, end_minute FROM app.specialist_availability
+        "SELECT weekday, start_minute, end_minute FROM app.availability_rules
          WHERE specialist_id = $1 ORDER BY weekday, start_minute",
     )
     .bind(actor.specialist_id)
@@ -3333,9 +3333,21 @@ async fn vendor_register_page(
     let mut tx = state.pool.begin().await?;
     let ctx = crate::db::rls::enrich_user_context(&mut tx, &ctx).await?;
     crate::db::rls::set_request_context(&mut tx, &ctx).await?;
-    let divisions = sqlx::query_scalar::<_, String>("SELECT DISTINCT division::text FROM app.delivery_zones WHERE is_active ORDER BY division::text")
+    let mut divisions = sqlx::query_scalar::<_, String>("SELECT DISTINCT division::text FROM app.delivery_zones WHERE is_active ORDER BY division::text")
         .fetch_all(&mut *tx).await?;
     tx.commit().await?;
+    // Keep vendor onboarding available before delivery zones are activated.
+    // These are the exact values allowed by the vendors.division database constraint.
+    if divisions.is_empty() {
+        divisions = vec![
+            "central".to_owned(),
+            "kawempe".to_owned(),
+            "makindye".to_owned(),
+            "nakawa".to_owned(),
+            "rubaga".to_owned(),
+            "wakiso".to_owned(),
+        ];
+    }
     render_private(VendorRegistrationPage {
         title: "Register your shop".into(),
         description: "Create a shop profile for review.".into(),
