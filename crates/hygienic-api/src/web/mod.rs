@@ -1,14 +1,18 @@
 use axum::{
-    extract::{Path, Query, State},
-    response::{Html, IntoResponse, Response},
-    routing::get,
+    extract::{Form, Path, Query, State},
+    response::{Html, IntoResponse, Redirect, Response},
+    routing::{get, post},
     Router,
 };
 use hygienic_web::{
-    CategoryView, DiscoverPage, DomainView, HomePage, MessagePage, ProductCard, ProductPage, SearchResultsFragment, SpecialistsPage, SpecialistCardView, SpecialistProfilePage, SpecialistServiceView, SlotGridPage, SlotView,
+    CategoryView, DiscoverPage, DomainView, HomePage, MessagePage, ProductCard, ProductPage,
+    SearchResultsFragment, SignInPage, SpecialistsPage, SpecialistCardView,
+    SpecialistProfilePage, SpecialistServiceView, SlotGridPage, SlotView, VerifyPage,
     VariantView,
 };
 use serde::Deserialize;
+use axum::http::{header, HeaderValue, StatusCode};
+use rand::RngCore;
 use sqlx::Row;
 use tower_http::services::ServeDir;
 
@@ -32,6 +36,9 @@ pub fn router() -> Router<AppState> {
         .route("/partials/search", get(search_fragment))
         .route("/c/:category_slug", get(category))
         .route("/p/:vendor_slug/:product_slug", get(product))
+        .route("/sign-in", get(sign_in).post(request_email_code))
+        .route("/verify", get(verify_code_page).post(verify_email_code))
+        .route("/sign-out", post(sign_out))
         .route("/cart", get(cart_placeholder))
         .route("/consult", get(consult))
         .route("/consult/:specialist_slug", get(specialist_profile))
@@ -461,6 +468,155 @@ async fn specialist_slots(
         label: slot.slot_start.with_timezone(&kampala).format("%a, %d %b · %H:%M").to_string(),
     }).collect();
     render(SlotGridPage { slots })
+}
+
+#[derive(Debug, Deserialize, Default)]
+struct SignInQuery {
+    email: Option<String>,
+    next: Option<String>,
+}
+#[derive(Debug, Deserialize)]
+struct SignInForm {
+    email: String,
+    next: Option<String>,
+}
+#[derive(Debug, Deserialize)]
+struct VerifyForm {
+    email: String,
+    token: String,
+    next: Option<String>,
+}
+#[derive(Debug, Deserialize)]
+struct VerifyQuery {
+    email: String,
+    next: Option<String>,
+}
+#[derive(Debug, Deserialize)]
+struct SupabaseSessionResponse {
+    access_token: String,
+    refresh_token: String,
+    expires_in: u64,
+}
+
+async fn sign_in(Query(query): Query<SignInQuery>) -> Result<Response, ApiError> {
+    render(SignInPage {
+        title: "Sign in".into(),
+        description: "Sign in securely to your Hygienic account.".into(),
+        email: query.email.unwrap_or_default(),
+        next: safe_next(query.next.as_deref()),
+        message: String::new(),
+    })
+}
+
+async fn request_email_code(
+    State(state): State<AppState>,
+    Form(form): Form<SignInForm>,
+) -> Result<Response, ApiError> {
+    let email = form.email.trim().to_lowercase();
+    let next = safe_next(form.next.as_deref());
+    if email.len() > 254 || !email.contains('@') || email.chars().any(char::is_whitespace) {
+        return render(SignInPage {
+            title: "Sign in".into(), description: "Sign in securely to your Hygienic account.".into(),
+            email, next, message: "Enter a valid email address.".into(),
+        });
+    }
+    let anon_key = match std::env::var("SUPABASE_ANON_KEY") {
+        Ok(value) if !value.trim().is_empty() => value,
+        _ => return Ok((StatusCode::SERVICE_UNAVAILABLE, Html("Sign-in is not configured yet. Please try again later.")).into_response()),
+    };
+    let endpoint = format!("{}/auth/v1/otp", state.settings.auth.supabase_url.as_str().trim_end_matches('/'));
+    let result = reqwest::Client::new()
+        .post(endpoint)
+        .header("apikey", anon_key)
+        .json(&serde_json::json!({ "email": email, "create_user": true }))
+        .timeout(std::time::Duration::from_secs(10))
+        .send().await;
+    if !matches!(result, Ok(ref response) if response.status().is_success()) {
+        return render(SignInPage {
+            title: "Sign in".into(), description: "Sign in securely to your Hygienic account.".into(),
+            email, next, message: "We could not send a sign-in code. Check the address and try again.".into(),
+        });
+    }
+    let email_q = url::form_urlencoded::byte_serialize(email.as_bytes()).collect::<String>();
+    let next_q = url::form_urlencoded::byte_serialize(next.as_bytes()).collect::<String>();
+    Ok(Redirect::to(&format!("/verify?email={email_q}&next={next_q}")).into_response())
+}
+
+async fn verify_code_page(Query(query): Query<VerifyQuery>) -> Result<Response, ApiError> {
+    render(VerifyPage {
+        title: "Verify your email".into(),
+        description: "Enter the one-time code sent to your email.".into(),
+        email: query.email,
+        next: safe_next(query.next.as_deref()),
+        message: String::new(),
+    })
+}
+
+async fn verify_email_code(
+    State(state): State<AppState>,
+    Form(form): Form<VerifyForm>,
+) -> Result<Response, ApiError> {
+    let anon_key = match std::env::var("SUPABASE_ANON_KEY") {
+        Ok(value) if !value.trim().is_empty() => value,
+        _ => return Ok((StatusCode::SERVICE_UNAVAILABLE, Html("Sign-in is not configured yet. Please try again later.")).into_response()),
+    };
+    let endpoint = format!("{}/auth/v1/verify", state.settings.auth.supabase_url.as_str().trim_end_matches('/'));
+    let result = reqwest::Client::new()
+        .post(endpoint)
+        .header("apikey", anon_key)
+        .json(&serde_json::json!({ "email": form.email.trim(), "token": form.token.trim(), "type": "email" }))
+        .timeout(std::time::Duration::from_secs(10))
+        .send().await;
+    let session = match result {
+        Ok(response) if response.status().is_success() => response.json::<SupabaseSessionResponse>().await.ok(),
+        _ => None,
+    };
+    let Some(session) = session else {
+        return render(VerifyPage {
+            title: "Verify your email".into(),
+            description: "Enter the one-time code sent to your email.".into(),
+            email: form.email,
+            next: safe_next(form.next.as_deref()),
+            message: "That code could not be verified. Check it and try again.".into(),
+        });
+    };
+    let secure = if state.settings.app.env == "production" { "; Secure" } else { "" };
+    let access_age = session.expires_in.clamp(60, 3600);
+    let mut csrf_bytes = [0_u8; 32];
+    rand::thread_rng().fill_bytes(&mut csrf_bytes);
+    use base64::Engine;
+    let csrf = base64::engine::general_purpose::URL_SAFE_NO_PAD.encode(csrf_bytes);
+    let mut response = Redirect::to(&safe_next(form.next.as_deref())).into_response();
+    for cookie in [
+        format!("hyg_at={}; HttpOnly; SameSite=Lax; Path=/; Max-Age={}{}", session.access_token, access_age, secure),
+        format!("hyg_rt={}; HttpOnly; SameSite=Lax; Path=/; Max-Age=2592000{}", session.refresh_token, secure),
+        format!("hyg_csrf={}; SameSite=Lax; Path=/; Max-Age=2592000{}", csrf, secure),
+    ] {
+        let value = HeaderValue::from_str(&cookie).map_err(|error| ApiError::Internal(anyhow::anyhow!(error)))?;
+        response.headers_mut().append(header::SET_COOKIE, value);
+    }
+    Ok(response)
+}
+
+async fn sign_out(
+    crate::http::extract::Authenticated(_ctx): crate::http::extract::Authenticated,
+    State(state): State<AppState>,
+) -> Response {
+    let secure = if state.settings.app.env == "production" { "; Secure" } else { "" };
+    let mut response = Redirect::to("/").into_response();
+    for name in ["hyg_at", "hyg_rt", "hyg_csrf"] {
+        if let Ok(value) = HeaderValue::from_str(&format!("{name}=; HttpOnly; SameSite=Lax; Path=/; Max-Age=0{secure}")) {
+            response.headers_mut().append(header::SET_COOKIE, value);
+        }
+    }
+    response
+}
+
+fn safe_next(value: Option<&str>) -> String {
+    match value {
+        Some(path) if path.starts_with('/') && !path.starts_with("//") && !path.contains('\\') => path.to_string(),
+        _ => "/account".into(),
+    }
 }
 
 async fn cart_placeholder() -> Result<Response, ApiError> {
