@@ -953,9 +953,9 @@ async fn load_booking_context(
     booking_id: uuid::Uuid,
 ) -> Result<sqlx::postgres::PgRow, ApiError> {
     sqlx::query(
-        "SELECT b.id, b.booking_number, b.status::text AS status, b.mode::text AS mode,
-                b.scheduled_start, b.price_ugx, s.display_name AS specialist_name,
-                cs.title AS service_title
+        "SELECT b.id, b.booking_number, b.client_user_id, s.user_id AS specialist_user_id,
+                b.status::text AS status, b.mode::text AS mode, b.scheduled_start, b.price_ugx,
+                s.display_name AS specialist_name, cs.title AS service_title
          FROM app.bookings b
          JOIN app.specialists s ON s.id = b.specialist_id
          JOIN app.consult_services cs ON cs.id = b.service_id
@@ -980,8 +980,13 @@ async fn consult_room(
     tx.commit().await?;
     let kampala = chrono::FixedOffset::east_opt(3 * 60 * 60).expect("valid Kampala offset");
     let scheduled: Option<chrono::DateTime<chrono::Utc>> = row.get("scheduled_start");
+    let viewer_is_specialist: bool = row.get::<uuid::Uuid, _>("specialist_user_id") == user_id;
     let messages = messages.into_iter().map(|message| ConsultMessageView {
-        sender_label: if message.sender_role == "specialist" { "Specialist".into() } else { "You".into() },
+        sender_label: match (viewer_is_specialist, message.sender_role.as_str()) {
+            (true, "specialist") | (false, "client") => "You".into(),
+            (true, _) => "Client".into(),
+            (false, _) => "Specialist".into(),
+        },
         sent_at: message.created_at.with_timezone(&kampala).format("%d %b · %H:%M").to_string(),
         body: message.body,
     }).collect();
@@ -1023,8 +1028,13 @@ async fn booking_messages(
     } else { Vec::new() };
     tx.commit().await?;
     let kampala = chrono::FixedOffset::east_opt(3 * 60 * 60).expect("valid Kampala offset");
+    let viewer_is_specialist: bool = row.get::<uuid::Uuid, _>("specialist_user_id") == user_id;
     let messages = messages.into_iter().map(|message| ConsultMessageView {
-        sender_label: if message.sender_role == "specialist" { "Specialist".into() } else { "You".into() },
+        sender_label: match (viewer_is_specialist, message.sender_role.as_str()) {
+            (true, "specialist") | (false, "client") => "You".into(),
+            (true, _) => "Client".into(),
+            (false, _) => "Specialist".into(),
+        },
         sent_at: message.created_at.with_timezone(&kampala).format("%d %b · %H:%M").to_string(),
         body: message.body,
     }).collect();
