@@ -1,0 +1,16 @@
+{% extends "layout/base.html" %}
+{% block content %}
+<section class="page-intro"><p class="eyebrow">YOUR ACCOUNT</p><h1>Your orders</h1><p>Track payment and delivery updates from each shop.</p></section>
+{% if orders.len() > 0 %}
+<section class="order-list" aria-label="Your orders">
+  {% for order in orders %}
+  <a class="order-card" href="{{ order.href }}">
+    <div><small>ORDER · {{ order.order_number }}</small><h2>{{ order.vendor_name }}</h2><p>{{ order.placed_at }}</p></div>
+    <div class="order-card-end"><span class="status-pill {{ order.status_class }}">{{ order.status_label }}</span><strong>{{ order.total }}</strong></div>
+  </a>
+  {% endfor %}
+</section>
+{% else %}
+<div class="empty-state"><h2>No orders yet</h2><p>Your orders will appear here after you place one.</p><a class="button" href="/discover">Discover products</a></div>
+{% endif %}
+{% endblock %}
