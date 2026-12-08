@@ -74,6 +74,12 @@ pub struct MessagePage {
     pub action_href: String,
     pub action_label: String,
 }
+#[derive(Template)]
+#[template(path = "partials/search_results.html")]
+pub struct SearchResultsFragment {
+    pub products: Vec<ProductCard>,
+}
+
 pub trait PageTemplate {
     fn render_html(&self) -> Result<String, askama::Error>;
 }
