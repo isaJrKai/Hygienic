@@ -8,7 +8,7 @@ use axum::{
     Router,
 };
 use hygienic_web::{
-    AccountPage, AddressPage, AddressView, BookingStatusFragment, BookingView, BookingsPage, CartItemView, CartPage, CategoryView, ConsultMessageView, ConsultRoomPage, DeliveryZoneView, DiscoverPage, DomainView, HomePage, MessageItemFragment, MessageListFragment, MessagePage, OrderDetailPage, OrderItemView, OrdersPage, OrderView, PaymentPendingPage, PaymentStatusFragment, PendingOrderView, ProductCard, ProductPage, ReviewLineView, ReviewPage, ReviewVendorView, VendorCategoryView, VendorDashboardPage, VendorInventoryPage, VendorInventoryRow, VendorOrderRow, VendorOrdersPage, VendorProductFormPage, VendorProductRow, VendorProductsPage, VendorVariantRow, VendorVariantsPage,
+    AccountPage, AgentCreatedPage, AgentSummaryView, AgentsPage, AddressPage, AddressView, BookingStatusFragment, BookingView, BookingsPage, CartItemView, CartPage, CategoryView, ConsultMessageView, ConsultRoomPage, DeliveryZoneView, DiscoverPage, DomainView, HomePage, MessageItemFragment, MessageListFragment, MessagePage, OrderDetailPage, OrderItemView, OrdersPage, OrderView, PaymentPendingPage, PaymentStatusFragment, PendingOrderView, ProductCard, ProductPage, ReviewLineView, ReviewPage, ReviewVendorView, VendorCategoryView, VendorDashboardPage, VendorInventoryPage, VendorInventoryRow, VendorOrderRow, VendorOrdersPage, VendorProductFormPage, VendorProductRow, VendorProductsPage, VendorVariantRow, VendorVariantsPage,
     SearchResultsFragment, SignInPage, SpecialistsPage, SpecialistCardView,
     SpecialistProfilePage, SpecialistServiceView, SlotGridPage, SlotView, VerifyPage, ShopPage, ShopPortalPage, VendorSummaryView,
     VariantView,
@@ -43,6 +43,8 @@ pub fn router(state: AppState) -> Router<AppState> {
         .route("/c/:category_slug", get(category))
         .route("/p/:vendor_slug/:product_slug", get(product))
         .route("/account", get(account))
+        .route("/account/agents", get(agents_page).post(create_agent_from_form))
+        .route("/account/agents/:agent_id/revoke", post(revoke_agent_from_form))
         .route("/orders", get(orders_page))
         .route("/orders/:order_number", get(order_detail))
         .route("/sign-in", get(sign_in).post(request_email_code))
@@ -1668,6 +1670,91 @@ fn cart_change_response(headers: &HeaderMap) -> Response {
     } else {
         Redirect::to("/cart").into_response()
     }
+}
+
+async fn agents_page(
+    State(state): State<AppState>,
+    crate::http::extract::Authenticated(ctx): crate::http::extract::Authenticated,
+) -> Result<Response, ApiError> {
+    let mut tx = state.pool.begin().await?;
+    let ctx = crate::db::rls::enrich_user_context(&mut tx, &ctx).await?;
+    crate::db::rls::set_request_context(&mut tx, &ctx).await?;
+    let agents = crate::agentapi::service::list_agents(&mut tx).await?;
+    tx.commit().await?;
+    let kampala = chrono::FixedOffset::east_opt(3 * 60 * 60).expect("valid Kampala offset");
+    let agents = agents.into_iter().map(|agent| AgentSummaryView {
+        id: agent.id.to_string(),
+        name: agent.name,
+        client_id: agent.client_id,
+        scopes: agent.scopes.join(", "),
+        per_order_limit: format!("UGX {}", agent.per_order_limit_ugx),
+        daily_limit: format!("UGX {}", agent.daily_limit_ugx),
+        requires_confirmation: agent.requires_confirmation,
+        status: agent.status,
+        expires_at: agent.expires_at.with_timezone(&kampala).format("%d %b %Y").to_string(),
+        last_used: agent.last_used_at.map(|value| value.with_timezone(&kampala).format("%d %b %Y · %H:%M").to_string()).unwrap_or_else(|| "Not used yet".into()),
+    }).collect();
+    render_private(AgentsPage {
+        title: "Shopping agents".into(),
+        description: "Manage the agents allowed to act within your account limits.".into(),
+        agents,
+    })
+}
+
+#[derive(Debug, Deserialize)]
+struct CreateAgentForm {
+    name: String,
+    scopes: Vec<String>,
+    per_order_limit_ugx: i64,
+    daily_limit_ugx: i64,
+    requires_confirmation: Option<String>,
+    allowed_payment_methods: Vec<String>,
+    expires_in_days: i64,
+}
+
+async fn create_agent_from_form(
+    State(state): State<AppState>,
+    crate::http::extract::Authenticated(ctx): crate::http::extract::Authenticated,
+    Form(form): Form<CreateAgentForm>,
+) -> Result<Response, ApiError> {
+    let payload = crate::agentapi::dto::CreateAgentRequest {
+        name: form.name,
+        scopes: form.scopes,
+        per_order_limit_ugx: form.per_order_limit_ugx,
+        daily_limit_ugx: form.daily_limit_ugx,
+        requires_confirmation: form.requires_confirmation.is_some(),
+        allowed_payment_methods: form.allowed_payment_methods,
+        expires_in_days: form.expires_in_days,
+    };
+    payload.validate()?;
+    let mut tx = state.pool.begin().await?;
+    let ctx = crate::db::rls::enrich_user_context(&mut tx, &ctx).await?;
+    crate::db::rls::set_request_context(&mut tx, &ctx).await?;
+    let created = crate::agentapi::service::create_agent(&mut tx, &ctx, payload).await?;
+    tx.commit().await?;
+    let kampala = chrono::FixedOffset::east_opt(3 * 60 * 60).expect("valid Kampala offset");
+    render_private(AgentCreatedPage {
+        title: "Agent created".into(),
+        description: "Copy this secret now. It cannot be retrieved again.".into(),
+        name: form.name,
+        client_id: created.client_id,
+        token: created.token,
+        scopes: created.scopes.join(", "),
+        expires_at: created.expires_at.with_timezone(&kampala).format("%d %b %Y").to_string(),
+    })
+}
+
+async fn revoke_agent_from_form(
+    State(state): State<AppState>,
+    crate::http::extract::Authenticated(ctx): crate::http::extract::Authenticated,
+    Path(agent_id): Path<uuid::Uuid>,
+) -> Result<Response, ApiError> {
+    let mut tx = state.pool.begin().await?;
+    let ctx = crate::db::rls::enrich_user_context(&mut tx, &ctx).await?;
+    crate::db::rls::set_request_context(&mut tx, &ctx).await?;
+    crate::agentapi::service::revoke_agent(&mut tx, agent_id).await?;
+    tx.commit().await?;
+    Ok(Redirect::to("/account/agents").into_response())
 }
 
 async fn vendor_dashboard(
