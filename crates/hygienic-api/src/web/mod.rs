@@ -5,7 +5,7 @@ use axum::{
     Router,
 };
 use hygienic_web::{
-    CategoryView, DiscoverPage, DomainView, HomePage, MessagePage, ProductCard, ProductPage, SearchResultsFragment, SpecialistsPage, SpecialistCardView,
+    CategoryView, DiscoverPage, DomainView, HomePage, MessagePage, ProductCard, ProductPage, SearchResultsFragment, SpecialistsPage, SpecialistCardView, SpecialistProfilePage,
     VariantView,
 };
 use serde::Deserialize;
@@ -34,6 +34,7 @@ pub fn router() -> Router<AppState> {
         .route("/p/:vendor_slug/:product_slug", get(product))
         .route("/cart", get(cart_placeholder))
         .route("/consult", get(consult))
+        .route("/consult/:specialist_slug", get(specialist_profile))
         .route("/help", get(help_placeholder))
         .route("/shop", get(shop_placeholder))
         .route("/shop/:vendor_slug", get(shop_placeholder))
@@ -367,6 +368,44 @@ async fn consult(
         specialist_type: query.specialist_type.unwrap_or_default(),
         mode: query.mode.unwrap_or_default(),
         specialists,
+    })
+}
+
+async fn specialist_profile(
+    State(state): State<AppState>,
+    Path(specialist_slug): Path<String>,
+) -> Result<Response, ApiError> {
+    let results = crate::consultations::service::search_specialists(
+        &state.pool,
+        crate::consultations::dto::SpecialistSearch {
+            specialist_type: None,
+            mode: None,
+            limit: 100,
+            offset: 0,
+        },
+    )
+    .await?;
+    let item = results.into_iter().find(|item| item.slug == specialist_slug).ok_or(ApiError::NotFound)?;
+    let scope_label = match item.scope_flag.as_str() {
+        "clinical" => "Clinical",
+        "educator" => "Educator",
+        "counsellor" | "counselor" => "Counsellor",
+        "advisor" => "Advisor",
+        _ => "Specialist",
+    }.to_string();
+    let specialist = SpecialistCardView {
+        slug: item.slug,
+        display_name: item.display_name,
+        specialist_type: item.specialist_type,
+        scope_label,
+        headline: item.headline.unwrap_or_default(),
+        languages: item.languages.join(", "),
+        rating: if item.average_rating > 0.0 { Some(format!("{:.1}", item.average_rating)) } else { None },
+    };
+    render(SpecialistProfilePage {
+        title: specialist.display_name.clone(),
+        description: "Specialist profile on Hygienic.".into(),
+        specialist,
     })
 }
 
