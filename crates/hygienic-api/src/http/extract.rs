@@ -1,9 +1,10 @@
 use axum::{
     async_trait,
     extract::FromRequestParts,
-    http::{header, request::Parts},
+    http::{header, request::Parts, Method},
 };
 use uuid::Uuid;
+use subtle::ConstantTimeEq;
 
 use crate::{
     app::AppState,
@@ -26,7 +27,7 @@ impl FromRequestParts<AppState> for Authenticated {
         parts: &mut Parts,
         state: &AppState,
     ) -> Result<Self, Self::Rejection> {
-        let token = bearer(parts)?;
+        let token = bearer_or_session(parts, state)?;
 
         if token.starts_with("hyg_agent_") {
             return Err(ApiError::Forbidden);
@@ -178,6 +179,39 @@ where
             }),
         }
     }
+}
+
+fn bearer_or_session(parts: &Parts, state: &AppState) -> Result<String, ApiError> {
+    if parts.headers.contains_key(header::AUTHORIZATION) {
+        return bearer(parts);
+    }
+    let token = cookie_value(parts, "hyg_at").ok_or(ApiError::Unauthorized)?;
+    if !matches!(parts.method, Method::GET | Method::HEAD | Method::OPTIONS) {
+        let csrf_cookie = cookie_value(parts, "hyg_csrf").ok_or(ApiError::Unauthorized)?;
+        let csrf_header = parts.headers.get("x-csrf-token").and_then(|value| value.to_str().ok());
+        let header_matches = csrf_header.is_some_and(|value| {
+            value.as_bytes().ct_eq(csrf_cookie.as_bytes()).into()
+        });
+        let expected_origin = state.settings.app.base_url.origin().ascii_serialization();
+        let origin_matches = parts.headers.get(header::ORIGIN)
+            .and_then(|value| value.to_str().ok())
+            .is_some_and(|origin| origin == expected_origin);
+        let referer_matches = parts.headers.get(header::REFERER)
+            .and_then(|value| value.to_str().ok())
+            .and_then(|value| url::Url::parse(value).ok())
+            .is_some_and(|url| url.origin().ascii_serialization() == expected_origin);
+        if !header_matches && !origin_matches && !referer_matches {
+            return Err(ApiError::Forbidden);
+        }
+    }
+    Ok(token)
+}
+
+fn cookie_value(parts: &Parts, name: &str) -> Option<String> {
+    parts.headers.get(header::COOKIE)?.to_str().ok()?.split(';').find_map(|pair| {
+        let (key, value) = pair.trim().split_once('=')?;
+        (key == name && !value.is_empty()).then(|| value.to_string())
+    })
 }
 
 fn bearer(parts: &Parts) -> Result<String, ApiError> {
