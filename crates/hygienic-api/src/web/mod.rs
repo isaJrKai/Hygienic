@@ -5,7 +5,7 @@ use axum::{
     Router,
 };
 use hygienic_web::{
-    CategoryView, DiscoverPage, DomainView, HomePage, MessagePage, ProductCard, ProductPage,
+    CategoryView, DiscoverPage, DomainView, HomePage, MessagePage, ProductCard, ProductPage, SearchResultsFragment,
     VariantView,
 };
 use serde::Deserialize;
@@ -29,6 +29,7 @@ pub fn router() -> Router<AppState> {
         .route("/", get(home))
         .route("/discover", get(discover))
         .route("/search", get(search))
+        .route("/partials/search", get(search_fragment))
         .route("/c/:category_slug", get(category))
         .route("/p/:vendor_slug/:product_slug", get(product))
         .route("/cart", get(cart_placeholder))
@@ -170,6 +171,31 @@ async fn search(
                 slug: c.slug,
             })
             .collect(),
+        products: products
+            .items
+            .into_iter()
+            .map(|p| product_card(&state, p))
+            .collect(),
+    })
+}
+
+async fn search_fragment(
+    State(state): State<AppState>,
+    Query(query): Query<BrowseQuery>,
+) -> Result<Response, ApiError> {
+    let products = repo::search_products(
+        &state.pool,
+        ProductSearchQuery {
+            q: query.q,
+            category: None,
+            domain: query.domain,
+            vendor: None,
+            limit: 24,
+            offset: 0,
+        },
+    )
+    .await?;
+    render(SearchResultsFragment {
         products: products
             .items
             .into_iter()
