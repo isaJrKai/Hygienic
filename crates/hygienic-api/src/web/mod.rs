@@ -5,7 +5,7 @@ use axum::{
     Router,
 };
 use hygienic_web::{
-    AccountPage, AddressPage, AddressView, CartItemView, CartPage, CategoryView, DeliveryZoneView, DiscoverPage, DomainView, HomePage, MessagePage, PaymentPendingPage, PendingOrderView, ProductCard, ProductPage, ReviewLineView, ReviewPage, ReviewVendorView,
+    AccountPage, AddressPage, AddressView, CartItemView, CartPage, CategoryView, DeliveryZoneView, DiscoverPage, DomainView, HomePage, MessagePage, PaymentPendingPage, PaymentStatusFragment, PendingOrderView, ProductCard, ProductPage, ReviewLineView, ReviewPage, ReviewVendorView,
     SearchResultsFragment, SignInPage, SpecialistsPage, SpecialistCardView,
     SpecialistProfilePage, SpecialistServiceView, SlotGridPage, SlotView, VerifyPage,
     VariantView,
@@ -46,6 +46,7 @@ pub fn router() -> Router<AppState> {
         .route("/checkout/review", get(checkout_review).post(create_checkout_quote))
         .route("/checkout/confirm", post(confirm_checkout_quote))
         .route("/checkout/place", post(place_checkout_order))
+        .route("/partials/orders/:order_id/status", get(order_payment_status))
         .route("/cart", get(cart_page))
         .route("/cart/items", post(add_cart_item))
         .route("/cart/items/:variant_id/remove", post(remove_cart_item))
@@ -915,6 +916,40 @@ async fn confirm_checkout_quote(
 ) -> Result<Response, ApiError> {
     crate::quote::confirm_quote(State(state), crate::http::extract::Authenticated(ctx), Path(form.quote_id)).await?;
     Ok(Redirect::to(&format!("/checkout/review?quote_id={}", form.quote_id)).into_response())
+}
+
+async fn order_payment_status(
+    State(state): State<AppState>,
+    crate::http::extract::Authenticated(ctx): crate::http::extract::Authenticated,
+    Path(order_id): Path<uuid::Uuid>,
+) -> Result<Response, ApiError> {
+    let user_id = ctx.user_id().ok_or(ApiError::Unauthorized)?;
+    let mut tx = state.pool.begin().await?;
+    let ctx = crate::db::rls::enrich_user_context(&mut tx, &ctx).await?;
+    crate::db::rls::set_request_context(&mut tx, &ctx).await?;
+    let row = sqlx::query(
+        "SELECT o.status AS order_status, p.status AS payment_status
+         FROM app.orders o LEFT JOIN app.payments p ON p.order_id = o.id
+         WHERE o.id = $1 AND o.user_id = $2"
+    ).bind(order_id).bind(user_id).fetch_optional(&mut *tx).await?.ok_or(ApiError::NotFound)?;
+    tx.commit().await?;
+    let order_status: String = row.get("order_status");
+    let payment_status: Option<String> = row.get("payment_status");
+    let (label, detail, terminal) = match order_status.as_str() {
+        "paid" => ("Payment confirmed".to_string(), "The payment provider has verified this payment.".to_string(), true),
+        "cod_confirmed" => ("Confirmed, pay on delivery".to_string(), "The shop has confirmed your cash-on-delivery order.".to_string(), true),
+        "failed" => ("Payment did not go through".to_string(), "The payment was not completed. Contact the shop before trying again.".to_string(), true),
+        "cancelled" => ("Cancelled".to_string(), "This order is no longer active.".to_string(), true),
+        "refunded" => ("Refunded".to_string(), "The refund has been recorded.".to_string(), true),
+        _ => {
+            let status = payment_status.as_deref().unwrap_or("pending");
+            let terminal = matches!(status, "failed" | "expired" | "refunded" | "succeeded");
+            let label = if status == "succeeded" { "Payment confirmed".to_string() } else { crate::web::status::payment_label(status).to_string() };
+            let detail = if status == "failed" || status == "expired" { "The payment attempt did not complete.".to_string() } else { "We are waiting for a verified payment result from the provider.".to_string() };
+            (label, detail, terminal)
+        }
+    };
+    render(PaymentStatusFragment { label, detail, terminal })
 }
 
 async fn place_checkout_order(
