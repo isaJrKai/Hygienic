@@ -1,0 +1,16 @@
+{% extends "layout/base.html" %}
+{% block content %}
+<section class="page-intro"><p class="eyebrow">SHOP WORKSPACE</p><h1>{{ product_name }}</h1><p>Product status: {{ product_status }}</p></section>
+<a href="/shop/products">← Back to products</a>
+{% if variants.len() > 0 %}
+<section class="variant-admin-list"><h2>Current variants</h2>{% for variant in variants %}<article class="inventory-card"><div><strong>{{ variant.label }}</strong><p>SKU {{ variant.sku }} · {{ variant.price }}</p><p>Stock {{ variant.stock }} · Reserved {{ variant.reserved }}</p><small>{% if variant.active %}Active{% else %}Inactive{% endif %}</small></div></article>{% endfor %}</section>
+{% endif %}
+<section class="portal-form-section"><h2>Add a size or pack</h2>
+<form action="/shop/products/{{ product_id }}/variants" method="post" class="portal-form">
+<label>SKU<input name="sku" maxlength="64" required></label><label>Variant label<input name="label" maxlength="80" placeholder="e.g. 250 ml" required></label>
+<label>Price (UGX)<input name="price_ugx" type="number" min="100" max="50000000" required></label><label>Compare-at price (optional)<input name="compare_at_ugx" type="number" min="100"></label>
+<label>Opening stock<input name="stock_qty" type="number" min="0" max="1000000" value="0" required></label><label>Low-stock threshold<input name="low_stock_threshold" type="number" min="0" max="10000" value="5" required></label>
+<label>Weight in grams (optional)<input name="weight_grams" type="number" min="1"></label><label>Barcode (optional)<input name="barcode"></label><label>Expiry date (optional)<input name="expiry_date" type="date"></label><label>Batch number (optional)<input name="batch_number" maxlength="64"></label>
+<label class="checkbox-row"><input type="checkbox" name="is_active" value="yes" checked> Active variant</label><button class="button" type="submit">Add variant</button>
+</form></section>
+{% endblock %}
