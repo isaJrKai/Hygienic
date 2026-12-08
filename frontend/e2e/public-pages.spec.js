@@ -85,7 +85,7 @@ test("robots and sitemap expose public discovery without private routes", async 
 
 test("shared header search updates the canonical search URL", async ({ page }) => {
   await page.goto("/");
-  await page.getByLabel("Search products and essentials").last().fill("soap");
+  await page.locator("#header-search-input").fill("soap");
   await expect(page).toHaveURL(/\/search\?q=soap/);
   await expect(page.locator("#main")).toContainText(/Results for|Search products/);
 });
