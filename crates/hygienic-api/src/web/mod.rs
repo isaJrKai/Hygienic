@@ -1825,6 +1825,7 @@ struct SpecialistCompleteForm {
     self_care_plan: Option<String>,
     referral_note: Option<String>,
     escalated: Option<String>,
+    #[serde(default)]
     product_suggestions: Vec<uuid::Uuid>,
 }
 
