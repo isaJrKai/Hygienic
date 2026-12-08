@@ -1277,12 +1277,12 @@ fn render<T: hygienic_web::PageTemplate>(page: T) -> Result<Response, ApiError> 
     if std::env::var("APP_ENV").as_deref() == Ok("production") {
         policy.push_str("; upgrade-insecure-requests");
         response.headers_mut().insert(
-            header::STRICT_TRANSPORT_SECURITY,
+            header::HeaderName::from_static("strict-transport-security"),
             HeaderValue::from_static("max-age=31536000; includeSubDomains"),
         );
     }
     if let Ok(value) = HeaderValue::from_str(&policy) {
-        response.headers_mut().insert(header::CONTENT_SECURITY_POLICY, value);
+        response.headers_mut().insert(header::HeaderName::from_static("content-security-policy"), value);
     }
     response.headers_mut().insert(
         header::HeaderName::from_static("permissions-policy"),
