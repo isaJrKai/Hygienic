@@ -407,6 +407,7 @@ pub struct VendorProductRow {
     pub stock: String,
     pub updated_at: String,
     pub href: String,
+    pub can_submit: bool,
 }
 #[derive(Template)]
 #[template(path = "pages/vendor_dashboard.html")]
@@ -476,7 +477,12 @@ pub struct VendorInventoryPage {
 pub struct VendorProductFormPage {
     pub title: String,
     pub description: String,
-    pub categories: Vec<CategoryView>,
+    pub categories: Vec<VendorCategoryView>,
+}
+#[derive(Clone)]
+pub struct VendorCategoryView {
+    pub id: String,
+    pub name: String,
 }
 #[derive(Clone)]
 pub struct VendorVariantRow {
