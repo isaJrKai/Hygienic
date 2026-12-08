@@ -1,0 +1,23 @@
+{% extends "layout/base.html" %}
+{% block content %}
+<section class="page-intro"><p class="eyebrow">SHOP WORKSPACE</p><h1>Orders</h1><p>Only orders placed with your shop appear here.</p></section>
+<nav class="portal-nav" aria-label="Shop management"><a href="/shop">Overview</a><a href="/shop/products">Products</a><a href="/shop/inventory">Inventory</a><a aria-current="page" href="/shop/orders">Orders</a></nav>
+{% if orders.len() > 0 %}
+<section class="vendor-order-list">
+{% for order in orders %}
+<article class="vendor-order-card">
+  <div class="booking-card-heading"><strong>{{ order.order_number }}</strong><span class="status-pill {{ order.status_class }}">{{ order.status }}</span></div>
+  <p>{{ order.placed_at }} · {{ order.payment_method }}</p><strong>{{ order.total }}</strong>
+  {% if order.discreet %}<p class="privacy-note">Discreet packaging requested</p>{% endif %}
+  <div class="order-actions">
+    {% if order.can_pack %}<form action="/shop/orders/{{ order.id }}/status" method="post"><input type="hidden" name="status" value="packing"><input type="hidden" name="expected_version" value="{{ order.version }}"><button class="button button-small" type="submit">Mark packing</button></form>{% endif %}
+    {% if order.can_dispatch %}<form action="/shop/orders/{{ order.id }}/status" method="post"><input type="hidden" name="status" value="out_for_delivery"><input type="hidden" name="expected_version" value="{{ order.version }}"><button class="button button-small" type="submit">Mark on the way</button></form>{% endif %}
+    {% if order.can_cancel %}<form action="/shop/orders/{{ order.id }}/status" method="post" data-confirm="Cancel this order?"><input type="hidden" name="status" value="cancelled"><input type="hidden" name="expected_version" value="{{ order.version }}"><button class="text-button" type="submit">Cancel order</button></form>{% endif %}
+  </div>
+</article>
+{% endfor %}
+</section>
+{% else %}
+<div class="empty-state"><h2>No orders to show</h2><p>New orders for your shop will appear here.</p></div>
+{% endif %}
+{% endblock %}
