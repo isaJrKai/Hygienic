@@ -48,6 +48,7 @@ pub struct VariantView {
     pub price: String,
     pub availability: String,
     pub disabled: bool,
+    pub selected: bool,
 }
 #[derive(Template)]
 #[template(path = "pages/product.html")]
