@@ -282,6 +282,7 @@ pub struct PendingOrderView {
     pub amount: String,
     pub provider: String,
     pub reference: String,
+    pub payer_masked: String,
     pub status_label: String,
 }
 #[derive(Template)]
