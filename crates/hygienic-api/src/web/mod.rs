@@ -588,7 +588,9 @@ async fn specialist_slots(
         start_utc: slot.slot_start.to_rfc3339(),
         label: slot.slot_start.with_timezone(&kampala).format("%a, %d %b · %H:%M").to_string(),
     }).collect();
-    render(SlotGridPage { slots, specialist_id: specialist_id.to_string(), service_id: query.service_id.to_string(), idempotency_key: uuid::Uuid::new_v4().to_string() })
+    let specialist_slug: String = sqlx::query_scalar("SELECT slug::text FROM app.specialists WHERE id = $1 AND status = 'approved' AND deleted_at IS NULL")
+        .bind(specialist_id).fetch_optional(&state.pool).await?.ok_or(ApiError::NotFound)?;
+    render(SlotGridPage { slots, specialist_id: specialist_id.to_string(), specialist_slug, service_id: query.service_id.to_string(), idempotency_key: uuid::Uuid::new_v4().to_string() })
 }
 
 #[derive(Debug, Deserialize, Default)]
@@ -741,9 +743,14 @@ struct BookingForm {
 async fn create_booking(
     State(state): State<AppState>,
     Path(specialist_slug): Path<String>,
-    crate::http::extract::Authenticated(ctx): crate::http::extract::Authenticated,
+    crate::http::extract::OptionalAuth(optional): crate::http::extract::OptionalAuth,
     Form(form): Form<BookingForm>,
 ) -> Result<Response, ApiError> {
+    let Some(ctx) = optional else {
+        let next = format!("/consult/{specialist_slug}");
+        let encoded = url::form_urlencoded::byte_serialize(next.as_bytes()).collect::<String>();
+        return Ok(Redirect::to(&format!("/sign-in?next={encoded}")).into_response());
+    };
     if form.idempotency_key.len() < 8 || form.idempotency_key.len() > 128 ||
         !form.idempotency_key.chars().all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '_') {
         return Err(ApiError::Validation("Booking submission key is invalid. Reload the availability list.".into()));
