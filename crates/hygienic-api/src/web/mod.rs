@@ -1717,6 +1717,7 @@ async fn create_agent_from_form(
     crate::http::extract::Authenticated(ctx): crate::http::extract::Authenticated,
     Form(form): Form<CreateAgentForm>,
 ) -> Result<Response, ApiError> {
+    let display_name = form.name.clone();
     let payload = crate::agentapi::dto::CreateAgentRequest {
         name: form.name,
         scopes: form.scopes,
@@ -1736,7 +1737,7 @@ async fn create_agent_from_form(
     render_private(AgentCreatedPage {
         title: "Agent created".into(),
         description: "Copy this secret now. It cannot be retrieved again.".into(),
-        name: form.name,
+        name: display_name,
         client_id: created.client_id,
         token: created.token,
         scopes: created.scopes.join(", "),
