@@ -1,0 +1,24 @@
+{% extends "layout/base.html" %}
+{% block content %}
+<section class="page-intro">
+  <p class="eyebrow">YOUR ACCOUNT</p>
+  <h1>Your consultations</h1>
+  <p>Appointments and private guidance you have arranged through Hygienic.</p>
+</section>
+{% if bookings.len() > 0 %}
+<section class="booking-list" aria-label="Your bookings">
+  {% for booking in bookings %}
+  <article class="booking-card">
+    <div class="booking-card-heading"><span class="eyebrow">{{ booking.booking_number }}</span><span class="status-pill {{ booking.status_class }}">{{ booking.status_label }}</span></div>
+    <h2>{{ booking.specialist_name }}</h2>
+    <p>{{ booking.service_title }} · {{ booking.mode }}</p>
+    <p>{{ booking.scheduled }}</p>
+    <strong>{{ booking.price }}</strong>
+    <a class="button button-outline" href="{{ booking.href }}">Open consultation</a>
+  </article>
+  {% endfor %}
+</section>
+{% else %}
+<div class="empty-state"><h2>No consultations yet</h2><p>Find a specialist or trusted educator when you need guidance.</p><a class="button" href="/consult">Find a specialist</a></div>
+{% endif %}
+{% endblock %}
