@@ -95,6 +95,14 @@ pub struct SpecialistsPage {
 }
 
 #[derive(Template)]
+#[template(path = "pages/specialist_profile.html")]
+pub struct SpecialistProfilePage {
+    pub title: String,
+    pub description: String,
+    pub specialist: SpecialistCardView,
+}
+
+#[derive(Template)]
 #[template(path = "partials/search_results.html")]
 pub struct SearchResultsFragment {
     pub products: Vec<ProductCard>,
