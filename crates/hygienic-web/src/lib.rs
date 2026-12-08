@@ -190,6 +190,7 @@ pub struct ReviewVendorView {
 pub struct ReviewPage {
     pub title: String,
     pub description: String,
+    pub message: String,
     pub quote_id: String,
     pub expires_at: String,
     pub lines: Vec<ReviewLineView>,
