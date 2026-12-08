@@ -21,11 +21,21 @@
 
   const readCookie = (name) => document.cookie.split(";").map((item) => item.trim()).find((item) => item.startsWith(name + "="))?.slice(name.length + 1);
 
+  const csrfSignature = readCookie("hyg_csrf_sig");
+  if (csrfSignature) {
+    document.querySelectorAll('form[method="post"]').forEach((form) => {
+      if (!form.querySelector('input[name="csrf_token"]')) {
+        const input = document.createElement("input");
+        input.type = "hidden"; input.name = "csrf_token"; input.value = decodeURIComponent(csrfSignature);
+        form.appendChild(input);
+      }
+    });
+  }
   document.body.addEventListener("htmx:configRequest", (event) => {
-    const csrf = readCookie("hyg_csrf");
+    const csrf = readCookie("hyg_csrf_sig");
     if (csrf) event.detail.headers["x-csrf-token"] = decodeURIComponent(csrf);
   });
-  if (readCookie("hyg_csrf")) {
+  if (readCookie("hyg_csrf_sig")) {
     window.setTimeout(() => {
       const csrf = readCookie("hyg_csrf");
       if (csrf) fetch("/session/refresh", { method: "POST", credentials: "same-origin", headers: { "x-csrf-token": decodeURIComponent(csrf) } }).catch(() => {});
