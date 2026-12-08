@@ -1946,8 +1946,18 @@ async fn specialist_availability(
 #[derive(Debug, Deserialize)]
 struct SpecialistAvailabilityForm {
     weekday: i16,
-    start_minute: i16,
-    end_minute: i16,
+    start_time: String,
+    end_time: String,
+}
+
+fn parse_hhmm(value: &str) -> Result<i16, ApiError> {
+    let (hours, minutes) = value.split_once(':').ok_or_else(|| ApiError::Validation("Enter a valid time.".into()))?;
+    let hours: i16 = hours.parse().map_err(|_| ApiError::Validation("Enter a valid time.".into()))?;
+    let minutes: i16 = minutes.parse().map_err(|_| ApiError::Validation("Enter a valid time.".into()))?;
+    if !(0..=23).contains(&hours) || !(0..=59).contains(&minutes) {
+        return Err(ApiError::Validation("Enter a valid time.".into()));
+    }
+    Ok(hours * 60 + minutes)
 }
 
 async fn specialist_add_availability(
@@ -1955,8 +1965,10 @@ async fn specialist_add_availability(
     crate::http::extract::Authenticated(ctx): crate::http::extract::Authenticated,
     Form(form): Form<SpecialistAvailabilityForm>,
 ) -> Result<Response, ApiError> {
+    let start_minute = parse_hhmm(&form.start_time)?;
+    let end_minute = parse_hhmm(&form.end_time)?;
     let mut rules = vec![crate::specialists::dto::AvailabilityRuleRequest {
-        weekday: form.weekday, start_minute: form.start_minute, end_minute: form.end_minute,
+        weekday: form.weekday, start_minute, end_minute,
     }];
     for rule in &rules { rule.validate()?; }
     let mut tx = state.pool.begin().await?;
