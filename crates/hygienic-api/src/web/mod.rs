@@ -11,7 +11,7 @@ use hygienic_web::{
     VariantView,
 };
 use serde::Deserialize;
-use axum::http::{header, HeaderValue, StatusCode};
+use axum::http::{header, HeaderMap, HeaderValue, StatusCode};
 use rand::RngCore;
 use sqlx::Row;
 use tower_http::services::ServeDir;
@@ -39,6 +39,7 @@ pub fn router() -> Router<AppState> {
         .route("/sign-in", get(sign_in).post(request_email_code))
         .route("/verify", get(verify_code_page).post(verify_email_code))
         .route("/sign-out", post(sign_out))
+        .route("/session/refresh", post(refresh_session))
         .route("/cart", get(cart_placeholder))
         .route("/consult", get(consult))
         .route("/consult/:specialist_slug", get(specialist_profile))
@@ -596,6 +597,51 @@ async fn verify_email_code(
         response.headers_mut().append(header::SET_COOKIE, value);
     }
     Ok(response)
+}
+
+async fn refresh_session(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+) -> Result<Response, ApiError> {
+    let refresh_token = header_cookie(&headers, "hyg_rt").ok_or(ApiError::Unauthorized)?;
+    let csrf_cookie = header_cookie(&headers, "hyg_csrf").ok_or(ApiError::Unauthorized)?;
+    let csrf_header = headers.get("x-csrf-token").and_then(|value| value.to_str().ok());
+    let csrf_matches = csrf_header.is_some_and(|value| value.as_bytes() == csrf_cookie.as_bytes());
+    let expected_origin = state.settings.app.base_url.origin().ascii_serialization();
+    let origin_matches = headers.get(header::ORIGIN).and_then(|value| value.to_str().ok()) == Some(expected_origin.as_str());
+    if !csrf_matches || !origin_matches {
+        return Err(ApiError::Forbidden);
+    }
+    let anon_key = std::env::var("SUPABASE_ANON_KEY").map_err(|_| ApiError::Unauthorized)?;
+    let endpoint = format!("{}/auth/v1/token?grant_type=refresh_token", state.settings.auth.supabase_url.as_str().trim_end_matches('/'));
+    let response = reqwest::Client::new()
+        .post(endpoint)
+        .header("apikey", anon_key)
+        .json(&serde_json::json!({ "refresh_token": refresh_token }))
+        .timeout(std::time::Duration::from_secs(10))
+        .send().await.map_err(|_| ApiError::Unauthorized)?;
+    if !response.status().is_success() {
+        return Err(ApiError::Unauthorized);
+    }
+    let session = response.json::<SupabaseSessionResponse>().await.map_err(|_| ApiError::Unauthorized)?;
+    let secure = if state.settings.app.env == "production" { "; Secure" } else { "" };
+    let access_age = session.expires_in.clamp(60, 3600);
+    let mut result = StatusCode::NO_CONTENT.into_response();
+    for cookie in [
+        format!("hyg_at={}; HttpOnly; SameSite=Lax; Path=/; Max-Age={}{}", session.access_token, access_age, secure),
+        format!("hyg_rt={}; HttpOnly; SameSite=Lax; Path=/; Max-Age=2592000{}", session.refresh_token, secure),
+    ] {
+        let value = HeaderValue::from_str(&cookie).map_err(|error| ApiError::Internal(anyhow::anyhow!(error)))?;
+        result.headers_mut().append(header::SET_COOKIE, value);
+    }
+    Ok(result)
+}
+
+fn header_cookie(headers: &HeaderMap, name: &str) -> Option<String> {
+    headers.get(header::COOKIE)?.to_str().ok()?.split(';').find_map(|pair| {
+        let (key, value) = pair.trim().split_once('=')?;
+        (key == name && !value.is_empty()).then(|| value.to_string())
+    })
 }
 
 async fn sign_out(
