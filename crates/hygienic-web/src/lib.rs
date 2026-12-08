@@ -207,6 +207,31 @@ pub struct PaymentStatusFragment {
     pub detail: String,
     pub terminal: bool,
 }
+#[derive(Template)]
+#[template(path = "pages/shop.html")]
+pub struct ShopPage {
+    pub title: String,
+    pub description: String,
+    pub name: String,
+    pub tagline: String,
+    pub shop_description: String,
+    pub division: String,
+    pub products: Vec<ProductCard>,
+}
+#[derive(Clone)]
+pub struct VendorSummaryView {
+    pub name: String,
+    pub slug: String,
+    pub status: String,
+    pub division: String,
+}
+#[derive(Template)]
+#[template(path = "pages/shop_portal.html")]
+pub struct ShopPortalPage {
+    pub title: String,
+    pub description: String,
+    pub vendors: Vec<VendorSummaryView>,
+}
 #[derive(Clone)]
 pub struct OrderView {
     pub order_number: String,
