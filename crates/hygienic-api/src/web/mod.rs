@@ -10,7 +10,7 @@ use axum::{
 use hygienic_web::{
     AccountPage, AdminDashboardPage, AdminQueueItem, AdminQueuePage, AdminSensitivePage, AgentCreatedPage, AgentSummaryView, AgentsPage, AddressPage, AddressView, BookingStatusFragment, BookingView, BookingsPage, CartItemView, CartPage, CategoryView, ConsultMessageView, ConsultRoomPage, DeliveryZoneView, DiscoverPage, DomainView, HomePage, MessageItemFragment, MessageListFragment, MessagePage, OrderDetailPage, OrderItemView, OrdersPage, OrderView, PaymentPendingPage, PaymentStatusFragment, PendingOrderView, ProductCard, ProductPage, ReviewLineView, ReviewPage, ReviewVendorView, SpecialistAvailabilityPage, SpecialistBookingRow, SpecialistBookingsPage, SpecialistDashboardPage, SpecialistServicesPage, AvailabilityRuleView, ShopPage, ShopPortalPage, VendorCategoryView, VendorDashboardPage, VendorRegistrationPage, VendorSummaryView, VendorInventoryPage, VendorInventoryRow, VendorOrderRow, VendorOrdersPage, VendorProductFormPage, VendorProductRow, VendorProductsPage, VendorVariantRow, VendorVariantsPage,
     SearchResultsFragment, SignInPage, SpecialistsPage, SpecialistCardView,
-    SpecialistProfilePage, SpecialistServiceView, SlotGridPage, SlotView, VerifyPage, ShopPage, ShopPortalPage, VendorSummaryView,
+    SpecialistProfilePage, SpecialistServiceView, SlotGridPage, SlotView, VerifyPage,
     VariantView,
 };
 use serde::Deserialize;
