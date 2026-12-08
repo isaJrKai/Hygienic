@@ -203,6 +203,7 @@ pub struct ReviewPage {
 #[derive(Template)]
 #[template(path = "partials/payment_status.html")]
 pub struct PaymentStatusFragment {
+    pub order_id: String,
     pub label: String,
     pub detail: String,
     pub terminal: bool,
