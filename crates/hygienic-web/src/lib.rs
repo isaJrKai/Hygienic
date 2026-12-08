@@ -537,6 +537,42 @@ pub struct AgentCreatedPage {
     pub expires_at: String,
 }
 
+#[derive(Clone)]
+pub struct AdminQueueItem {
+    pub id: String,
+    pub name: String,
+    pub status: String,
+    pub submitted_at: String,
+}
+#[derive(Template)]
+#[template(path = "pages/admin_queue.html")]
+pub struct AdminQueuePage {
+    pub title: String,
+    pub description: String,
+    pub queue_title: String,
+    pub entity_type: String,
+    pub items: Vec<AdminQueueItem>,
+}
+#[derive(Template)]
+#[template(path = "pages/admin_dashboard.html")]
+pub struct AdminDashboardPage {
+    pub title: String,
+    pub description: String,
+    pub vendors_pending: String,
+    pub specialists_pending: String,
+    pub products_pending: String,
+    pub payout_changes_pending: String,
+}
+#[derive(Template)]
+#[template(path = "pages/admin_sensitive.html")]
+pub struct AdminSensitivePage {
+    pub title: String,
+    pub description: String,
+    pub booking_id: String,
+    pub messages: Vec<ConsultMessageView>,
+    pub has_messages: bool,
+}
+
 pub trait PageTemplate {
     fn render_html(&self) -> Result<String, askama::Error>;
 }
