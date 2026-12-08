@@ -798,27 +798,6 @@ fn cart_change_response(headers: &HeaderMap) -> Response {
     }
 }
 
-async fn cart_placeholder() -> Result<Response, ApiError> {
-    render(MessagePage {
-        title: "Your cart".into(),
-        description: "Your Hygienic cart.".into(),
-        heading: "Your cart is ready when you are signed in".into(),
-        message: "Sign in to keep your cart with you and continue to checkout.".into(),
-        action_href: "/sign-in".into(),
-        action_label: "Sign in".into(),
-    })
-}
-async fn consult_placeholder() -> Result<Response, ApiError> {
-    render(MessagePage {
-        title: "Consultations".into(),
-        description: "Find a Hygienic specialist.".into(),
-        heading: "Talk to a specialist".into(),
-        message: "Specialist discovery and booking are being connected to the web experience."
-            .into(),
-        action_href: "/discover".into(),
-        action_label: "Browse essentials".into(),
-    })
-}
 async fn help_placeholder() -> Result<Response, ApiError> {
     render(MessagePage {
         title: "Help".into(),
