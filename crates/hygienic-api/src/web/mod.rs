@@ -2562,6 +2562,7 @@ fn product_card(state: &AppState, p: crate::catalogue::dto::ProductCardDto) -> P
 fn render_private<T: hygienic_web::PageTemplate>(page: T) -> Result<Response, ApiError> {
     let mut response = render(page)?;
     response.headers_mut().insert(header::CACHE_CONTROL, HeaderValue::from_static("no-store"));
+    response.headers_mut().insert(header::HeaderName::from_static("x-robots-tag"), HeaderValue::from_static("noindex, nofollow"));
     Ok(response)
 }
 
