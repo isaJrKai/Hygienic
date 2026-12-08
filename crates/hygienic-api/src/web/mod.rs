@@ -64,9 +64,6 @@ pub fn router() -> Router<AppState> {
         .route("/shop/:vendor_slug", get(shopfront))
 }
 
-#[derive(Clone)]
-struct CsrfToken(String);
-
 async fn csrf_middleware(mut request: Request<Body>, next: Next) -> Response {
     let method = request.method().clone();
     let existing = request.headers().get(header::COOKIE)
@@ -87,7 +84,7 @@ async fn csrf_middleware(mut request: Request<Body>, next: Next) -> Response {
     if !matches!(method, axum::http::Method::GET | axum::http::Method::HEAD | axum::http::Method::OPTIONS) {
         let header_token = request.headers().get("x-csrf-token")
             .and_then(|value| value.to_str().ok()).map(str::to_owned);
-        let (mut parts, body) = request.into_parts();
+        let (parts, body) = request.into_parts();
         let bytes = match to_bytes(body, 1024 * 1024).await {
             Ok(bytes) => bytes,
             Err(_) => return StatusCode::BAD_REQUEST.into_response(),
@@ -106,7 +103,6 @@ async fn csrf_middleware(mut request: Request<Body>, next: Next) -> Response {
         }
         request = Request::from_parts(parts, Body::from(bytes));
     }
-    request.extensions_mut().insert(CsrfToken(token.clone()));
     let mut response = next.run(request).await;
     if existing.is_none() {
         let secure = if std::env::var("APP_ENV").as_deref() == Ok("production") { "; Secure" } else { "" };
@@ -137,8 +133,9 @@ async fn csrf_middleware(mut request: Request<Body>, next: Next) -> Response {
             let end = start + tag_offset + 1;
             let tag = &html[start..end];
             output.push_str(tag);
-            let posts = tag.contains("method=\"post\"") || tag.contains("method='post'") ||
-                tag.contains("hx-post=");
+            let tag_lower = tag.to_ascii_lowercase();
+            let posts = tag_lower.contains("method=\"post\"") || tag_lower.contains("method='post'") ||
+                tag_lower.contains("hx-post=");
             if posts {
                 output.push_str(&format!("<input type=\"hidden\" name=\"csrf_token\" value=\"{}\">", token));
             }
