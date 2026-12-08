@@ -37,4 +37,9 @@ pub struct MessagePage {
     pub title: String, pub description: String, pub heading: String, pub message: String,
     pub action_href: String, pub action_label: String,
 }
-pub fn render<T: Template>(page: T) -> Result<String, askama::Error> { page.render() }
+pub trait PageTemplate {
+    fn render_html(&self) -> Result<String, askama::Error>;
+}
+impl<T: Template> PageTemplate for T {
+    fn render_html(&self) -> Result<String, askama::Error> { self.render() }
+}

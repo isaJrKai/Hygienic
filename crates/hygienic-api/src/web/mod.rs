@@ -160,7 +160,7 @@ fn product_card(state: &AppState, p: crate::catalogue::dto::ProductCardDto) -> P
     }
 }
 
-fn render<T: askama::Template>(page: T) -> Result<Response, ApiError> {
-    let html = hygienic_web::render(page).map_err(|error| ApiError::Internal(anyhow::anyhow!(error)))?;
+fn render<T: hygienic_web::PageTemplate>(page: T) -> Result<Response, ApiError> {
+    let html = page.render_html().map_err(|error| ApiError::Internal(anyhow::anyhow!(error)))?;
     Ok(Html(html).into_response())
 }
