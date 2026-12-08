@@ -1435,6 +1435,7 @@ struct CartItemForm {
 #[derive(Debug, Deserialize)]
 struct ReviewQuery {
     quote_id: uuid::Uuid,
+    refreshed: Option<bool>,
 }
 #[derive(Debug, Deserialize)]
 struct ConfirmQuoteForm {
@@ -1459,17 +1460,39 @@ async fn checkout_review(
     let ctx = crate::db::rls::enrich_user_context(&mut tx, &ctx).await?;
     crate::db::rls::set_request_context(&mut tx, &ctx).await?;
     let row = sqlx::query(
-        "SELECT id, lines, per_vendor, grand_total_ugx, payment_method, requires_human_confirmation, status, expires_at
+        "SELECT id, address_id, lines, per_vendor, grand_total_ugx, payment_method, requires_human_confirmation, status, expires_at
          FROM app.quotes WHERE id = $1 AND user_id = $2"
     ).bind(query.quote_id).bind(user_id).fetch_optional(&mut *tx).await?.ok_or(ApiError::NotFound)?;
+    let expiry: chrono::DateTime<chrono::Utc> = row.get("expires_at");
+    let quote_status: String = row.get("status");
+    let address_id: uuid::Uuid = row.get("address_id");
+    let payment_method: String = row.get("payment_method");
     tx.commit().await?;
+
+    if expiry <= chrono::Utc::now() || quote_status == "expired" {
+        let payment_method = match payment_method.as_str() {
+            "mtn_momo" => crate::quote::dto::PaymentMethod::MtnMomo,
+            "airtel_money" => crate::quote::dto::PaymentMethod::AirtelMoney,
+            "cash_on_delivery" => crate::quote::dto::PaymentMethod::CashOnDelivery,
+            _ => return Err(ApiError::Validation("The previous payment method is no longer supported. Return to checkout and choose another method.".into())),
+        };
+        let refreshed = crate::quote::create_quote(
+            State(state.clone()),
+            crate::http::extract::Authenticated(ctx),
+            crate::http::extract::IdempotencyKey(Some(uuid::Uuid::new_v4().to_string())),
+            Json(crate::quote::dto::CreateQuoteRequest { address_id, payment_method }),
+        ).await?;
+        return Ok(Redirect::to(&format!(
+            "/checkout/review?quote_id={}&refreshed=true",
+            refreshed.0.data.quote_id
+        )).into_response());
+    }
+
     let lines: Vec<crate::quote::dto::QuoteLine> = serde_json::from_value(row.get("lines"))
         .map_err(|error| ApiError::Internal(anyhow::anyhow!(error)))?;
     let vendors: Vec<crate::quote::dto::QuoteVendorTotal> = serde_json::from_value(row.get("per_vendor"))
         .map_err(|error| ApiError::Internal(anyhow::anyhow!(error)))?;
-    let expiry: chrono::DateTime<chrono::Utc> = row.get("expires_at");
     let kampala = chrono::FixedOffset::east_opt(3 * 60 * 60).expect("valid Kampala offset");
-    let payment_method: String = row.get("payment_method");
     let payment_label = match payment_method.as_str() {
         "mtn_momo" => "MTN Mobile Money",
         "airtel_money" => "Airtel Money",
@@ -1491,6 +1514,11 @@ async fn checkout_review(
     let mut response = render(ReviewPage {
         title: "Review your order".into(),
         description: "Check your order details before confirming.".into(),
+        message: if query.refreshed.unwrap_or(false) {
+            "Your earlier quote expired. We refreshed prices and availability; review the updated total before confirming.".into()
+        } else {
+            String::new()
+        },
         quote_id: query.quote_id.to_string(),
         expires_at: expiry.with_timezone(&kampala).format("%a, %d %b %Y · %H:%M EAT").to_string(),
         lines,
