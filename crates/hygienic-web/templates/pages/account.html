@@ -1,0 +1,14 @@
+{% extends "layout/base.html" %}
+{% block content %}
+<section class="page-intro">
+  <p class="eyebrow">YOUR ACCOUNT</p>
+  <h1>Welcome back</h1>
+  <p>Your sign-in is active. Choose where you want to continue.</p>
+</section>
+<div class="account-links">
+  <a href="/cart"><strong>Your cart</strong><span>Review items you are considering</span></a>
+  <a href="/consult"><strong>Consultations</strong><span>Find a specialist or educator</span></a>
+  <a href="/discover"><strong>Discover products</strong><span>Browse available essentials</span></a>
+</div>
+<form action="/sign-out" method="post" class="sign-out-form"><button class="button button-outline" type="submit">Sign out</button></form>
+{% endblock %}
