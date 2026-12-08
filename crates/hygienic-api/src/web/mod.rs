@@ -1,3 +1,5 @@
+use axum::http::{header, HeaderMap, HeaderName, HeaderValue, StatusCode};
+use axum::Json;
 use axum::{
     body::{to_bytes, Body},
     extract::{Form, Path, Query, State},
@@ -8,18 +10,25 @@ use axum::{
     Router,
 };
 use hygienic_web::{
-    AccountPage, AdminDashboardPage, AdminQueueItem, AdminQueuePage, AdminSensitivePage, AgentCreatedPage, AgentSummaryView, AgentsPage, AddressPage, AddressView, BookingStatusFragment, BookingView, BookingsPage, CartItemView, CartPage, CategoryView, ConsultMessageView, ConsultRoomPage, DeliveryZoneView, DiscoverPage, DomainView, HomePage, MessageItemFragment, MessageListFragment, MessagePage, OrderDetailPage, OrderItemView, OrdersPage, OrderView, PaymentPendingPage, PaymentStatusFragment, PendingOrderView, ProductCard, ProductPage, ReviewLineView, ReviewPage, ReviewVendorView, SpecialistAvailabilityPage, SpecialistBookingRow, SpecialistBookingsPage, SpecialistDashboardPage, SpecialistServicesPage, AvailabilityRuleView, ShopPage, ShopPortalPage, VendorCategoryView, VendorDashboardPage, VendorRegistrationPage, VendorSummaryView, VendorInventoryPage, VendorInventoryRow, VendorOrderRow, VendorOrdersPage, VendorProductFormPage, VendorProductRow, VendorProductsPage, VendorVariantRow, VendorVariantsPage,
-    SearchResultsFragment, SignInPage, SpecialistsPage, SpecialistCardView,
-    SpecialistProfilePage, SpecialistServiceView, SlotGridPage, SlotView, VerifyPage,
-    VariantView,
+    AccountPage, AddressPage, AddressView, AdminDashboardPage, AdminQueueItem, AdminQueuePage,
+    AdminSensitivePage, AgentCreatedPage, AgentSummaryView, AgentsPage, AvailabilityRuleView,
+    BookingStatusFragment, BookingView, BookingsPage, CartItemView, CartPage, CategoryView,
+    ConsultMessageView, ConsultRoomPage, DeliveryZoneView, DiscoverPage, DomainView, HomePage,
+    MessageItemFragment, MessageListFragment, MessagePage, OrderDetailPage, OrderItemView,
+    OrderView, OrdersPage, PaymentPendingPage, PaymentStatusFragment, PendingOrderView,
+    ProductCard, ProductPage, ReviewLineView, ReviewPage, ReviewVendorView, SearchResultsFragment,
+    ShopPage, ShopPortalPage, SignInPage, SlotGridPage, SlotView, SpecialistAvailabilityPage,
+    SpecialistBookingRow, SpecialistBookingsPage, SpecialistCardView, SpecialistDashboardPage,
+    SpecialistProfilePage, SpecialistServiceView, SpecialistServicesPage, SpecialistsPage,
+    VariantView, VendorCategoryView, VendorDashboardPage, VendorInventoryPage, VendorInventoryRow,
+    VendorOrderRow, VendorOrdersPage, VendorProductFormPage, VendorProductRow, VendorProductsPage,
+    VendorRegistrationPage, VendorSummaryView, VendorVariantRow, VendorVariantsPage, VerifyPage,
 };
-use serde::Deserialize;
-use validator::Validate;
-use axum::http::{header, HeaderMap, HeaderName, HeaderValue, StatusCode};
-use axum::Json;
 use rand::RngCore;
+use serde::Deserialize;
 use sqlx::Row;
 use tower_http::services::ServeDir;
+use validator::Validate;
 
 use crate::{
     app::AppState,
@@ -42,61 +51,130 @@ pub fn router(state: AppState) -> Router<AppState> {
         .route("/c/:category_slug", get(category))
         .route("/p/:vendor_slug/:product_slug", get(product))
         .route("/account", get(account))
-        .route("/account/agents", get(agents_page).post(create_agent_from_form))
-        .route("/account/agents/:agent_id/revoke", post(revoke_agent_from_form))
+        .route(
+            "/account/agents",
+            get(agents_page).post(create_agent_from_form),
+        )
+        .route(
+            "/account/agents/:agent_id/revoke",
+            post(revoke_agent_from_form),
+        )
         .route("/practice", get(specialist_dashboard))
         .route("/practice/bookings", get(specialist_bookings))
-        .route("/practice/bookings/:booking_id/start", post(specialist_start_booking))
-        .route("/practice/bookings/:booking_id/no-show", post(specialist_no_show))
-        .route("/practice/bookings/:booking_id/complete", post(specialist_complete_booking))
-        .route("/practice/services", get(specialist_services).post(specialist_create_service))
-        .route("/practice/availability", get(specialist_availability).post(specialist_add_availability))
+        .route(
+            "/practice/bookings/:booking_id/start",
+            post(specialist_start_booking),
+        )
+        .route(
+            "/practice/bookings/:booking_id/no-show",
+            post(specialist_no_show),
+        )
+        .route(
+            "/practice/bookings/:booking_id/complete",
+            post(specialist_complete_booking),
+        )
+        .route(
+            "/practice/services",
+            get(specialist_services).post(specialist_create_service),
+        )
+        .route(
+            "/practice/availability",
+            get(specialist_availability).post(specialist_add_availability),
+        )
         .route("/admin", get(admin_dashboard))
         .route("/admin/vendors", get(admin_queue_vendors))
         .route("/admin/specialists", get(admin_queue_specialists))
         .route("/admin/products", get(admin_queue_products))
-        .route("/admin/vendors/:entity_id/decision", post(admin_vendor_decision))
-        .route("/admin/specialists/:entity_id/decision", post(admin_specialist_decision))
-        .route("/admin/products/:entity_id/decision", post(admin_product_decision))
-        .route("/admin/payout-destination-changes", get(admin_queue_payout_changes))
-        .route("/admin/payout-destination-changes/:change_id/decision", post(admin_payout_decision))
-        .route("/admin/bookings/:booking_id/access", get(admin_sensitive_page).post(admin_read_sensitive))
+        .route(
+            "/admin/vendors/:entity_id/decision",
+            post(admin_vendor_decision),
+        )
+        .route(
+            "/admin/specialists/:entity_id/decision",
+            post(admin_specialist_decision),
+        )
+        .route(
+            "/admin/products/:entity_id/decision",
+            post(admin_product_decision),
+        )
+        .route(
+            "/admin/payout-destination-changes",
+            get(admin_queue_payout_changes),
+        )
+        .route(
+            "/admin/payout-destination-changes/:change_id/decision",
+            post(admin_payout_decision),
+        )
+        .route(
+            "/admin/bookings/:booking_id/access",
+            get(admin_sensitive_page).post(admin_read_sensitive),
+        )
         .route("/orders", get(orders_page))
         .route("/orders/:order_number", get(order_detail))
         .route("/sign-in", get(sign_in).post(request_email_code))
         .route("/verify", get(verify_code_page).post(verify_email_code))
         .route("/sign-out", post(sign_out))
         .route("/session/refresh", post(refresh_session))
-        .route("/checkout/address", get(checkout_address).post(save_checkout_address))
-        .route("/checkout/review", get(checkout_review).post(create_checkout_quote))
+        .route(
+            "/checkout/address",
+            get(checkout_address).post(save_checkout_address),
+        )
+        .route(
+            "/checkout/review",
+            get(checkout_review).post(create_checkout_quote),
+        )
         .route("/checkout/confirm", post(confirm_checkout_quote))
         .route("/checkout/place", post(place_checkout_order))
-        .route("/partials/orders/:order_id/status", get(order_payment_status))
+        .route(
+            "/partials/orders/:order_id/status",
+            get(order_payment_status),
+        )
         .route("/cart", get(cart_page))
         .route("/cart/items", post(add_cart_item))
         .route("/cart/items/:variant_id/remove", post(remove_cart_item))
         .route("/consult", get(consult))
         .route("/consult/:specialist_slug", get(specialist_profile))
-        .route("/partials/specialists/:specialist_id/slots", get(specialist_slots))
+        .route(
+            "/partials/specialists/:specialist_id/slots",
+            get(specialist_slots),
+        )
         .route("/consult/:specialist_slug/book", post(create_booking))
         .route("/bookings", get(bookings_page))
         .route("/bookings/:booking_id", get(consult_room))
-        .route("/partials/bookings/:booking_id/messages", get(booking_messages))
+        .route(
+            "/partials/bookings/:booking_id/messages",
+            get(booking_messages),
+        )
         .route("/bookings/:booking_id/messages", post(send_booking_message))
         .route("/bookings/:booking_id/review", post(review_booking))
         .route("/partials/bookings/:booking_id/status", get(booking_status))
         .route("/help", get(help_placeholder))
         .route("/shop", get(shop_portal))
         .route("/shop/dashboard", get(vendor_dashboard))
-        .route("/shop/register", get(vendor_register_page).post(vendor_register))
+        .route(
+            "/shop/register",
+            get(vendor_register_page).post(vendor_register),
+        )
         .route("/shop/products", get(vendor_products))
         .route("/shop/orders", get(vendor_orders))
-        .route("/shop/orders/:order_id/status", post(update_vendor_order_status))
+        .route(
+            "/shop/orders/:order_id/status",
+            post(update_vendor_order_status),
+        )
         .route("/shop/inventory", get(vendor_inventory))
         .route("/shop/inventory/:variant_id", post(adjust_vendor_stock))
-        .route("/shop/products/new", get(new_vendor_product_page).post(create_vendor_product))
-        .route("/shop/products/:product_id/variants", get(vendor_product_variants).post(create_vendor_variant))
-        .route("/shop/products/:product_id/submit", post(submit_vendor_product))
+        .route(
+            "/shop/products/new",
+            get(new_vendor_product_page).post(create_vendor_product),
+        )
+        .route(
+            "/shop/products/:product_id/variants",
+            get(vendor_product_variants).post(create_vendor_variant),
+        )
+        .route(
+            "/shop/products/:product_id/submit",
+            post(submit_vendor_product),
+        )
         .route("/shop/:vendor_slug", get(shopfront))
         .layer(middleware::from_fn_with_state(state, csrf_middleware))
 }
@@ -124,9 +202,15 @@ async fn csrf_middleware(
     };
     let csrf_signature = crate::csrf::sign(&csrf_key, &csrf_cookie);
 
-    if !matches!(method, axum::http::Method::GET | axum::http::Method::HEAD | axum::http::Method::OPTIONS) {
-        let header_token = request.headers().get("x-csrf-token")
-            .and_then(|value| value.to_str().ok()).map(str::to_owned);
+    if !matches!(
+        method,
+        axum::http::Method::GET | axum::http::Method::HEAD | axum::http::Method::OPTIONS
+    ) {
+        let header_token = request
+            .headers()
+            .get("x-csrf-token")
+            .and_then(|value| value.to_str().ok())
+            .map(str::to_owned);
         let (parts, body) = request.into_parts();
         let bytes = match to_bytes(body, 1024 * 1024).await {
             Ok(bytes) => bytes,
@@ -136,11 +220,13 @@ async fn csrf_middleware(
             url::form_urlencoded::parse(&bytes)
                 .find(|(key, _)| key == "csrf_token")
                 .map(|(_, value)| value.into_owned())
-        } else { None };
+        } else {
+            None
+        };
         let supplied = header_token.or(form_token);
-        let valid = supplied.as_deref().is_some_and(|value| {
-            crate::csrf::verify(&csrf_key, &csrf_cookie, value)
-        });
+        let valid = supplied
+            .as_deref()
+            .is_some_and(|value| crate::csrf::verify(&csrf_key, &csrf_cookie, value));
         if !valid || existing_csrf.is_none() {
             return StatusCode::FORBIDDEN.into_response();
         }
@@ -151,7 +237,9 @@ async fn csrf_middleware(
     if let Some(access_token) = request_cookie(request.headers(), "hyg_at") {
         let exp = jwt_exp(&access_token);
         if exp.is_some_and(|expires| expires <= chrono::Utc::now().timestamp() + 120)
-            && request_path != "/sign-out" && request_path != "/session/refresh" {
+            && request_path != "/sign-out"
+            && request_path != "/session/refresh"
+        {
             let refresh_token = request_cookie(request.headers(), "hyg_rt");
             let session = match refresh_token {
                 Some(refresh_token) => refresh_supabase_session(&state, &refresh_token).await,
@@ -164,9 +252,15 @@ async fn csrf_middleware(
                     refreshed = Some(session);
                 }
                 None => {
-                    let path = request.uri().path_and_query().map(|value| value.as_str()).unwrap_or("/");
-                    let encoded = url::form_urlencoded::byte_serialize(path.as_bytes()).collect::<String>();
-                    let mut response = Redirect::to(&format!("/sign-in?next={encoded}")).into_response();
+                    let path = request
+                        .uri()
+                        .path_and_query()
+                        .map(|value| value.as_str())
+                        .unwrap_or("/");
+                    let encoded =
+                        url::form_urlencoded::byte_serialize(path.as_bytes()).collect::<String>();
+                    let mut response =
+                        Redirect::to(&format!("/sign-in?next={encoded}")).into_response();
                     clear_session_cookies(&mut response, state.settings.app.env == "production");
                     return response;
                 }
@@ -197,10 +291,9 @@ async fn csrf_middleware(
         csp.push_str("; upgrade-insecure-requests");
     }
     if let Ok(value) = HeaderValue::from_str(&csp) {
-        response.headers_mut().insert(
-            HeaderName::from_static("content-security-policy"),
-            value,
-        );
+        response
+            .headers_mut()
+            .insert(HeaderName::from_static("content-security-policy"), value);
     }
     response.headers_mut().insert(
         HeaderName::from_static("x-content-type-options"),
@@ -238,25 +331,38 @@ async fn csrf_middleware(
         || request_path.starts_with("/partials/orders/")
         || request_path.starts_with("/partials/bookings/");
     if private_path {
-        response.headers_mut().insert(
-            header::CACHE_CONTROL,
-            HeaderValue::from_static("no-store"),
-        );
+        response
+            .headers_mut()
+            .insert(header::CACHE_CONTROL, HeaderValue::from_static("no-store"));
     }
 
     if existing_csrf.is_none() {
-        let secure = if state.settings.app.env == "production" { "; Secure" } else { "" };
-        if let Ok(value) = HeaderValue::from_str(&format!("hyg_csrf={csrf_cookie}; HttpOnly; SameSite=Lax; Path=/; Max-Age=2592000{secure}")) {
+        let secure = if state.settings.app.env == "production" {
+            "; Secure"
+        } else {
+            ""
+        };
+        if let Ok(value) = HeaderValue::from_str(&format!(
+            "hyg_csrf={csrf_cookie}; HttpOnly; SameSite=Lax; Path=/; Max-Age=2592000{secure}"
+        )) {
             response.headers_mut().append(header::SET_COOKIE, value);
         }
     }
     if let Some(session) = refreshed {
-        set_session_cookies(&mut response, &session, state.settings.app.env == "production");
+        set_session_cookies(
+            &mut response,
+            &session,
+            state.settings.app.env == "production",
+        );
     }
     if is_partial {
-        response.headers_mut().insert(header::VARY, HeaderValue::from_static("HX-Request"));
+        response
+            .headers_mut()
+            .insert(header::VARY, HeaderValue::from_static("HX-Request"));
     }
-    let is_html = response.headers().get(header::CONTENT_TYPE)
+    let is_html = response
+        .headers()
+        .get(header::CONTENT_TYPE)
         .and_then(|value| value.to_str().ok())
         .is_some_and(|value| value.starts_with("text/html"));
     if is_html {
@@ -280,16 +386,24 @@ async fn csrf_middleware(
             let tag = &html[start..end];
             output.push_str(tag);
             let tag_lower = tag.to_ascii_lowercase();
-            let posts = tag_lower.contains("method=\"post\"") || tag_lower.contains("method='post'") || tag_lower.contains("hx-post=");
+            let posts = tag_lower.contains("method=\"post\"")
+                || tag_lower.contains("method='post'")
+                || tag_lower.contains("hx-post=");
             if posts {
-                output.push_str(&format!("<input type=\"hidden\" name=\"csrf_token\" value=\"{csrf_signature}\">"));
+                output.push_str(&format!(
+                    "<input type=\"hidden\" name=\"csrf_token\" value=\"{csrf_signature}\">"
+                ));
             }
             cursor = end;
         }
         output.push_str(&html[cursor..]);
         let mut output = output;
         if !output.contains("hx-headers=") {
-            output = output.replacen("<body", &format!("<body hx-headers='{{\"x-csrf-token\":\"{csrf_signature}\"}}'"), 1);
+            output = output.replacen(
+                "<body",
+                &format!("<body hx-headers='{{\"x-csrf-token\":\"{csrf_signature}\"}}'"),
+                1,
+            );
         }
         let mut response = Response::from_parts(parts, Body::from(output));
         response.headers_mut().remove(header::CONTENT_LENGTH);
@@ -300,7 +414,10 @@ async fn csrf_middleware(
 }
 
 fn request_cookie(headers: &HeaderMap, name: &str) -> Option<String> {
-    headers.get_all(header::COOKIE).iter().filter_map(|value| value.to_str().ok())
+    headers
+        .get_all(header::COOKIE)
+        .iter()
+        .filter_map(|value| value.to_str().ok())
         .flat_map(|value| value.split(';'))
         .find_map(|pair| {
             let (key, value) = pair.trim().split_once('=')?;
@@ -309,12 +426,17 @@ fn request_cookie(headers: &HeaderMap, name: &str) -> Option<String> {
 }
 
 fn set_request_cookie(headers: &mut HeaderMap, name: &str, value: &str) {
-    let mut cookies: Vec<String> = headers.get(header::COOKIE).and_then(|value| value.to_str().ok())
-        .unwrap_or_default().split(';').filter_map(|pair| {
+    let mut cookies: Vec<String> = headers
+        .get(header::COOKIE)
+        .and_then(|value| value.to_str().ok())
+        .unwrap_or_default()
+        .split(';')
+        .filter_map(|pair| {
             let pair = pair.trim();
             let (key, _) = pair.split_once('=')?;
             (key != name).then(|| pair.to_string())
-        }).collect();
+        })
+        .collect();
     cookies.push(format!("{name}={value}"));
     if let Ok(value) = HeaderValue::from_str(&cookies.join("; ")) {
         headers.insert(header::COOKIE, value);
@@ -324,17 +446,40 @@ fn set_request_cookie(headers: &mut HeaderMap, name: &str, value: &str) {
 fn jwt_exp(token: &str) -> Option<i64> {
     use base64::Engine;
     let payload = token.split('.').nth(1)?;
-    let bytes = base64::engine::general_purpose::URL_SAFE_NO_PAD.decode(payload).ok()?;
-    serde_json::from_slice::<serde_json::Value>(&bytes).ok()?.get("exp")?.as_i64()
+    let bytes = base64::engine::general_purpose::URL_SAFE_NO_PAD
+        .decode(payload)
+        .ok()?;
+    serde_json::from_slice::<serde_json::Value>(&bytes)
+        .ok()?
+        .get("exp")?
+        .as_i64()
 }
 
-async fn refresh_supabase_session(state: &AppState, refresh_token: &str) -> Option<SupabaseSessionResponse> {
+async fn refresh_supabase_session(
+    state: &AppState,
+    refresh_token: &str,
+) -> Option<SupabaseSessionResponse> {
     let anon_key = std::env::var("SUPABASE_ANON_KEY").ok()?;
-    let endpoint = format!("{}/auth/v1/token?grant_type=refresh_token", state.settings.auth.supabase_url.as_str().trim_end_matches('/'));
-    let response = reqwest::Client::new().post(endpoint).header("apikey", anon_key)
+    let endpoint = format!(
+        "{}/auth/v1/token?grant_type=refresh_token",
+        state
+            .settings
+            .auth
+            .supabase_url
+            .as_str()
+            .trim_end_matches('/')
+    );
+    let response = reqwest::Client::new()
+        .post(endpoint)
+        .header("apikey", anon_key)
         .json(&serde_json::json!({ "refresh_token": refresh_token }))
-        .timeout(std::time::Duration::from_secs(10)).send().await.ok()?;
-    if !response.status().is_success() { return None; }
+        .timeout(std::time::Duration::from_secs(10))
+        .send()
+        .await
+        .ok()?;
+    if !response.status().is_success() {
+        return None;
+    }
     response.json::<SupabaseSessionResponse>().await.ok()
 }
 
@@ -342,22 +487,31 @@ fn set_session_cookies(response: &mut Response, session: &SupabaseSessionRespons
     let secure_flag = if secure { "; Secure" } else { "" };
     let access_age = session.expires_in.saturating_sub(60).max(1);
     for cookie in [
-        format!("hyg_at={}; HttpOnly; SameSite=Lax; Path=/; Max-Age={}{}", session.access_token, access_age, secure_flag),
-        format!("hyg_rt={}; HttpOnly; SameSite=Lax; Path=/; Max-Age=2592000{}", session.refresh_token, secure_flag),
+        format!(
+            "hyg_at={}; HttpOnly; SameSite=Lax; Path=/; Max-Age={}{}",
+            session.access_token, access_age, secure_flag
+        ),
+        format!(
+            "hyg_rt={}; HttpOnly; SameSite=Lax; Path=/; Max-Age=2592000{}",
+            session.refresh_token, secure_flag
+        ),
     ] {
-        if let Ok(value) = HeaderValue::from_str(&cookie) { response.headers_mut().append(header::SET_COOKIE, value); }
+        if let Ok(value) = HeaderValue::from_str(&cookie) {
+            response.headers_mut().append(header::SET_COOKIE, value);
+        }
     }
 }
 
 fn clear_session_cookies(response: &mut Response, secure: bool) {
     let secure_flag = if secure { "; Secure" } else { "" };
     for name in ["hyg_at", "hyg_rt", "hyg_csrf", "hyg_csrf_sig"] {
-        if let Ok(value) = HeaderValue::from_str(&format!("{name}=; HttpOnly; SameSite=Lax; Path=/; Max-Age=0{secure_flag}")) {
+        if let Ok(value) = HeaderValue::from_str(&format!(
+            "{name}=; HttpOnly; SameSite=Lax; Path=/; Max-Age=0{secure_flag}"
+        )) {
             response.headers_mut().append(header::SET_COOKIE, value);
         }
     }
 }
-
 
 #[derive(Debug, Deserialize, Default)]
 struct BrowseQuery {
@@ -632,7 +786,9 @@ async fn product(
         .collect();
     let name = p.name;
     let description = p.description.unwrap_or_default();
-    let has_available_variant = variants.iter().any(|variant: &VariantView| !variant.disabled);
+    let has_available_variant = variants
+        .iter()
+        .any(|variant: &VariantView| !variant.disabled);
     render(ProductPage {
         title: name.clone(),
         description: if description.is_empty() {
@@ -675,25 +831,33 @@ async fn consult(
         },
     )
     .await?;
-    let specialists = results.into_iter().map(|item| {
-        let scope_label = match item.scope_flag.as_str() {
-            "clinical" => "Clinical",
-            "educator" => "Educator",
-            "counsellor" | "counselor" => "Counsellor",
-            "advisor" => "Advisor",
-            _ => "Specialist",
-        }.to_string();
-        SpecialistCardView {
-            id: item.id.to_string(),
-            slug: item.slug,
-            display_name: item.display_name,
-            specialist_type: item.specialist_type,
-            scope_label,
-            headline: item.headline.unwrap_or_default(),
-            languages: item.languages.join(", "),
-            rating: if item.average_rating > 0.0 { Some(format!("{:.1}", item.average_rating)) } else { None },
-        }
-    }).collect();
+    let specialists = results
+        .into_iter()
+        .map(|item| {
+            let scope_label = match item.scope_flag.as_str() {
+                "clinical" => "Clinical",
+                "educator" => "Educator",
+                "counsellor" | "counselor" => "Counsellor",
+                "advisor" => "Advisor",
+                _ => "Specialist",
+            }
+            .to_string();
+            SpecialistCardView {
+                id: item.id.to_string(),
+                slug: item.slug,
+                display_name: item.display_name,
+                specialist_type: item.specialist_type,
+                scope_label,
+                headline: item.headline.unwrap_or_default(),
+                languages: item.languages.join(", "),
+                rating: if item.average_rating > 0.0 {
+                    Some(format!("{:.1}", item.average_rating))
+                } else {
+                    None
+                },
+            }
+        })
+        .collect();
     render(SpecialistsPage {
         title: "Talk to a specialist".into(),
         description: "Find a specialist or trusted educator for a private consultation.".into(),
@@ -717,14 +881,18 @@ async fn specialist_profile(
         },
     )
     .await?;
-    let item = results.into_iter().find(|item| item.slug == specialist_slug).ok_or(ApiError::NotFound)?;
+    let item = results
+        .into_iter()
+        .find(|item| item.slug == specialist_slug)
+        .ok_or(ApiError::NotFound)?;
     let scope_label = match item.scope_flag.as_str() {
         "clinical" => "Clinical",
         "educator" => "Educator",
         "counsellor" | "counselor" => "Counsellor",
         "advisor" => "Advisor",
         _ => "Specialist",
-    }.to_string();
+    }
+    .to_string();
     let specialist = SpecialistCardView {
         id: item.id.to_string(),
         slug: item.slug,
@@ -733,29 +901,40 @@ async fn specialist_profile(
         scope_label,
         headline: item.headline.unwrap_or_default(),
         languages: item.languages.join(", "),
-        rating: if item.average_rating > 0.0 { Some(format!("{:.1}", item.average_rating)) } else { None },
+        rating: if item.average_rating > 0.0 {
+            Some(format!("{:.1}", item.average_rating))
+        } else {
+            None
+        },
     };
     let service_rows = sqlx::query(
         "SELECT cs.id, cs.title, cs.mode::text AS mode, cs.duration_min, cs.price_ugx, cs.is_free
          FROM app.consult_services cs JOIN app.specialists s ON s.id = cs.specialist_id
          WHERE s.slug::text = $1 AND s.status = 'approved' AND s.deleted_at IS NULL AND cs.is_active
-         ORDER BY cs.title"
+         ORDER BY cs.title",
     )
     .bind(&specialist.slug)
     .fetch_all(&state.pool)
     .await?;
-    let services = service_rows.into_iter().map(|row| {
-        let free: bool = row.get("is_free");
-        let price: i64 = row.get("price_ugx");
-        let duration: i32 = row.get("duration_min");
-        SpecialistServiceView {
-            id: row.get::<uuid::Uuid, _>("id").to_string(),
-            title: row.get("title"),
-            mode: row.get("mode"),
-            duration: format!("{} minutes", duration),
-            price: if free { "Free".into() } else { format!("UGX {}", price) },
-        }
-    }).collect();
+    let services = service_rows
+        .into_iter()
+        .map(|row| {
+            let free: bool = row.get("is_free");
+            let price: i64 = row.get("price_ugx");
+            let duration: i32 = row.get("duration_min");
+            SpecialistServiceView {
+                id: row.get::<uuid::Uuid, _>("id").to_string(),
+                title: row.get("title"),
+                mode: row.get("mode"),
+                duration: format!("{} minutes", duration),
+                price: if free {
+                    "Free".into()
+                } else {
+                    format!("UGX {}", price)
+                },
+            }
+        })
+        .collect();
     render(SpecialistProfilePage {
         title: specialist.display_name.clone(),
         description: "Specialist profile on Hygienic.".into(),
@@ -784,15 +963,29 @@ async fn specialist_slots(
             from: query.from,
             to: query.to,
         },
-    ).await?;
+    )
+    .await?;
     let kampala = chrono::FixedOffset::east_opt(3 * 60 * 60).expect("valid Kampala offset");
-    let slots = rows.into_iter().map(|slot| SlotView {
-        start_utc: slot.slot_start.to_rfc3339(),
-        label: slot.slot_start.with_timezone(&kampala).format("%a, %d %b · %H:%M").to_string(),
-    }).collect();
+    let slots = rows
+        .into_iter()
+        .map(|slot| SlotView {
+            start_utc: slot.slot_start.to_rfc3339(),
+            label: slot
+                .slot_start
+                .with_timezone(&kampala)
+                .format("%a, %d %b · %H:%M")
+                .to_string(),
+        })
+        .collect();
     let specialist_slug: String = sqlx::query_scalar("SELECT slug::text FROM app.specialists WHERE id = $1 AND status = 'approved' AND deleted_at IS NULL")
         .bind(specialist_id).fetch_optional(&state.pool).await?.ok_or(ApiError::NotFound)?;
-    render(SlotGridPage { slots, specialist_id: specialist_id.to_string(), specialist_slug, service_id: query.service_id.to_string(), idempotency_key: uuid::Uuid::new_v4().to_string() })
+    render(SlotGridPage {
+        slots,
+        specialist_id: specialist_id.to_string(),
+        specialist_slug,
+        service_id: query.service_id.to_string(),
+        idempotency_key: uuid::Uuid::new_v4().to_string(),
+    })
 }
 
 #[derive(Debug, Deserialize, Default)]
@@ -834,30 +1027,41 @@ async fn orders_page(
     let rows = sqlx::query(
         "SELECT o.order_number, o.status, o.total_ugx, o.placed_at, v.name AS vendor_name
          FROM app.orders o JOIN app.vendors v ON v.id = o.vendor_id
-         WHERE o.user_id = $1 ORDER BY o.placed_at DESC LIMIT 50"
-    ).bind(user_id).fetch_all(&mut *tx).await?;
+         WHERE o.user_id = $1 ORDER BY o.placed_at DESC LIMIT 50",
+    )
+    .bind(user_id)
+    .fetch_all(&mut *tx)
+    .await?;
     tx.commit().await?;
     let kampala = chrono::FixedOffset::east_opt(3 * 60 * 60).expect("valid Kampala offset");
-    let orders = rows.into_iter().map(|row| {
-        let number: String = row.get("order_number");
-        let status: String = row.get("status");
-        let placed: chrono::DateTime<chrono::Utc> = row.get("placed_at");
-        OrderView {
-            href: format!("/orders/{number}"),
-            order_number: number,
-            vendor_name: row.get("vendor_name"),
-            status_label: crate::web::status::order_label(&status).into(),
-            status_class: format!("status-{}", crate::web::status::order_status_class(&status)),
-            total: format!("UGX {}", row.get::<i64, _>("total_ugx")),
-            placed_at: placed.with_timezone(&kampala).format("%d %b %Y · %H:%M").to_string(),
-        }
-    }).collect();
+    let orders = rows
+        .into_iter()
+        .map(|row| {
+            let number: String = row.get("order_number");
+            let status: String = row.get("status");
+            let placed: chrono::DateTime<chrono::Utc> = row.get("placed_at");
+            OrderView {
+                href: format!("/orders/{number}"),
+                order_number: number,
+                vendor_name: row.get("vendor_name"),
+                status_label: crate::web::status::order_label(&status).into(),
+                status_class: format!("status-{}", crate::web::status::order_status_class(&status)),
+                total: format!("UGX {}", row.get::<i64, _>("total_ugx")),
+                placed_at: placed
+                    .with_timezone(&kampala)
+                    .format("%d %b %Y · %H:%M")
+                    .to_string(),
+            }
+        })
+        .collect();
     let mut response = render(OrdersPage {
         title: "Your orders".into(),
         description: "Track orders placed through Hygienic.".into(),
         orders,
     })?;
-    response.headers_mut().insert(header::CACHE_CONTROL, HeaderValue::from_static("no-store"));
+    response
+        .headers_mut()
+        .insert(header::CACHE_CONTROL, HeaderValue::from_static("no-store"));
     Ok(response)
 }
 
@@ -878,21 +1082,33 @@ async fn order_detail(
     let order_id: uuid::Uuid = row.get("id");
     let items_rows = sqlx::query(
         "SELECT product_name, variant_label, qty, unit_price_ugx, line_total_ugx
-         FROM app.order_items WHERE order_id = $1 ORDER BY product_name"
-    ).bind(order_id).fetch_all(&mut *tx).await?;
+         FROM app.order_items WHERE order_id = $1 ORDER BY product_name",
+    )
+    .bind(order_id)
+    .fetch_all(&mut *tx)
+    .await?;
     tx.commit().await?;
     let snapshot: serde_json::Value = row.get("address_snapshot");
-    let get_snapshot = |key: &str| snapshot.get(key).and_then(serde_json::Value::as_str).unwrap_or_default().to_string();
+    let get_snapshot = |key: &str| {
+        snapshot
+            .get(key)
+            .and_then(serde_json::Value::as_str)
+            .unwrap_or_default()
+            .to_string()
+    };
     let status: String = row.get("status");
     let placed: chrono::DateTime<chrono::Utc> = row.get("placed_at");
     let kampala = chrono::FixedOffset::east_opt(3 * 60 * 60).expect("valid Kampala offset");
-    let items = items_rows.into_iter().map(|item| OrderItemView {
-        name: item.get("product_name"),
-        variant: item.get("variant_label"),
-        quantity: item.get::<i32, _>("qty").to_string(),
-        unit_price: format!("UGX {}", item.get::<i64, _>("unit_price_ugx")),
-        total: format!("UGX {}", item.get::<i64, _>("line_total_ugx")),
-    }).collect();
+    let items = items_rows
+        .into_iter()
+        .map(|item| OrderItemView {
+            name: item.get("product_name"),
+            variant: item.get("variant_label"),
+            quantity: item.get::<i32, _>("qty").to_string(),
+            unit_price: format!("UGX {}", item.get::<i64, _>("unit_price_ugx")),
+            total: format!("UGX {}", item.get::<i64, _>("line_total_ugx")),
+        })
+        .collect();
     let mut response = render(OrderDetailPage {
         title: format!("Order {}", order_number),
         description: "Your Hygienic order details.".into(),
@@ -901,14 +1117,19 @@ async fn order_detail(
         status_label: crate::web::status::order_label(&status).into(),
         status_class: format!("status-{}", crate::web::status::order_status_class(&status)),
         total: format!("UGX {}", row.get::<i64, _>("total_ugx")),
-        placed_at: placed.with_timezone(&kampala).format("%d %b %Y · %H:%M EAT").to_string(),
+        placed_at: placed
+            .with_timezone(&kampala)
+            .format("%d %b %Y · %H:%M EAT")
+            .to_string(),
         items,
         recipient_name: get_snapshot("recipient_name"),
         recipient_phone: get_snapshot("recipient_phone_e164"),
         landmark: get_snapshot("landmark"),
         street_detail: get_snapshot("street_detail"),
     })?;
-    response.headers_mut().insert(header::CACHE_CONTROL, HeaderValue::from_static("no-store"));
+    response
+        .headers_mut()
+        .insert(header::CACHE_CONTROL, HeaderValue::from_static("no-store"));
     Ok(response)
 }
 
@@ -922,10 +1143,9 @@ async fn account(
         title: "Your account".into(),
         description: "Your private Hygienic account.".into(),
     })?;
-    response.headers_mut().insert(
-        header::CACHE_CONTROL,
-        HeaderValue::from_static("no-store"),
-    );
+    response
+        .headers_mut()
+        .insert(header::CACHE_CONTROL, HeaderValue::from_static("no-store"));
     Ok(response)
 }
 
@@ -953,14 +1173,23 @@ async fn create_booking(
         let encoded = url::form_urlencoded::byte_serialize(next.as_bytes()).collect::<String>();
         return Ok(Redirect::to(&format!("/sign-in?next={encoded}")).into_response());
     };
-    if form.idempotency_key.len() < 8 || form.idempotency_key.len() > 128 ||
-        !form.idempotency_key.chars().all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '_') {
-        return Err(ApiError::Validation("Booking submission key is invalid. Reload the availability list.".into()));
+    if form.idempotency_key.len() < 8
+        || form.idempotency_key.len() > 128
+        || !form
+            .idempotency_key
+            .chars()
+            .all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '_')
+    {
+        return Err(ApiError::Validation(
+            "Booking submission key is invalid. Reload the availability list.".into(),
+        ));
     }
     let specialist_matches: bool = sqlx::query_scalar(
         "SELECT EXISTS(SELECT 1 FROM app.specialists WHERE id = $1 AND slug::text = $2 AND status = 'approved' AND deleted_at IS NULL)"
     ).bind(form.specialist_id).bind(&specialist_slug).fetch_one(&state.pool).await?;
-    if !specialist_matches { return Err(ApiError::NotFound); }
+    if !specialist_matches {
+        return Err(ApiError::NotFound);
+    }
     let payload = crate::consultations::dto::CreateBookingRequest {
         specialist_id: form.specialist_id,
         service_id: form.service_id,
@@ -973,21 +1202,32 @@ async fn create_booking(
         payer_phone: form.payer_phone,
     };
     payload.validate()?;
-    let hash = crate::db::idempotency::request_hash(&serde_json::to_vec(&payload).unwrap_or_default());
+    let hash =
+        crate::db::idempotency::request_hash(&serde_json::to_vec(&payload).unwrap_or_default());
     let mut tx = state.pool.begin().await?;
     let ctx = crate::db::rls::enrich_user_context(&mut tx, &ctx).await?;
     crate::db::rls::set_request_context(&mut tx, &ctx).await?;
-    if let Some(saved) = crate::db::idempotency::reserve(&mut tx, &ctx, &form.idempotency_key, &hash).await? {
-        let booking: crate::consultations::dto::BookingCreatedDto = serde_json::from_value(saved)
-            .map_err(|error| ApiError::Internal(anyhow::anyhow!(error)))?;
+    if let Some(saved) =
+        crate::db::idempotency::reserve(&mut tx, &ctx, &form.idempotency_key, &hash).await?
+    {
+        let booking: crate::consultations::dto::BookingCreatedDto =
+            serde_json::from_value(saved)
+                .map_err(|error| ApiError::Internal(anyhow::anyhow!(error)))?;
         tx.commit().await?;
         return Ok(Redirect::to(&format!("/bookings/{}", booking.booking_id)).into_response());
     }
-    let booking = crate::consultations::service::create_booking(&mut tx, &state.cipher, &ctx, payload).await?;
+    let booking =
+        crate::consultations::service::create_booking(&mut tx, &state.cipher, &ctx, payload)
+            .await?;
     crate::db::idempotency::store_response(
-        &mut tx, &ctx, &form.idempotency_key, 200,
-        &serde_json::to_value(&booking).map_err(|error| ApiError::Internal(anyhow::anyhow!(error)))?
-    ).await?;
+        &mut tx,
+        &ctx,
+        &form.idempotency_key,
+        200,
+        &serde_json::to_value(&booking)
+            .map_err(|error| ApiError::Internal(anyhow::anyhow!(error)))?,
+    )
+    .await?;
     tx.commit().await?;
     Ok(Redirect::to(&format!("/bookings/{}", booking.booking_id)).into_response())
 }
@@ -1002,24 +1242,36 @@ async fn bookings_page(
     let bookings = crate::consultations::service::list_bookings(&mut tx).await?;
     tx.commit().await?;
     let kampala = chrono::FixedOffset::east_opt(3 * 60 * 60).expect("valid Kampala offset");
-    let bookings = bookings.into_iter().map(|booking| {
-        let status = booking.status.as_str();
-        let scheduled = booking.scheduled_start
-            .map(|value| value.with_timezone(&kampala).format("%a, %d %b %Y · %H:%M EAT").to_string())
-            .unwrap_or_else(|| "Time to be arranged".into());
-        BookingView {
-            id: booking.id.to_string(),
-            booking_number: booking.booking_number,
-            specialist_name: booking.specialist_name,
-            service_title: booking.service_title,
-            mode: booking.mode,
-            status_label: crate::web::status::booking_label(status).into(),
-            status_class: format!("status-{}", crate::web::status::booking_status_class(status)),
-            scheduled,
-            price: format!("UGX {}", booking.price_ugx),
-            href: format!("/bookings/{}", booking.id),
-        }
-    }).collect();
+    let bookings = bookings
+        .into_iter()
+        .map(|booking| {
+            let status = booking.status.as_str();
+            let scheduled = booking
+                .scheduled_start
+                .map(|value| {
+                    value
+                        .with_timezone(&kampala)
+                        .format("%a, %d %b %Y · %H:%M EAT")
+                        .to_string()
+                })
+                .unwrap_or_else(|| "Time to be arranged".into());
+            BookingView {
+                id: booking.id.to_string(),
+                booking_number: booking.booking_number,
+                specialist_name: booking.specialist_name,
+                service_title: booking.service_title,
+                mode: booking.mode,
+                status_label: crate::web::status::booking_label(status).into(),
+                status_class: format!(
+                    "status-{}",
+                    crate::web::status::booking_status_class(status)
+                ),
+                scheduled,
+                price: format!("UGX {}", booking.price_ugx),
+                href: format!("/bookings/{}", booking.id),
+            }
+        })
+        .collect();
     render_private(BookingsPage {
         title: "Your consultations".into(),
         description: "Your private consultation bookings.".into(),
@@ -1039,8 +1291,13 @@ async fn load_booking_context(
          FROM app.bookings b
          JOIN app.specialists s ON s.id = b.specialist_id
          JOIN app.consult_services cs ON cs.id = b.service_id
-         WHERE b.id = $1 AND (b.client_user_id = $2 OR s.user_id = $2)"
-    ).bind(booking_id).bind(user_id).fetch_optional(&mut **tx).await?.ok_or(ApiError::NotFound)
+         WHERE b.id = $1 AND (b.client_user_id = $2 OR s.user_id = $2)",
+    )
+    .bind(booking_id)
+    .bind(user_id)
+    .fetch_optional(&mut **tx)
+    .await?
+    .ok_or(ApiError::NotFound)
 }
 
 async fn consult_room(
@@ -1056,20 +1313,29 @@ async fn consult_room(
     let status: String = row.get("status");
     let messages = if matches!(status.as_str(), "confirmed" | "in_progress" | "completed") {
         crate::consultations::service::list_messages(&mut tx, &state.cipher, booking_id).await?
-    } else { Vec::new() };
+    } else {
+        Vec::new()
+    };
     tx.commit().await?;
     let kampala = chrono::FixedOffset::east_opt(3 * 60 * 60).expect("valid Kampala offset");
     let scheduled: Option<chrono::DateTime<chrono::Utc>> = row.get("scheduled_start");
     let viewer_is_specialist: bool = row.get::<uuid::Uuid, _>("specialist_user_id") == user_id;
-    let messages: Vec<ConsultMessageView> = messages.into_iter().map(|message| ConsultMessageView {
-        sender_label: match (viewer_is_specialist, message.sender_role.as_str()) {
-            (true, "specialist") | (false, "client") => "You".into(),
-            (true, _) => "Client".into(),
-            (false, _) => "Specialist".into(),
-        },
-        sent_at: message.created_at.with_timezone(&kampala).format("%d %b · %H:%M").to_string(),
-        body: message.body,
-    }).collect();
+    let messages: Vec<ConsultMessageView> = messages
+        .into_iter()
+        .map(|message| ConsultMessageView {
+            sender_label: match (viewer_is_specialist, message.sender_role.as_str()) {
+                (true, "specialist") | (false, "client") => "You".into(),
+                (true, _) => "Client".into(),
+                (false, _) => "Specialist".into(),
+            },
+            sent_at: message
+                .created_at
+                .with_timezone(&kampala)
+                .format("%d %b · %H:%M")
+                .to_string(),
+            body: message.body,
+        })
+        .collect();
     let mut response = render(ConsultRoomPage {
         title: "Private consultation".into(),
         description: "Your private consultation room.".into(),
@@ -1079,16 +1345,31 @@ async fn consult_room(
         service_title: row.get("service_title"),
         mode: row.get("mode"),
         status_label: crate::web::status::booking_label(&status).into(),
-        status_class: format!("status-{}", crate::web::status::booking_status_class(&status)),
-        scheduled: scheduled.map(|value| value.with_timezone(&kampala).format("%a, %d %b %Y · %H:%M EAT").to_string()).unwrap_or_else(|| "Time to be arranged".into()),
+        status_class: format!(
+            "status-{}",
+            crate::web::status::booking_status_class(&status)
+        ),
+        scheduled: scheduled
+            .map(|value| {
+                value
+                    .with_timezone(&kampala)
+                    .format("%a, %d %b %Y · %H:%M EAT")
+                    .to_string()
+            })
+            .unwrap_or_else(|| "Time to be arranged".into()),
         price: format!("UGX {}", row.get::<i64, _>("price_ugx")),
         messages,
         can_message: matches!(status.as_str(), "confirmed" | "in_progress"),
         pending_payment: status == "pending_payment",
         completed: status == "completed",
     })?;
-    response.headers_mut().insert(header::CACHE_CONTROL, HeaderValue::from_static("no-store"));
-    response.headers_mut().insert(header::REFERRER_POLICY, HeaderValue::from_static("no-referrer"));
+    response
+        .headers_mut()
+        .insert(header::CACHE_CONTROL, HeaderValue::from_static("no-store"));
+    response.headers_mut().insert(
+        header::REFERRER_POLICY,
+        HeaderValue::from_static("no-referrer"),
+    );
     Ok(response)
 }
 
@@ -1105,27 +1386,43 @@ async fn booking_messages(
     let status: String = row.get("status");
     let messages = if matches!(status.as_str(), "confirmed" | "in_progress" | "completed") {
         crate::consultations::service::list_messages(&mut tx, &state.cipher, booking_id).await?
-    } else { Vec::new() };
+    } else {
+        Vec::new()
+    };
     tx.commit().await?;
     let kampala = chrono::FixedOffset::east_opt(3 * 60 * 60).expect("valid Kampala offset");
     let viewer_is_specialist: bool = row.get::<uuid::Uuid, _>("specialist_user_id") == user_id;
-    let messages = messages.into_iter().map(|message| ConsultMessageView {
-        sender_label: match (viewer_is_specialist, message.sender_role.as_str()) {
-            (true, "specialist") | (false, "client") => "You".into(),
-            (true, _) => "Client".into(),
-            (false, _) => "Specialist".into(),
-        },
-        sent_at: message.created_at.with_timezone(&kampala).format("%d %b · %H:%M").to_string(),
-        body: message.body,
-    }).collect();
+    let messages = messages
+        .into_iter()
+        .map(|message| ConsultMessageView {
+            sender_label: match (viewer_is_specialist, message.sender_role.as_str()) {
+                (true, "specialist") | (false, "client") => "You".into(),
+                (true, _) => "Client".into(),
+                (false, _) => "Specialist".into(),
+            },
+            sent_at: message
+                .created_at
+                .with_timezone(&kampala)
+                .format("%d %b · %H:%M")
+                .to_string(),
+            body: message.body,
+        })
+        .collect();
     let mut response = render(MessageListFragment { messages })?;
-    response.headers_mut().insert(header::CACHE_CONTROL, HeaderValue::from_static("no-store"));
-    response.headers_mut().insert(header::REFERRER_POLICY, HeaderValue::from_static("no-referrer"));
+    response
+        .headers_mut()
+        .insert(header::CACHE_CONTROL, HeaderValue::from_static("no-store"));
+    response.headers_mut().insert(
+        header::REFERRER_POLICY,
+        HeaderValue::from_static("no-referrer"),
+    );
     Ok(response)
 }
 
 #[derive(Debug, Deserialize)]
-struct SendMessageForm { body: String }
+struct SendMessageForm {
+    body: String,
+}
 
 async fn send_booking_message(
     State(state): State<AppState>,
@@ -1134,18 +1431,32 @@ async fn send_booking_message(
     headers: HeaderMap,
     Form(form): Form<SendMessageForm>,
 ) -> Result<Response, ApiError> {
-    let payload = crate::consultations::dto::SendMessageRequest { body: form.body, attachment_key: None };
+    let payload = crate::consultations::dto::SendMessageRequest {
+        body: form.body,
+        attachment_key: None,
+    };
     payload.validate()?;
     let mut tx = state.pool.begin().await?;
     let ctx = crate::db::rls::enrich_user_context(&mut tx, &ctx).await?;
     crate::db::rls::set_request_context(&mut tx, &ctx).await?;
-    let message = crate::consultations::service::send_message(&mut tx, &state.cipher, &ctx, booking_id, payload).await?;
+    let message = crate::consultations::service::send_message(
+        &mut tx,
+        &state.cipher,
+        &ctx,
+        booking_id,
+        payload,
+    )
+    .await?;
     tx.commit().await?;
     if headers.contains_key("hx-request") {
         let kampala = chrono::FixedOffset::east_opt(3 * 60 * 60).expect("valid Kampala offset");
         let item = ConsultMessageView {
             sender_label: "You".into(),
-            sent_at: message.created_at.with_timezone(&kampala).format("%d %b · %H:%M").to_string(),
+            sent_at: message
+                .created_at
+                .with_timezone(&kampala)
+                .format("%d %b · %H:%M")
+                .to_string(),
             body: message.body,
         };
         return render(MessageItemFragment { message: item });
@@ -1154,7 +1465,10 @@ async fn send_booking_message(
 }
 
 #[derive(Debug, Deserialize)]
-struct ReviewBookingForm { rating: i16, body: Option<String> }
+struct ReviewBookingForm {
+    rating: i16,
+    body: Option<String>,
+}
 
 async fn review_booking(
     State(state): State<AppState>,
@@ -1162,7 +1476,10 @@ async fn review_booking(
     Path(booking_id): Path<uuid::Uuid>,
     Form(form): Form<ReviewBookingForm>,
 ) -> Result<Response, ApiError> {
-    let payload = crate::consultations::dto::ConsultReviewRequest { rating: form.rating, body: form.body };
+    let payload = crate::consultations::dto::ConsultReviewRequest {
+        rating: form.rating,
+        body: form.body,
+    };
     payload.validate()?;
     let mut tx = state.pool.begin().await?;
     let ctx = crate::db::rls::enrich_user_context(&mut tx, &ctx).await?;
@@ -1185,15 +1502,46 @@ async fn booking_status(
     tx.commit().await?;
     let status: String = row.get("status");
     let (label, detail, terminal) = match status.as_str() {
-        "confirmed" => ("Confirmed".to_string(), "Your consultation is confirmed.".to_string(), true),
-        "in_progress" => ("In progress".to_string(), "Your consultation is in progress.".to_string(), true),
-        "completed" => ("Completed".to_string(), "This consultation is complete.".to_string(), true),
-        "failed" => ("Payment did not go through".to_string(), "The payment was not completed.".to_string(), true),
-        "cancelled" => ("Cancelled".to_string(), "This booking is no longer active.".to_string(), true),
-        _ => ("Waiting for your payment".to_string(), "We are waiting for a verified payment result.".to_string(), false),
+        "confirmed" => (
+            "Confirmed".to_string(),
+            "Your consultation is confirmed.".to_string(),
+            true,
+        ),
+        "in_progress" => (
+            "In progress".to_string(),
+            "Your consultation is in progress.".to_string(),
+            true,
+        ),
+        "completed" => (
+            "Completed".to_string(),
+            "This consultation is complete.".to_string(),
+            true,
+        ),
+        "failed" => (
+            "Payment did not go through".to_string(),
+            "The payment was not completed.".to_string(),
+            true,
+        ),
+        "cancelled" => (
+            "Cancelled".to_string(),
+            "This booking is no longer active.".to_string(),
+            true,
+        ),
+        _ => (
+            "Waiting for your payment".to_string(),
+            "We are waiting for a verified payment result.".to_string(),
+            false,
+        ),
     };
-    let mut response = render(BookingStatusFragment { booking_id: booking_id.to_string(), label, detail, terminal })?;
-    response.headers_mut().insert(header::CACHE_CONTROL, HeaderValue::from_static("no-store"));
+    let mut response = render(BookingStatusFragment {
+        booking_id: booking_id.to_string(),
+        label,
+        detail,
+        terminal,
+    })?;
+    response
+        .headers_mut()
+        .insert(header::CACHE_CONTROL, HeaderValue::from_static("no-store"));
     Ok(response)
 }
 
@@ -1215,25 +1563,46 @@ async fn request_email_code(
     let next = safe_next(form.next.as_deref());
     if email.len() > 254 || !email.contains('@') || email.chars().any(char::is_whitespace) {
         return render(SignInPage {
-            title: "Sign in".into(), description: "Sign in securely to your Hygienic account.".into(),
-            email, next, message: "Enter a valid email address.".into(),
+            title: "Sign in".into(),
+            description: "Sign in securely to your Hygienic account.".into(),
+            email,
+            next,
+            message: "Enter a valid email address.".into(),
         });
     }
     let anon_key = match std::env::var("SUPABASE_ANON_KEY") {
         Ok(value) if !value.trim().is_empty() => value,
-        _ => return Ok((StatusCode::SERVICE_UNAVAILABLE, Html("Sign-in is not configured yet. Please try again later.")).into_response()),
+        _ => {
+            return Ok((
+                StatusCode::SERVICE_UNAVAILABLE,
+                Html("Sign-in is not configured yet. Please try again later."),
+            )
+                .into_response())
+        }
     };
-    let endpoint = format!("{}/auth/v1/otp", state.settings.auth.supabase_url.as_str().trim_end_matches('/'));
+    let endpoint = format!(
+        "{}/auth/v1/otp",
+        state
+            .settings
+            .auth
+            .supabase_url
+            .as_str()
+            .trim_end_matches('/')
+    );
     let result = reqwest::Client::new()
         .post(endpoint)
         .header("apikey", anon_key)
         .json(&serde_json::json!({ "email": email, "create_user": true }))
         .timeout(std::time::Duration::from_secs(10))
-        .send().await;
+        .send()
+        .await;
     if !matches!(result, Ok(ref response) if response.status().is_success()) {
         return render(SignInPage {
-            title: "Sign in".into(), description: "Sign in securely to your Hygienic account.".into(),
-            email, next, message: "We could not send a sign-in code. Check the address and try again.".into(),
+            title: "Sign in".into(),
+            description: "Sign in securely to your Hygienic account.".into(),
+            email,
+            next,
+            message: "We could not send a sign-in code. Check the address and try again.".into(),
         });
     }
     let email_q = url::form_urlencoded::byte_serialize(email.as_bytes()).collect::<String>();
@@ -1257,9 +1626,23 @@ async fn verify_email_code(
 ) -> Result<Response, ApiError> {
     let anon_key = match std::env::var("SUPABASE_ANON_KEY") {
         Ok(value) if !value.trim().is_empty() => value,
-        _ => return Ok((StatusCode::SERVICE_UNAVAILABLE, Html("Sign-in is not configured yet. Please try again later.")).into_response()),
+        _ => {
+            return Ok((
+                StatusCode::SERVICE_UNAVAILABLE,
+                Html("Sign-in is not configured yet. Please try again later."),
+            )
+                .into_response())
+        }
     };
-    let endpoint = format!("{}/auth/v1/verify", state.settings.auth.supabase_url.as_str().trim_end_matches('/'));
+    let endpoint = format!(
+        "{}/auth/v1/verify",
+        state
+            .settings
+            .auth
+            .supabase_url
+            .as_str()
+            .trim_end_matches('/')
+    );
     let result = reqwest::Client::new()
         .post(endpoint)
         .header("apikey", anon_key)
@@ -1267,7 +1650,9 @@ async fn verify_email_code(
         .timeout(std::time::Duration::from_secs(10))
         .send().await;
     let session = match result {
-        Ok(response) if response.status().is_success() => response.json::<SupabaseSessionResponse>().await.ok(),
+        Ok(response) if response.status().is_success() => {
+            response.json::<SupabaseSessionResponse>().await.ok()
+        }
         _ => None,
     };
     let Some(session) = session else {
@@ -1279,18 +1664,36 @@ async fn verify_email_code(
             message: "That code could not be verified. Check it and try again.".into(),
         });
     };
-    let secure = if state.settings.app.env == "production" { "; Secure" } else { "" };
+    let secure = if state.settings.app.env == "production" {
+        "; Secure"
+    } else {
+        ""
+    };
     let access_age = session.expires_in.clamp(60, 3600);
-    let csrf_key = crate::csrf::key_from_env().map_err(|error| ApiError::Internal(anyhow::anyhow!(error)))?;
+    let csrf_key =
+        crate::csrf::key_from_env().map_err(|error| ApiError::Internal(anyhow::anyhow!(error)))?;
     let (csrf, csrf_signature) = crate::csrf::issue(&csrf_key);
     let mut response = Redirect::to(&safe_next(form.next.as_deref())).into_response();
     for cookie in [
-        format!("hyg_at={}; HttpOnly; SameSite=Lax; Path=/; Max-Age={}{}", session.access_token, access_age, secure),
-        format!("hyg_rt={}; HttpOnly; SameSite=Lax; Path=/; Max-Age=2592000{}", session.refresh_token, secure),
-        format!("hyg_csrf={}; SameSite=Lax; Path=/; Max-Age=2592000{}", csrf, secure),
-        format!("hyg_csrf_sig={}; SameSite=Lax; Path=/; Max-Age=2592000{}", csrf_signature, secure),
+        format!(
+            "hyg_at={}; HttpOnly; SameSite=Lax; Path=/; Max-Age={}{}",
+            session.access_token, access_age, secure
+        ),
+        format!(
+            "hyg_rt={}; HttpOnly; SameSite=Lax; Path=/; Max-Age=2592000{}",
+            session.refresh_token, secure
+        ),
+        format!(
+            "hyg_csrf={}; SameSite=Lax; Path=/; Max-Age=2592000{}",
+            csrf, secure
+        ),
+        format!(
+            "hyg_csrf_sig={}; SameSite=Lax; Path=/; Max-Age=2592000{}",
+            csrf_signature, secure
+        ),
     ] {
-        let value = HeaderValue::from_str(&cookie).map_err(|error| ApiError::Internal(anyhow::anyhow!(error)))?;
+        let value = HeaderValue::from_str(&cookie)
+            .map_err(|error| ApiError::Internal(anyhow::anyhow!(error)))?;
         response.headers_mut().append(header::SET_COOKIE, value);
     }
     Ok(response)
@@ -1302,54 +1705,95 @@ async fn refresh_session(
 ) -> Result<Response, ApiError> {
     let refresh_token = header_cookie(&headers, "hyg_rt").ok_or(ApiError::Unauthorized)?;
     let csrf_cookie = header_cookie(&headers, "hyg_csrf").ok_or(ApiError::Unauthorized)?;
-    let csrf_header = headers.get("x-csrf-token").and_then(|value| value.to_str().ok());
+    let csrf_header = headers
+        .get("x-csrf-token")
+        .and_then(|value| value.to_str().ok());
     let csrf_key = crate::csrf::key_from_env().map_err(|_| ApiError::Forbidden)?;
-    let csrf_matches = csrf_header.is_some_and(|value| crate::csrf::verify(&csrf_key, &csrf_cookie, value));
+    let csrf_matches =
+        csrf_header.is_some_and(|value| crate::csrf::verify(&csrf_key, &csrf_cookie, value));
     let expected_origin = state.settings.app.base_url.origin().ascii_serialization();
-    let origin_matches = headers.get(header::ORIGIN).and_then(|value| value.to_str().ok()) == Some(expected_origin.as_str());
+    let origin_matches = headers
+        .get(header::ORIGIN)
+        .and_then(|value| value.to_str().ok())
+        == Some(expected_origin.as_str());
     if !csrf_matches || !origin_matches {
         return Err(ApiError::Forbidden);
     }
     let anon_key = std::env::var("SUPABASE_ANON_KEY").map_err(|_| ApiError::Unauthorized)?;
-    let endpoint = format!("{}/auth/v1/token?grant_type=refresh_token", state.settings.auth.supabase_url.as_str().trim_end_matches('/'));
+    let endpoint = format!(
+        "{}/auth/v1/token?grant_type=refresh_token",
+        state
+            .settings
+            .auth
+            .supabase_url
+            .as_str()
+            .trim_end_matches('/')
+    );
     let response = reqwest::Client::new()
         .post(endpoint)
         .header("apikey", anon_key)
         .json(&serde_json::json!({ "refresh_token": refresh_token }))
         .timeout(std::time::Duration::from_secs(10))
-        .send().await.map_err(|_| ApiError::Unauthorized)?;
+        .send()
+        .await
+        .map_err(|_| ApiError::Unauthorized)?;
     if !response.status().is_success() {
         return Err(ApiError::Unauthorized);
     }
-    let session = response.json::<SupabaseSessionResponse>().await.map_err(|_| ApiError::Unauthorized)?;
-    let secure = if state.settings.app.env == "production" { "; Secure" } else { "" };
+    let session = response
+        .json::<SupabaseSessionResponse>()
+        .await
+        .map_err(|_| ApiError::Unauthorized)?;
+    let secure = if state.settings.app.env == "production" {
+        "; Secure"
+    } else {
+        ""
+    };
     let access_age = session.expires_in.clamp(60, 3600);
     let mut result = StatusCode::NO_CONTENT.into_response();
     for cookie in [
-        format!("hyg_at={}; HttpOnly; SameSite=Lax; Path=/; Max-Age={}{}", session.access_token, access_age, secure),
-        format!("hyg_rt={}; HttpOnly; SameSite=Lax; Path=/; Max-Age=2592000{}", session.refresh_token, secure),
+        format!(
+            "hyg_at={}; HttpOnly; SameSite=Lax; Path=/; Max-Age={}{}",
+            session.access_token, access_age, secure
+        ),
+        format!(
+            "hyg_rt={}; HttpOnly; SameSite=Lax; Path=/; Max-Age=2592000{}",
+            session.refresh_token, secure
+        ),
     ] {
-        let value = HeaderValue::from_str(&cookie).map_err(|error| ApiError::Internal(anyhow::anyhow!(error)))?;
+        let value = HeaderValue::from_str(&cookie)
+            .map_err(|error| ApiError::Internal(anyhow::anyhow!(error)))?;
         result.headers_mut().append(header::SET_COOKIE, value);
     }
     Ok(result)
 }
 
 fn header_cookie(headers: &HeaderMap, name: &str) -> Option<String> {
-    headers.get(header::COOKIE)?.to_str().ok()?.split(';').find_map(|pair| {
-        let (key, value) = pair.trim().split_once('=')?;
-        (key == name && !value.is_empty()).then(|| value.to_string())
-    })
+    headers
+        .get(header::COOKIE)?
+        .to_str()
+        .ok()?
+        .split(';')
+        .find_map(|pair| {
+            let (key, value) = pair.trim().split_once('=')?;
+            (key == name && !value.is_empty()).then(|| value.to_string())
+        })
 }
 
 async fn sign_out(
     crate::http::extract::Authenticated(_ctx): crate::http::extract::Authenticated,
     State(state): State<AppState>,
 ) -> Response {
-    let secure = if state.settings.app.env == "production" { "; Secure" } else { "" };
+    let secure = if state.settings.app.env == "production" {
+        "; Secure"
+    } else {
+        ""
+    };
     let mut response = Redirect::to("/").into_response();
     for name in ["hyg_at", "hyg_rt", "hyg_csrf", "hyg_csrf_sig"] {
-        if let Ok(value) = HeaderValue::from_str(&format!("{name}=; HttpOnly; SameSite=Lax; Path=/; Max-Age=0{secure}")) {
+        if let Ok(value) = HeaderValue::from_str(&format!(
+            "{name}=; HttpOnly; SameSite=Lax; Path=/; Max-Age=0{secure}"
+        )) {
             response.headers_mut().append(header::SET_COOKIE, value);
         }
     }
@@ -1358,7 +1802,14 @@ async fn sign_out(
 
 fn safe_next(value: Option<&str>) -> String {
     match value {
-        Some(path) if path.starts_with('/') && !path.starts_with("//") && !path.contains('\\') && path.chars().all(|c| c.is_ascii_graphic()) => path.to_string(),
+        Some(path)
+            if path.starts_with('/')
+                && !path.starts_with("//")
+                && !path.contains('\\')
+                && path.chars().all(|c| c.is_ascii_graphic()) =>
+        {
+            path.to_string()
+        }
         _ => "/account".into(),
     }
 }
@@ -1401,30 +1852,41 @@ async fn checkout_address(
                 COALESCE(a.street_detail, '') AS street_detail, a.is_default,
                 z.name AS zone_name, z.division::text AS division
          FROM app.addresses a JOIN app.delivery_zones z ON z.id = a.zone_id
-         WHERE a.user_id = $1 AND z.is_active ORDER BY a.is_default DESC, a.created_at DESC"
-    ).bind(user_id).fetch_all(&mut *tx).await?;
-    let addresses = address_rows.into_iter().map(|row| AddressView {
-        id: row.get::<uuid::Uuid, _>("id").to_string(),
-        label: row.get("label"),
-        recipient_name: row.get("recipient_name"),
-        phone: row.get("recipient_phone_e164"),
-        landmark: row.get("landmark"),
-        street_detail: row.get("street_detail"),
-        zone_name: row.get("zone_name"),
-        division: row.get("division"),
-        is_default: row.get("is_default"),
-    }).collect();
+         WHERE a.user_id = $1 AND z.is_active ORDER BY a.is_default DESC, a.created_at DESC",
+    )
+    .bind(user_id)
+    .fetch_all(&mut *tx)
+    .await?;
+    let addresses = address_rows
+        .into_iter()
+        .map(|row| AddressView {
+            id: row.get::<uuid::Uuid, _>("id").to_string(),
+            label: row.get("label"),
+            recipient_name: row.get("recipient_name"),
+            phone: row.get("recipient_phone_e164"),
+            landmark: row.get("landmark"),
+            street_detail: row.get("street_detail"),
+            zone_name: row.get("zone_name"),
+            division: row.get("division"),
+            is_default: row.get("is_default"),
+        })
+        .collect();
     let zone_rows = sqlx::query(
         "SELECT id, name, division::text AS division, fee_ugx, cod_allowed
-         FROM app.delivery_zones WHERE is_active ORDER BY division, name"
-    ).fetch_all(&mut *tx).await?;
-    let zones = zone_rows.into_iter().map(|row| DeliveryZoneView {
-        id: row.get::<uuid::Uuid, _>("id").to_string(),
-        name: row.get("name"),
-        division: row.get("division"),
-        fee: format!("UGX {}", row.get::<i64, _>("fee_ugx")),
-        cod_allowed: row.get("cod_allowed"),
-    }).collect();
+         FROM app.delivery_zones WHERE is_active ORDER BY division, name",
+    )
+    .fetch_all(&mut *tx)
+    .await?;
+    let zones = zone_rows
+        .into_iter()
+        .map(|row| DeliveryZoneView {
+            id: row.get::<uuid::Uuid, _>("id").to_string(),
+            name: row.get("name"),
+            division: row.get("division"),
+            fee: format!("UGX {}", row.get::<i64, _>("fee_ugx")),
+            cod_allowed: row.get("cod_allowed"),
+        })
+        .collect();
     tx.commit().await?;
     let mut response = render(AddressPage {
         title: "Delivery address".into(),
@@ -1433,7 +1895,9 @@ async fn checkout_address(
         zones,
         message: String::new(),
     })?;
-    response.headers_mut().insert(header::CACHE_CONTROL, HeaderValue::from_static("no-store"));
+    response
+        .headers_mut()
+        .insert(header::CACHE_CONTROL, HeaderValue::from_static("no-store"));
     Ok(response)
 }
 
@@ -1445,20 +1909,41 @@ async fn save_checkout_address(
     let label = form.label.trim();
     let recipient = form.recipient_name.trim();
     let landmark = form.landmark.trim();
-    let street = form.street_detail.as_deref().map(str::trim).filter(|value| !value.is_empty());
-    if !(1..=40).contains(&label.len()) || !(1..=80).contains(&recipient.len()) || !(3..=300).contains(&landmark.len()) || street.is_some_and(|value| value.len() > 300) {
-        return Err(ApiError::Validation("Check the address fields and try again.".into()));
+    let street = form
+        .street_detail
+        .as_deref()
+        .map(str::trim)
+        .filter(|value| !value.is_empty());
+    if !(1..=40).contains(&label.len())
+        || !(1..=80).contains(&recipient.len())
+        || !(3..=300).contains(&landmark.len())
+        || street.is_some_and(|value| value.len() > 300)
+    {
+        return Err(ApiError::Validation(
+            "Check the address fields and try again.".into(),
+        ));
     }
     let phone = crate::phone::normalise_ug(&form.phone)?;
     let user_id = ctx.user_id().ok_or(ApiError::Unauthorized)?;
     let mut tx = state.pool.begin().await?;
     let ctx = crate::db::rls::enrich_user_context(&mut tx, &ctx).await?;
     crate::db::rls::set_request_context(&mut tx, &ctx).await?;
-    let zone_exists: bool = sqlx::query_scalar("SELECT EXISTS(SELECT 1 FROM app.delivery_zones WHERE id = $1 AND is_active)")
-        .bind(form.zone_id).fetch_one(&mut *tx).await?;
-    if !zone_exists { return Err(ApiError::Validation("Choose an active delivery area.".into())); }
-    let has_address: bool = sqlx::query_scalar("SELECT EXISTS(SELECT 1 FROM app.addresses WHERE user_id = $1)")
-        .bind(user_id).fetch_one(&mut *tx).await?;
+    let zone_exists: bool = sqlx::query_scalar(
+        "SELECT EXISTS(SELECT 1 FROM app.delivery_zones WHERE id = $1 AND is_active)",
+    )
+    .bind(form.zone_id)
+    .fetch_one(&mut *tx)
+    .await?;
+    if !zone_exists {
+        return Err(ApiError::Validation(
+            "Choose an active delivery area.".into(),
+        ));
+    }
+    let has_address: bool =
+        sqlx::query_scalar("SELECT EXISTS(SELECT 1 FROM app.addresses WHERE user_id = $1)")
+            .bind(user_id)
+            .fetch_one(&mut *tx)
+            .await?;
     sqlx::query(
         "INSERT INTO app.addresses (user_id, zone_id, label, recipient_name, recipient_phone_e164, landmark, street_detail, is_default)
          VALUES ($1,$2,$3,$4,$5,$6,$7,$8)"
@@ -1477,16 +1962,28 @@ async fn create_checkout_quote(
         "mtn_momo" => crate::quote::dto::PaymentMethod::MtnMomo,
         "airtel_money" => crate::quote::dto::PaymentMethod::AirtelMoney,
         "cash_on_delivery" => crate::quote::dto::PaymentMethod::CashOnDelivery,
-        _ => return Err(ApiError::Validation("Choose a supported payment method.".into())),
+        _ => {
+            return Err(ApiError::Validation(
+                "Choose a supported payment method.".into(),
+            ))
+        }
     };
     let key = uuid::Uuid::new_v4().to_string();
     let result = crate::quote::create_quote(
         State(state),
         crate::http::extract::Authenticated(ctx),
         crate::http::extract::IdempotencyKey(Some(key)),
-        Json(crate::quote::dto::CreateQuoteRequest { address_id: form.address_id, payment_method }),
-    ).await?;
-    Ok(Redirect::to(&format!("/checkout/review?quote_id={}", result.0.data.quote_id)).into_response())
+        Json(crate::quote::dto::CreateQuoteRequest {
+            address_id: form.address_id,
+            payment_method,
+        }),
+    )
+    .await?;
+    Ok(Redirect::to(&format!(
+        "/checkout/review?quote_id={}",
+        result.0.data.quote_id
+    ))
+    .into_response())
 }
 
 #[derive(Debug, Deserialize)]
@@ -1544,37 +2041,50 @@ async fn checkout_review(
             State(state.clone()),
             crate::http::extract::Authenticated(ctx),
             crate::http::extract::IdempotencyKey(Some(uuid::Uuid::new_v4().to_string())),
-            Json(crate::quote::dto::CreateQuoteRequest { address_id, payment_method }),
-        ).await?;
+            Json(crate::quote::dto::CreateQuoteRequest {
+                address_id,
+                payment_method,
+            }),
+        )
+        .await?;
         return Ok(Redirect::to(&format!(
             "/checkout/review?quote_id={}&refreshed=true",
             refreshed.0.data.quote_id
-        )).into_response());
+        ))
+        .into_response());
     }
 
     let lines: Vec<crate::quote::dto::QuoteLine> = serde_json::from_value(row.get("lines"))
         .map_err(|error| ApiError::Internal(anyhow::anyhow!(error)))?;
-    let vendors: Vec<crate::quote::dto::QuoteVendorTotal> = serde_json::from_value(row.get("per_vendor"))
-        .map_err(|error| ApiError::Internal(anyhow::anyhow!(error)))?;
+    let vendors: Vec<crate::quote::dto::QuoteVendorTotal> =
+        serde_json::from_value(row.get("per_vendor"))
+            .map_err(|error| ApiError::Internal(anyhow::anyhow!(error)))?;
     let kampala = chrono::FixedOffset::east_opt(3 * 60 * 60).expect("valid Kampala offset");
     let payment_label = match payment_method.as_str() {
         "mtn_momo" => "MTN Mobile Money",
         "airtel_money" => "Airtel Money",
         "cash_on_delivery" => "Cash on delivery",
         _ => "Selected payment method",
-    }.to_string();
-    let lines = lines.into_iter().map(|line| ReviewLineView {
-        name: line.product_name,
-        variant: line.variant_label,
-        quantity: line.qty.to_string(),
-        line_total: format!("UGX {}", line.line_total_ugx),
-    }).collect();
-    let vendors = vendors.into_iter().map(|vendor| ReviewVendorView {
-        name: vendor.vendor_name,
-        subtotal: format!("UGX {}", vendor.subtotal_ugx),
-        delivery: format!("UGX {}", vendor.delivery_fee_ugx),
-        total: format!("UGX {}", vendor.total_ugx),
-    }).collect();
+    }
+    .to_string();
+    let lines = lines
+        .into_iter()
+        .map(|line| ReviewLineView {
+            name: line.product_name,
+            variant: line.variant_label,
+            quantity: line.qty.to_string(),
+            line_total: format!("UGX {}", line.line_total_ugx),
+        })
+        .collect();
+    let vendors = vendors
+        .into_iter()
+        .map(|vendor| ReviewVendorView {
+            name: vendor.vendor_name,
+            subtotal: format!("UGX {}", vendor.subtotal_ugx),
+            delivery: format!("UGX {}", vendor.delivery_fee_ugx),
+            total: format!("UGX {}", vendor.total_ugx),
+        })
+        .collect();
     let mut response = render(ReviewPage {
         title: "Review your order".into(),
         description: "Check your order details before confirming.".into(),
@@ -1584,7 +2094,10 @@ async fn checkout_review(
             String::new()
         },
         quote_id: query.quote_id.to_string(),
-        expires_at: expiry.with_timezone(&kampala).format("%a, %d %b %Y · %H:%M EAT").to_string(),
+        expires_at: expiry
+            .with_timezone(&kampala)
+            .format("%a, %d %b %Y · %H:%M EAT")
+            .to_string(),
         lines,
         vendors,
         grand_total: format!("UGX {}", row.get::<i64, _>("grand_total_ugx")),
@@ -1593,7 +2106,9 @@ async fn checkout_review(
         confirmed: row.get::<String, _>("status") == "confirmed",
         idempotency_key: uuid::Uuid::new_v4().to_string(),
     })?;
-    response.headers_mut().insert(header::CACHE_CONTROL, HeaderValue::from_static("no-store"));
+    response
+        .headers_mut()
+        .insert(header::CACHE_CONTROL, HeaderValue::from_static("no-store"));
     Ok(response)
 }
 
@@ -1608,7 +2123,7 @@ async fn refresh_expired_quote(
     crate::db::rls::set_request_context(&mut tx, &ctx).await?;
     let row = sqlx::query(
         "SELECT address_id, payment_method, status, expires_at
-         FROM app.quotes WHERE id = $1 AND user_id = $2"
+         FROM app.quotes WHERE id = $1 AND user_id = $2",
     )
     .bind(quote_id)
     .bind(user_id)
@@ -1635,7 +2150,10 @@ async fn refresh_expired_quote(
         State(state.clone()),
         crate::http::extract::Authenticated(ctx),
         crate::http::extract::IdempotencyKey(Some(uuid::Uuid::new_v4().to_string())),
-        Json(crate::quote::dto::CreateQuoteRequest { address_id, payment_method }),
+        Json(crate::quote::dto::CreateQuoteRequest {
+            address_id,
+            payment_method,
+        }),
     )
     .await?;
     Ok(Some(refreshed.0.data.quote_id))
@@ -1647,9 +2165,17 @@ async fn confirm_checkout_quote(
     Form(form): Form<ConfirmQuoteForm>,
 ) -> Result<Response, ApiError> {
     if let Some(quote_id) = refresh_expired_quote(&state, &ctx, form.quote_id).await? {
-        return Ok(Redirect::to(&format!("/checkout/review?quote_id={quote_id}&refreshed=true")).into_response());
+        return Ok(Redirect::to(&format!(
+            "/checkout/review?quote_id={quote_id}&refreshed=true"
+        ))
+        .into_response());
     }
-    let _ = crate::quote::confirm_quote(State(state), crate::http::extract::Authenticated(ctx), Path(form.quote_id)).await?;
+    let _ = crate::quote::confirm_quote(
+        State(state),
+        crate::http::extract::Authenticated(ctx),
+        Path(form.quote_id),
+    )
+    .await?;
     Ok(Redirect::to(&format!("/checkout/review?quote_id={}", form.quote_id)).into_response())
 }
 
@@ -1665,21 +2191,50 @@ async fn order_payment_status(
     let row = sqlx::query(
         "SELECT o.status AS order_status, p.status AS payment_status
          FROM app.orders o LEFT JOIN app.payments p ON p.order_id = o.id
-         WHERE o.id = $1 AND o.user_id = $2"
-    ).bind(order_id).bind(user_id).fetch_optional(&mut *tx).await?.ok_or(ApiError::NotFound)?;
+         WHERE o.id = $1 AND o.user_id = $2",
+    )
+    .bind(order_id)
+    .bind(user_id)
+    .fetch_optional(&mut *tx)
+    .await?
+    .ok_or(ApiError::NotFound)?;
     tx.commit().await?;
     let order_status: String = row.get("order_status");
     let payment_status: Option<String> = row.get("payment_status");
     let (label, detail, terminal) = match order_status.as_str() {
-        "paid" => ("Payment confirmed".to_string(), "The payment provider has verified this payment.".to_string(), true),
-        "cod_confirmed" => ("Confirmed, pay on delivery".to_string(), "The shop has confirmed your cash-on-delivery order.".to_string(), true),
-        "failed" => ("Payment did not go through".to_string(), "The payment was not completed. Contact the shop before trying again.".to_string(), true),
-        "cancelled" => ("Cancelled".to_string(), "This order is no longer active.".to_string(), true),
-        "refunded" => ("Refunded".to_string(), "The refund has been recorded.".to_string(), true),
+        "paid" => (
+            "Payment confirmed".to_string(),
+            "The payment provider has verified this payment.".to_string(),
+            true,
+        ),
+        "cod_confirmed" => (
+            "Confirmed, pay on delivery".to_string(),
+            "The shop has confirmed your cash-on-delivery order.".to_string(),
+            true,
+        ),
+        "failed" => (
+            "Payment did not go through".to_string(),
+            "The payment was not completed. Contact the shop before trying again.".to_string(),
+            true,
+        ),
+        "cancelled" => (
+            "Cancelled".to_string(),
+            "This order is no longer active.".to_string(),
+            true,
+        ),
+        "refunded" => (
+            "Refunded".to_string(),
+            "The refund has been recorded.".to_string(),
+            true,
+        ),
         _ => {
             let status = payment_status.as_deref().unwrap_or("pending");
             let terminal = matches!(status, "failed" | "expired" | "refunded");
-            let label = if status == "succeeded" { "Payment result received".to_string() } else { crate::web::status::payment_label(status).to_string() };
+            let label = if status == "succeeded" {
+                "Payment result received".to_string()
+            } else {
+                crate::web::status::payment_label(status).to_string()
+            };
             let detail = if status == "failed" || status == "expired" {
                 "The payment attempt did not complete.".to_string()
             } else if status == "succeeded" {
@@ -1696,7 +2251,9 @@ async fn order_payment_status(
         detail,
         terminal,
     })?;
-    response.headers_mut().insert(header::CACHE_CONTROL, HeaderValue::from_static("no-store"));
+    response
+        .headers_mut()
+        .insert(header::CACHE_CONTROL, HeaderValue::from_static("no-store"));
     Ok(response)
 }
 
@@ -1706,12 +2263,17 @@ async fn place_checkout_order(
     Form(form): Form<PlaceOrderForm>,
 ) -> Result<Response, ApiError> {
     if let Some(quote_id) = refresh_expired_quote(&state, &ctx, form.quote_id).await? {
-        return Ok(Redirect::to(&format!("/checkout/review?quote_id={quote_id}&refreshed=true")).into_response());
+        return Ok(Redirect::to(&format!(
+            "/checkout/review?quote_id={quote_id}&refreshed=true"
+        ))
+        .into_response());
     }
     let payer_phone_e164 = crate::phone::normalise_ug(&form.payer_phone)?;
     let payer_masked = mask_payer_phone(&payer_phone_e164);
     if form.idempotency_key.len() < 8 || form.idempotency_key.len() > 128 {
-        return Err(ApiError::Validation("Checkout submission key is invalid. Reload the review page.".into()));
+        return Err(ApiError::Validation(
+            "Checkout submission key is invalid. Reload the review page.".into(),
+        ));
     }
     let result = crate::checkout::checkout(
         State(state),
@@ -1723,37 +2285,52 @@ async fn place_checkout_order(
             discreet_packaging: form.discreet_packaging.is_some(),
             payer_phone_e164,
         }),
-    ).await?;
+    )
+    .await?;
     let checkout = result.0.data;
-    let orders = checkout.orders.into_iter().filter_map(|order| {
-        let payment = checkout.payments.iter().find(|payment| payment.order_id == order.order_id)?;
-        let provider = match payment.provider.as_str() {
-            "mtn_momo" => "MTN Mobile Money",
-            "airtel_money" => "Airtel Money",
-            "cash" => "Cash on delivery",
-            _ => "Payment provider",
-        }.to_string();
-        let status_label = if payment.provider == "cash" {
-            "Cash on delivery selected · awaiting shop confirmation".to_string()
-        } else {
-            crate::web::status::payment_label(&payment.status).to_string()
-        };
-        Some(PendingOrderView {
-            order_id: order.order_id.to_string(),
-            order_number: order.order_number,
-            amount: format!("UGX {}", payment.amount_ugx),
-            provider,
-            reference: payment.our_ref.clone(),
-            payer_masked: if payment.provider == "cash" { String::new() } else { payer_masked.clone() },
-            status_label,
+    let orders = checkout
+        .orders
+        .into_iter()
+        .filter_map(|order| {
+            let payment = checkout
+                .payments
+                .iter()
+                .find(|payment| payment.order_id == order.order_id)?;
+            let provider = match payment.provider.as_str() {
+                "mtn_momo" => "MTN Mobile Money",
+                "airtel_money" => "Airtel Money",
+                "cash" => "Cash on delivery",
+                _ => "Payment provider",
+            }
+            .to_string();
+            let status_label = if payment.provider == "cash" {
+                "Cash on delivery selected · awaiting shop confirmation".to_string()
+            } else {
+                crate::web::status::payment_label(&payment.status).to_string()
+            };
+            Some(PendingOrderView {
+                order_id: order.order_id.to_string(),
+                order_number: order.order_number,
+                amount: format!("UGX {}", payment.amount_ugx),
+                provider,
+                reference: payment.our_ref.clone(),
+                payer_masked: if payment.provider == "cash" {
+                    String::new()
+                } else {
+                    payer_masked.clone()
+                },
+                status_label,
+            })
         })
-    }).collect();
+        .collect();
     let mut response = render(PaymentPendingPage {
         title: "Order payment".into(),
         description: "Your order is waiting for payment confirmation.".into(),
         orders,
     })?;
-    response.headers_mut().insert(header::CACHE_CONTROL, HeaderValue::from_static("no-store"));
+    response
+        .headers_mut()
+        .insert(header::CACHE_CONTROL, HeaderValue::from_static("no-store"));
     Ok(response)
 }
 
@@ -1777,21 +2354,36 @@ async fn cart_page(
     let cart_id = crate::cart::repo::get_or_create_cart(&mut tx, &ctx).await?;
     let cart = crate::cart::repo::cart_detail(&mut tx, cart_id).await?;
     tx.commit().await?;
-    let storage = format!("{}/storage/v1/object/public/product-media/", state.settings.auth.supabase_url.as_str().trim_end_matches('/'));
-    let items: Vec<CartItemView> = cart.items.into_iter().map(|item| {
-        let unavailable = item.available_qty <= 0 || item.qty > item.available_qty;
-        CartItemView {
-            variant_id: item.variant_id.to_string(),
-            product_name: item.product_name,
-            variant_label: item.variant_label,
-            unit_price: format!("UGX {}", item.price_ugx),
-            quantity: item.qty,
-            line_total: format!("UGX {}", item.line_total_ugx),
-            available_qty: item.available_qty,
-            image_url: item.image_key.map(|key| format!("{storage}{key}")).unwrap_or_default(),
-            unavailable,
-        }
-    }).collect();
+    let storage = format!(
+        "{}/storage/v1/object/public/product-media/",
+        state
+            .settings
+            .auth
+            .supabase_url
+            .as_str()
+            .trim_end_matches('/')
+    );
+    let items: Vec<CartItemView> = cart
+        .items
+        .into_iter()
+        .map(|item| {
+            let unavailable = item.available_qty <= 0 || item.qty > item.available_qty;
+            CartItemView {
+                variant_id: item.variant_id.to_string(),
+                product_name: item.product_name,
+                variant_label: item.variant_label,
+                unit_price: format!("UGX {}", item.price_ugx),
+                quantity: item.qty,
+                line_total: format!("UGX {}", item.line_total_ugx),
+                available_qty: item.available_qty,
+                image_url: item
+                    .image_key
+                    .map(|key| format!("{storage}{key}"))
+                    .unwrap_or_default(),
+                unavailable,
+            }
+        })
+        .collect();
     let has_unavailable_items = items.iter().any(|item| item.unavailable);
     let mut response = render(CartPage {
         title: "Your cart".into(),
@@ -1800,7 +2392,9 @@ async fn cart_page(
         subtotal: format!("UGX {}", cart.subtotal_ugx),
         has_unavailable_items,
     })?;
-    response.headers_mut().insert(header::CACHE_CONTROL, HeaderValue::from_static("no-store"));
+    response
+        .headers_mut()
+        .insert(header::CACHE_CONTROL, HeaderValue::from_static("no-store"));
     Ok(response)
 }
 
@@ -1816,7 +2410,9 @@ async fn add_cart_item(
         return Ok(Redirect::to(&format!("/sign-in?next={encoded}")).into_response());
     };
     if !(1..=50).contains(&form.qty) {
-        return Err(ApiError::Validation("Quantity must be between 1 and 50.".into()));
+        return Err(ApiError::Validation(
+            "Quantity must be between 1 and 50.".into(),
+        ));
     }
     let mut tx = state.pool.begin().await?;
     let ctx = crate::db::rls::enrich_user_context(&mut tx, &ctx).await?;
@@ -1905,29 +2501,45 @@ async fn specialist_bookings(
          JOIN app.profiles p ON p.id = b.client_user_id
          JOIN app.consult_services cs ON cs.id = b.service_id
          WHERE b.specialist_id = $1
-         ORDER BY b.scheduled_start DESC NULLS LAST, b.created_at DESC LIMIT 100"
-    ).bind(actor.specialist_id).fetch_all(&mut *tx).await?;
+         ORDER BY b.scheduled_start DESC NULLS LAST, b.created_at DESC LIMIT 100",
+    )
+    .bind(actor.specialist_id)
+    .fetch_all(&mut *tx)
+    .await?;
     tx.commit().await?;
     let kampala = chrono::FixedOffset::east_opt(3 * 60 * 60).expect("valid Kampala offset");
-    let bookings = rows.into_iter().map(|row| {
-        let status: String = row.get("status");
-        let scheduled: Option<chrono::DateTime<chrono::Utc>> = row.get("scheduled_start");
-        SpecialistBookingRow {
-            id: row.get::<uuid::Uuid, _>("id").to_string(),
-            booking_number: row.get("booking_number"),
-            client_first_name: row.get("client_first_name"),
-            service_title: row.get("service_title"),
-            mode: row.get("mode"),
-            status: status.clone(),
-            status_class: format!("status-{}", crate::web::status::booking_status_class(&status)),
-            scheduled: scheduled.map(|value| value.with_timezone(&kampala).format("%a, %d %b · %H:%M EAT").to_string()).unwrap_or_else(|| "Time to be arranged".into()),
-            price: format!("UGX {}", row.get::<i64, _>("price_ugx")),
-            version: row.get::<i32, _>("version").to_string(),
-            can_start: status == "confirmed",
-            can_complete: status == "in_progress",
-            can_no_show: status == "confirmed",
-        }
-    }).collect();
+    let bookings = rows
+        .into_iter()
+        .map(|row| {
+            let status: String = row.get("status");
+            let scheduled: Option<chrono::DateTime<chrono::Utc>> = row.get("scheduled_start");
+            SpecialistBookingRow {
+                id: row.get::<uuid::Uuid, _>("id").to_string(),
+                booking_number: row.get("booking_number"),
+                client_first_name: row.get("client_first_name"),
+                service_title: row.get("service_title"),
+                mode: row.get("mode"),
+                status: status.clone(),
+                status_class: format!(
+                    "status-{}",
+                    crate::web::status::booking_status_class(&status)
+                ),
+                scheduled: scheduled
+                    .map(|value| {
+                        value
+                            .with_timezone(&kampala)
+                            .format("%a, %d %b · %H:%M EAT")
+                            .to_string()
+                    })
+                    .unwrap_or_else(|| "Time to be arranged".into()),
+                price: format!("UGX {}", row.get::<i64, _>("price_ugx")),
+                version: row.get::<i32, _>("version").to_string(),
+                can_start: status == "confirmed",
+                can_complete: status == "in_progress",
+                can_no_show: status == "confirmed",
+            }
+        })
+        .collect();
     render_private(SpecialistBookingsPage {
         title: "Consultation bookings".into(),
         description: "Bookings assigned to your specialist account.".into(),
@@ -1936,7 +2548,10 @@ async fn specialist_bookings(
 }
 
 #[derive(Debug, Deserialize)]
-struct SpecialistBookingVersionForm { expected_version: i32, reason: Option<String> }
+struct SpecialistBookingVersionForm {
+    expected_version: i32,
+    reason: Option<String>,
+}
 
 async fn specialist_start_booking(
     State(state): State<AppState>,
@@ -1948,11 +2563,17 @@ async fn specialist_start_booking(
     let ctx = crate::db::rls::enrich_user_context(&mut tx, &ctx).await?;
     let actor = crate::db::rls::resolve_specialist_actor(&mut tx, &ctx).await?;
     crate::consultations::service::change_status(
-        &mut tx, &state.cipher, &actor.ctx, booking_id,
+        &mut tx,
+        &state.cipher,
+        &actor.ctx,
+        booking_id,
         crate::consultations::dto::BookingStatusRequest {
-            status: "in_progress".into(), expected_version: form.expected_version, reason: None,
-        }
-    ).await?;
+            status: "in_progress".into(),
+            expected_version: form.expected_version,
+            reason: None,
+        },
+    )
+    .await?;
     tx.commit().await?;
     Ok(Redirect::to("/practice/bookings").into_response())
 }
@@ -1967,11 +2588,17 @@ async fn specialist_no_show(
     let ctx = crate::db::rls::enrich_user_context(&mut tx, &ctx).await?;
     let actor = crate::db::rls::resolve_specialist_actor(&mut tx, &ctx).await?;
     crate::consultations::service::change_status(
-        &mut tx, &state.cipher, &actor.ctx, booking_id,
+        &mut tx,
+        &state.cipher,
+        &actor.ctx,
+        booking_id,
         crate::consultations::dto::BookingStatusRequest {
-            status: "no_show".into(), expected_version: form.expected_version, reason: form.reason,
-        }
-    ).await?;
+            status: "no_show".into(),
+            expected_version: form.expected_version,
+            reason: form.reason,
+        },
+    )
+    .await?;
     tx.commit().await?;
     Ok(Redirect::to("/practice/bookings").into_response())
 }
@@ -2005,9 +2632,15 @@ async fn specialist_complete_booking(
     let ctx = crate::db::rls::enrich_user_context(&mut tx, &ctx).await?;
     let actor = crate::db::rls::resolve_specialist_actor(&mut tx, &ctx).await?;
     crate::specialists::repo::complete_consultation(
-        &mut tx, &state.cipher, &actor.ctx, actor.specialist_id,
-        booking_id, form.expected_version, outcome
-    ).await?;
+        &mut tx,
+        &state.cipher,
+        &actor.ctx,
+        actor.specialist_id,
+        booking_id,
+        form.expected_version,
+        outcome,
+    )
+    .await?;
     tx.commit().await?;
     Ok(Redirect::to("/practice/bookings").into_response())
 }
@@ -2021,20 +2654,30 @@ async fn specialist_services(
     let actor = crate::db::rls::resolve_specialist_actor(&mut tx, &ctx).await?;
     let rows = sqlx::query(
         "SELECT id, title, mode::text AS mode, duration_min, price_ugx, is_free
-         FROM app.consult_services WHERE specialist_id = $1 ORDER BY created_at"
-    ).bind(actor.specialist_id).fetch_all(&mut *tx).await?;
+         FROM app.consult_services WHERE specialist_id = $1 ORDER BY created_at",
+    )
+    .bind(actor.specialist_id)
+    .fetch_all(&mut *tx)
+    .await?;
     tx.commit().await?;
-    let services = rows.into_iter().map(|row| {
-        let free: bool = row.get("is_free");
-        let price: i64 = row.get("price_ugx");
-        SpecialistServiceView {
-            id: row.get::<uuid::Uuid, _>("id").to_string(),
-            title: row.get("title"),
-            mode: row.get("mode"),
-            duration: format!("{} minutes", row.get::<i32, _>("duration_min")),
-            price: if free { "Free".into() } else { format!("UGX {}", price) },
-        }
-    }).collect();
+    let services = rows
+        .into_iter()
+        .map(|row| {
+            let free: bool = row.get("is_free");
+            let price: i64 = row.get("price_ugx");
+            SpecialistServiceView {
+                id: row.get::<uuid::Uuid, _>("id").to_string(),
+                title: row.get("title"),
+                mode: row.get("mode"),
+                duration: format!("{} minutes", row.get::<i32, _>("duration_min")),
+                price: if free {
+                    "Free".into()
+                } else {
+                    format!("UGX {}", price)
+                },
+            }
+        })
+        .collect();
     render_private(SpecialistServicesPage {
         title: "Your services".into(),
         description: "Manage the consultation services shoppers can book.".into(),
@@ -2059,9 +2702,13 @@ async fn specialist_create_service(
     Form(form): Form<SpecialistServiceForm>,
 ) -> Result<Response, ApiError> {
     let payload = crate::specialists::dto::UpsertServiceRequest {
-        title: form.title, mode: form.mode, duration_min: form.duration_min,
-        price_ugx: form.price_ugx, is_free: form.is_free.is_some(),
-        description: form.description, is_active: form.is_active.is_some(),
+        title: form.title,
+        mode: form.mode,
+        duration_min: form.duration_min,
+        price_ugx: form.price_ugx,
+        is_free: form.is_free.is_some(),
+        description: form.description,
+        is_active: form.is_active.is_some(),
     };
     payload.validate()?;
     let mut tx = state.pool.begin().await?;
@@ -2081,19 +2728,39 @@ async fn specialist_availability(
     let actor = crate::db::rls::resolve_specialist_actor(&mut tx, &ctx).await?;
     let rows = sqlx::query(
         "SELECT weekday, start_minute, end_minute FROM app.specialist_availability
-         WHERE specialist_id = $1 ORDER BY weekday, start_minute"
-    ).bind(actor.specialist_id).fetch_all(&mut *tx).await?;
+         WHERE specialist_id = $1 ORDER BY weekday, start_minute",
+    )
+    .bind(actor.specialist_id)
+    .fetch_all(&mut *tx)
+    .await?;
     tx.commit().await?;
-    let weekdays = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
-    let rules = rows.into_iter().map(|row| {
-        let day: i16 = row.get("weekday");
-        let start: i16 = row.get("start_minute");
-        let end: i16 = row.get("end_minute");
-        AvailabilityRuleView {
-            weekday: weekdays.get(day as usize).unwrap_or(&"Day").to_string(),
-            hours: format!("{:02}:{:02}–{:02}:{:02}", start / 60, start % 60, end / 60, end % 60),
-        }
-    }).collect();
+    let weekdays = [
+        "Monday",
+        "Tuesday",
+        "Wednesday",
+        "Thursday",
+        "Friday",
+        "Saturday",
+        "Sunday",
+    ];
+    let rules = rows
+        .into_iter()
+        .map(|row| {
+            let day: i16 = row.get("weekday");
+            let start: i16 = row.get("start_minute");
+            let end: i16 = row.get("end_minute");
+            AvailabilityRuleView {
+                weekday: weekdays.get(day as usize).unwrap_or(&"Day").to_string(),
+                hours: format!(
+                    "{:02}:{:02}–{:02}:{:02}",
+                    start / 60,
+                    start % 60,
+                    end / 60,
+                    end % 60
+                ),
+            }
+        })
+        .collect();
     render_private(SpecialistAvailabilityPage {
         title: "Availability".into(),
         description: "Set the weekly times when clients can book you.".into(),
@@ -2109,9 +2776,15 @@ struct SpecialistAvailabilityForm {
 }
 
 fn parse_hhmm(value: &str) -> Result<i16, ApiError> {
-    let (hours, minutes) = value.split_once(':').ok_or_else(|| ApiError::Validation("Enter a valid time.".into()))?;
-    let hours: i16 = hours.parse().map_err(|_| ApiError::Validation("Enter a valid time.".into()))?;
-    let minutes: i16 = minutes.parse().map_err(|_| ApiError::Validation("Enter a valid time.".into()))?;
+    let (hours, minutes) = value
+        .split_once(':')
+        .ok_or_else(|| ApiError::Validation("Enter a valid time.".into()))?;
+    let hours: i16 = hours
+        .parse()
+        .map_err(|_| ApiError::Validation("Enter a valid time.".into()))?;
+    let minutes: i16 = minutes
+        .parse()
+        .map_err(|_| ApiError::Validation("Enter a valid time.".into()))?;
     if !(0..=23).contains(&hours) || !(0..=59).contains(&minutes) {
         return Err(ApiError::Validation("Enter a valid time.".into()));
     }
@@ -2126,21 +2799,31 @@ async fn specialist_add_availability(
     let start_minute = parse_hhmm(&form.start_time)?;
     let end_minute = parse_hhmm(&form.end_time)?;
     let mut rules = vec![crate::specialists::dto::AvailabilityRuleRequest {
-        weekday: form.weekday, start_minute, end_minute,
+        weekday: form.weekday,
+        start_minute,
+        end_minute,
     }];
-    for rule in &rules { rule.validate()?; }
+    for rule in &rules {
+        rule.validate()?;
+    }
     let mut tx = state.pool.begin().await?;
     let ctx = crate::db::rls::enrich_user_context(&mut tx, &ctx).await?;
     let actor = crate::db::rls::resolve_specialist_actor(&mut tx, &ctx).await?;
     let existing = sqlx::query(
         "SELECT weekday, start_minute, end_minute FROM app.specialist_availability
-         WHERE specialist_id = $1 ORDER BY weekday, start_minute"
-    ).bind(actor.specialist_id).fetch_all(&mut *tx).await?;
-    let mut all_rules: Vec<crate::specialists::dto::AvailabilityRuleRequest> = existing.into_iter().map(|row| {
-        crate::specialists::dto::AvailabilityRuleRequest {
-            weekday: row.get("weekday"), start_minute: row.get("start_minute"), end_minute: row.get("end_minute"),
-        }
-    }).collect();
+         WHERE specialist_id = $1 ORDER BY weekday, start_minute",
+    )
+    .bind(actor.specialist_id)
+    .fetch_all(&mut *tx)
+    .await?;
+    let mut all_rules: Vec<crate::specialists::dto::AvailabilityRuleRequest> = existing
+        .into_iter()
+        .map(|row| crate::specialists::dto::AvailabilityRuleRequest {
+            weekday: row.get("weekday"),
+            start_minute: row.get("start_minute"),
+            end_minute: row.get("end_minute"),
+        })
+        .collect();
     all_rules.append(&mut rules);
     crate::specialists::repo::replace_availability(&mut tx, actor.specialist_id, all_rules).await?;
     tx.commit().await?;
@@ -2189,15 +2872,21 @@ async fn admin_queue(
     let rows = sqlx::query(sql).fetch_all(&mut *tx).await?;
     tx.commit().await?;
     let kampala = chrono::FixedOffset::east_opt(3 * 60 * 60).expect("valid Kampala offset");
-    let items = rows.into_iter().map(|row| {
-        let submitted: chrono::DateTime<chrono::Utc> = row.get("created_at");
-        AdminQueueItem {
-            id: row.get("id"),
-            name: row.get("name"),
-            status: row.get("status"),
-            submitted_at: submitted.with_timezone(&kampala).format("%d %b %Y · %H:%M").to_string(),
-        }
-    }).collect();
+    let items = rows
+        .into_iter()
+        .map(|row| {
+            let submitted: chrono::DateTime<chrono::Utc> = row.get("created_at");
+            AdminQueueItem {
+                id: row.get("id"),
+                name: row.get("name"),
+                status: row.get("status"),
+                submitted_at: submitted
+                    .with_timezone(&kampala)
+                    .format("%d %b %Y · %H:%M")
+                    .to_string(),
+            }
+        })
+        .collect();
     let title = match entity_type {
         "vendor" => "Vendor review",
         "specialist" => "Specialist review",
@@ -2215,20 +2904,29 @@ async fn admin_queue(
 async fn admin_queue_vendors(
     State(state): State<AppState>,
     crate::http::extract::Authenticated(ctx): crate::http::extract::Authenticated,
-) -> Result<Response, ApiError> { admin_queue(state, ctx, "vendor").await }
+) -> Result<Response, ApiError> {
+    admin_queue(state, ctx, "vendor").await
+}
 
 async fn admin_queue_specialists(
     State(state): State<AppState>,
     crate::http::extract::Authenticated(ctx): crate::http::extract::Authenticated,
-) -> Result<Response, ApiError> { admin_queue(state, ctx, "specialist").await }
+) -> Result<Response, ApiError> {
+    admin_queue(state, ctx, "specialist").await
+}
 
 async fn admin_queue_products(
     State(state): State<AppState>,
     crate::http::extract::Authenticated(ctx): crate::http::extract::Authenticated,
-) -> Result<Response, ApiError> { admin_queue(state, ctx, "product").await }
+) -> Result<Response, ApiError> {
+    admin_queue(state, ctx, "product").await
+}
 
 #[derive(Debug, Deserialize)]
-struct AdminDecisionForm { decision: String, note: String }
+struct AdminDecisionForm {
+    decision: String,
+    note: String,
+}
 
 async fn admin_vendor_decision(
     State(state): State<AppState>,
@@ -2236,7 +2934,10 @@ async fn admin_vendor_decision(
     Path(entity_id): Path<uuid::Uuid>,
     Form(form): Form<AdminDecisionForm>,
 ) -> Result<Response, ApiError> {
-    let payload = crate::admin::dto::ModerationRequest { decision: form.decision, note: form.note };
+    let payload = crate::admin::dto::ModerationRequest {
+        decision: form.decision,
+        note: form.note,
+    };
     payload.validate()?;
     let mut tx = state.pool.begin().await?;
     let ctx = crate::db::rls::enrich_user_context(&mut tx, &ctx).await?;
@@ -2252,7 +2953,10 @@ async fn admin_specialist_decision(
     Path(entity_id): Path<uuid::Uuid>,
     Form(form): Form<AdminDecisionForm>,
 ) -> Result<Response, ApiError> {
-    let payload = crate::admin::dto::ModerationRequest { decision: form.decision, note: form.note };
+    let payload = crate::admin::dto::ModerationRequest {
+        decision: form.decision,
+        note: form.note,
+    };
     payload.validate()?;
     let mut tx = state.pool.begin().await?;
     let ctx = crate::db::rls::enrich_user_context(&mut tx, &ctx).await?;
@@ -2268,7 +2972,10 @@ async fn admin_product_decision(
     Path(entity_id): Path<uuid::Uuid>,
     Form(form): Form<AdminDecisionForm>,
 ) -> Result<Response, ApiError> {
-    let payload = crate::admin::dto::ModerationRequest { decision: form.decision, note: form.note };
+    let payload = crate::admin::dto::ModerationRequest {
+        decision: form.decision,
+        note: form.note,
+    };
     payload.validate()?;
     let mut tx = state.pool.begin().await?;
     let ctx = crate::db::rls::enrich_user_context(&mut tx, &ctx).await?;
@@ -2291,15 +2998,27 @@ async fn admin_queue_payout_changes(
          FROM app.payout_destination_changes p
          LEFT JOIN app.vendors v ON v.id = p.vendor_id
          LEFT JOIN app.specialists s ON s.id = p.specialist_id
-         WHERE p.status = 'pending' ORDER BY p.created_at LIMIT 100"
-    ).fetch_all(&mut *tx).await?;
+         WHERE p.status = 'pending' ORDER BY p.created_at LIMIT 100",
+    )
+    .fetch_all(&mut *tx)
+    .await?;
     tx.commit().await?;
     let kampala = chrono::FixedOffset::east_opt(3 * 60 * 60).expect("valid Kampala offset");
-    let items = rows.into_iter().map(|row| {
-        let submitted: chrono::DateTime<chrono::Utc> = row.get("created_at");
-        AdminQueueItem { id: row.get("id"), name: row.get("name"), status: row.get("status"),
-            submitted_at: submitted.with_timezone(&kampala).format("%d %b %Y · %H:%M").to_string() }
-    }).collect();
+    let items = rows
+        .into_iter()
+        .map(|row| {
+            let submitted: chrono::DateTime<chrono::Utc> = row.get("created_at");
+            AdminQueueItem {
+                id: row.get("id"),
+                name: row.get("name"),
+                status: row.get("status"),
+                submitted_at: submitted
+                    .with_timezone(&kampala)
+                    .format("%d %b %Y · %H:%M")
+                    .to_string(),
+            }
+        })
+        .collect();
     render_admin(AdminQueuePage {
         title: "Payout destination changes".into(),
         description: "Review payout destination changes before they take effect.".into(),
@@ -2310,7 +3029,10 @@ async fn admin_queue_payout_changes(
 }
 
 #[derive(Debug, Deserialize)]
-struct AdminPayoutForm { decision: String, note: String }
+struct AdminPayoutForm {
+    decision: String,
+    note: String,
+}
 
 async fn admin_payout_decision(
     State(state): State<AppState>,
@@ -2318,7 +3040,10 @@ async fn admin_payout_decision(
     Path(change_id): Path<i64>,
     Form(form): Form<AdminPayoutForm>,
 ) -> Result<Response, ApiError> {
-    let payload = crate::admin::dto::PayoutDecisionRequest { decision: form.decision, note: form.note };
+    let payload = crate::admin::dto::PayoutDecisionRequest {
+        decision: form.decision,
+        note: form.note,
+    };
     payload.validate()?;
     let mut tx = state.pool.begin().await?;
     let ctx = crate::db::rls::enrich_user_context(&mut tx, &ctx).await?;
@@ -2347,7 +3072,9 @@ async fn admin_sensitive_page(
 }
 
 #[derive(Debug, Deserialize)]
-struct AdminSensitiveForm { reason: String }
+struct AdminSensitiveForm {
+    reason: String,
+}
 
 async fn admin_read_sensitive(
     State(state): State<AppState>,
@@ -2355,19 +3082,34 @@ async fn admin_read_sensitive(
     Path(booking_id): Path<uuid::Uuid>,
     Form(form): Form<AdminSensitiveForm>,
 ) -> Result<Response, ApiError> {
-    let payload = crate::admin::dto::SensitiveAccessRequest { reason: form.reason };
+    let payload = crate::admin::dto::SensitiveAccessRequest {
+        reason: form.reason,
+    };
     payload.validate()?;
     let mut tx = state.pool.begin().await?;
     let ctx = crate::db::rls::enrich_user_context(&mut tx, &ctx).await?;
     crate::db::rls::resolve_admin_actor(&mut tx, &ctx).await?;
-    let messages = crate::admin::repo::read_sensitive_messages(&mut tx, &state.cipher, booking_id, payload.reason).await?;
+    let messages = crate::admin::repo::read_sensitive_messages(
+        &mut tx,
+        &state.cipher,
+        booking_id,
+        payload.reason,
+    )
+    .await?;
     tx.commit().await?;
     let kampala = chrono::FixedOffset::east_opt(3 * 60 * 60).expect("valid Kampala offset");
-    let messages: Vec<ConsultMessageView> = messages.into_iter().map(|message| ConsultMessageView {
-        sender_label: message.sender_role,
-        sent_at: message.created_at.with_timezone(&kampala).format("%d %b · %H:%M").to_string(),
-        body: message.body,
-    }).collect();
+    let messages: Vec<ConsultMessageView> = messages
+        .into_iter()
+        .map(|message| ConsultMessageView {
+            sender_label: message.sender_role,
+            sent_at: message
+                .created_at
+                .with_timezone(&kampala)
+                .format("%d %b · %H:%M")
+                .to_string(),
+            body: message.body,
+        })
+        .collect();
     render_admin(AdminSensitivePage {
         title: "Sensitive consultation content".into(),
         description: "This access has been recorded for audit.".into(),
@@ -2387,18 +3129,33 @@ async fn agents_page(
     let agents = crate::agentapi::service::list_agents(&mut tx).await?;
     tx.commit().await?;
     let kampala = chrono::FixedOffset::east_opt(3 * 60 * 60).expect("valid Kampala offset");
-    let agents = agents.into_iter().map(|agent| AgentSummaryView {
-        id: agent.id.to_string(),
-        name: agent.name,
-        client_id: agent.client_id,
-        scopes: agent.scopes.join(", "),
-        per_order_limit: format!("UGX {}", agent.per_order_limit_ugx),
-        daily_limit: format!("UGX {}", agent.daily_limit_ugx),
-        requires_confirmation: agent.requires_confirmation,
-        status: agent.status,
-        expires_at: agent.expires_at.with_timezone(&kampala).format("%d %b %Y").to_string(),
-        last_used: agent.last_used_at.map(|value| value.with_timezone(&kampala).format("%d %b %Y · %H:%M").to_string()).unwrap_or_else(|| "Not used yet".into()),
-    }).collect();
+    let agents = agents
+        .into_iter()
+        .map(|agent| AgentSummaryView {
+            id: agent.id.to_string(),
+            name: agent.name,
+            client_id: agent.client_id,
+            scopes: agent.scopes.join(", "),
+            per_order_limit: format!("UGX {}", agent.per_order_limit_ugx),
+            daily_limit: format!("UGX {}", agent.daily_limit_ugx),
+            requires_confirmation: agent.requires_confirmation,
+            status: agent.status,
+            expires_at: agent
+                .expires_at
+                .with_timezone(&kampala)
+                .format("%d %b %Y")
+                .to_string(),
+            last_used: agent
+                .last_used_at
+                .map(|value| {
+                    value
+                        .with_timezone(&kampala)
+                        .format("%d %b %Y · %H:%M")
+                        .to_string()
+                })
+                .unwrap_or_else(|| "Not used yet".into()),
+        })
+        .collect();
     render_private(AgentsPage {
         title: "Shopping agents".into(),
         description: "Manage the agents allowed to act within your account limits.".into(),
@@ -2446,7 +3203,11 @@ async fn create_agent_from_form(
         client_id: created.client_id,
         token: created.token,
         scopes: created.scopes.join(", "),
-        expires_at: created.expires_at.with_timezone(&kampala).format("%d %b %Y").to_string(),
+        expires_at: created
+            .expires_at
+            .with_timezone(&kampala)
+            .format("%d %b %Y")
+            .to_string(),
     })
 }
 
@@ -2497,8 +3258,13 @@ async fn vendor_register(
     Form(form): Form<VendorRegistrationForm>,
 ) -> Result<Response, ApiError> {
     let payload = crate::vendor::dto::CreateVendorRequest {
-        name: form.name, slug: form.slug, tagline: form.tagline, description: form.description,
-        division: form.division, pickup_address: form.pickup_address, contact_phone: form.contact_phone,
+        name: form.name,
+        slug: form.slug,
+        tagline: form.tagline,
+        description: form.description,
+        division: form.division,
+        pickup_address: form.pickup_address,
+        contact_phone: form.contact_phone,
     };
     payload.validate()?;
     let mut tx = state.pool.begin().await?;
@@ -2549,20 +3315,26 @@ async fn vendor_products(
     ).bind(actor.vendor_id).fetch_all(&mut *tx).await?;
     tx.commit().await?;
     let kampala = chrono::FixedOffset::east_opt(3 * 60 * 60).expect("valid Kampala offset");
-    let products = rows.into_iter().map(|row| {
-        let id: uuid::Uuid = row.get("id");
-        let updated: chrono::DateTime<chrono::Utc> = row.get("updated_at");
-        VendorProductRow {
-            id: id.to_string(),
-            name: row.get("name"),
-            status: row.get("status"),
-            variants: row.get::<i64, _>("variants").to_string(),
-            stock: row.get::<i64, _>("stock").to_string(),
-            updated_at: updated.with_timezone(&kampala).format("%d %b %Y").to_string(),
-            href: format!("/shop/products/{id}/variants"),
-            can_submit: row.get::<i64, _>("variants") > 0,
-        }
-    }).collect();
+    let products = rows
+        .into_iter()
+        .map(|row| {
+            let id: uuid::Uuid = row.get("id");
+            let updated: chrono::DateTime<chrono::Utc> = row.get("updated_at");
+            VendorProductRow {
+                id: id.to_string(),
+                name: row.get("name"),
+                status: row.get("status"),
+                variants: row.get::<i64, _>("variants").to_string(),
+                stock: row.get::<i64, _>("stock").to_string(),
+                updated_at: updated
+                    .with_timezone(&kampala)
+                    .format("%d %b %Y")
+                    .to_string(),
+                href: format!("/shop/products/{id}/variants"),
+                can_submit: row.get::<i64, _>("variants") > 0,
+            }
+        })
+        .collect();
     render_private(VendorProductsPage {
         title: "Your products".into(),
         description: "Manage products and request publication review.".into(),
@@ -2581,20 +3353,30 @@ async fn vendor_orders(
     let rows = crate::vendor::orders::list_orders(&mut tx, actor.vendor_id, None, 50, 0).await?;
     tx.commit().await?;
     let kampala = chrono::FixedOffset::east_opt(3 * 60 * 60).expect("valid Kampala offset");
-    let orders = rows.into_iter().map(|order| VendorOrderRow {
-        id: order.id.to_string(),
-        order_number: order.order_number,
-        status: order.status.clone(),
-        status_class: format!("status-{}", crate::web::status::order_status_class(&order.status)),
-        payment_method: order.payment_method,
-        total: format!("UGX {}", order.total_ugx),
-        placed_at: order.placed_at.with_timezone(&kampala).format("%d %b %Y · %H:%M").to_string(),
-        version: order.version.to_string(),
-        discreet: order.discreet_packaging,
-        can_pack: matches!(order.status.as_str(), "paid" | "cod_confirmed"),
-        can_dispatch: order.status == "packing",
-        can_cancel: matches!(order.status.as_str(), "paid" | "cod_confirmed" | "packing"),
-    }).collect();
+    let orders = rows
+        .into_iter()
+        .map(|order| VendorOrderRow {
+            id: order.id.to_string(),
+            order_number: order.order_number,
+            status: order.status.clone(),
+            status_class: format!(
+                "status-{}",
+                crate::web::status::order_status_class(&order.status)
+            ),
+            payment_method: order.payment_method,
+            total: format!("UGX {}", order.total_ugx),
+            placed_at: order
+                .placed_at
+                .with_timezone(&kampala)
+                .format("%d %b %Y · %H:%M")
+                .to_string(),
+            version: order.version.to_string(),
+            discreet: order.discreet_packaging,
+            can_pack: matches!(order.status.as_str(), "paid" | "cod_confirmed"),
+            can_dispatch: order.status == "packing",
+            can_cancel: matches!(order.status.as_str(), "paid" | "cod_confirmed" | "packing"),
+        })
+        .collect();
     render_private(VendorOrdersPage {
         title: "Shop orders".into(),
         description: "Orders belonging to your shop.".into(),
@@ -2612,13 +3394,17 @@ async fn update_vendor_order_status(
     let ctx = crate::db::rls::enrich_user_context(&mut tx, &ctx).await?;
     let actor = crate::db::rls::resolve_vendor_actor(&mut tx, &ctx, None).await?;
     crate::vendor::orders::set_status(
-        &mut tx, &actor.ctx, actor.vendor_id, order_id,
+        &mut tx,
+        &actor.ctx,
+        actor.vendor_id,
+        order_id,
         crate::vendor::dto::VendorOrderStatusRequest {
             status: form.status,
             expected_version: form.expected_version,
             reason: form.reason,
-        }
-    ).await?;
+        },
+    )
+    .await?;
     tx.commit().await?;
     Ok(Redirect::to("/shop/orders").into_response())
 }
@@ -2643,19 +3429,25 @@ async fn vendor_inventory(
                 pv.low_stock_threshold, p.name AS product_name
          FROM app.product_variants pv JOIN app.products p ON p.id = pv.product_id
          WHERE pv.vendor_id = $1 AND pv.is_active
-         ORDER BY p.name, pv.label LIMIT 200"
-    ).bind(actor.vendor_id).fetch_all(&mut *tx).await?;
+         ORDER BY p.name, pv.label LIMIT 200",
+    )
+    .bind(actor.vendor_id)
+    .fetch_all(&mut *tx)
+    .await?;
     tx.commit().await?;
-    let rows = rows.into_iter().map(|row| VendorInventoryRow {
-        variant_id: row.get::<uuid::Uuid, _>("id").to_string(),
-        product_name: row.get("product_name"),
-        label: row.get("label"),
-        sku: row.get("sku"),
-        stock: row.get::<i32, _>("stock_qty").to_string(),
-        reserved: row.get::<i32, _>("reserved_qty").to_string(),
-        available: row.get::<i32, _>("available_qty").to_string(),
-        low_threshold: row.get::<i32, _>("low_stock_threshold").to_string(),
-    }).collect();
+    let rows = rows
+        .into_iter()
+        .map(|row| VendorInventoryRow {
+            variant_id: row.get::<uuid::Uuid, _>("id").to_string(),
+            product_name: row.get("product_name"),
+            label: row.get("label"),
+            sku: row.get("sku"),
+            stock: row.get::<i32, _>("stock_qty").to_string(),
+            reserved: row.get::<i32, _>("reserved_qty").to_string(),
+            available: row.get::<i32, _>("available_qty").to_string(),
+            low_threshold: row.get::<i32, _>("low_stock_threshold").to_string(),
+        })
+        .collect();
     render_private(VendorInventoryPage {
         title: "Inventory".into(),
         description: "Available stock is calculated by the server.".into(),
@@ -2676,16 +3468,20 @@ async fn adjust_vendor_stock(
     Path(variant_id): Path<uuid::Uuid>,
     Form(form): Form<VendorStockForm>,
 ) -> Result<Response, ApiError> {
-    let payload = crate::vendor::dto::AdjustStockRequest { delta: form.delta, reason: form.reason, note: form.note };
+    let payload = crate::vendor::dto::AdjustStockRequest {
+        delta: form.delta,
+        reason: form.reason,
+        note: form.note,
+    };
     payload.validate()?;
     let mut tx = state.pool.begin().await?;
     let ctx = crate::db::rls::enrich_user_context(&mut tx, &ctx).await?;
     let actor = crate::db::rls::resolve_vendor_actor(&mut tx, &ctx, None).await?;
-    crate::vendor::repo::adjust_stock(&mut tx, &actor.ctx, actor.vendor_id, variant_id, payload).await?;
+    crate::vendor::repo::adjust_stock(&mut tx, &actor.ctx, actor.vendor_id, variant_id, payload)
+        .await?;
     tx.commit().await?;
     Ok(Redirect::to("/shop/inventory").into_response())
 }
-
 
 async fn new_vendor_product_page(
     State(state): State<AppState>,
@@ -2695,8 +3491,14 @@ async fn new_vendor_product_page(
     let ctx = crate::db::rls::enrich_user_context(&mut tx, &ctx).await?;
     crate::db::rls::resolve_vendor_actor(&mut tx, &ctx, None).await?;
     tx.commit().await?;
-    let categories = repo::list_categories(&state.pool, CategoryQuery { domain_slug: None }).await?
-        .into_iter().map(|category| VendorCategoryView { id: category.id.to_string(), name: category.name }).collect();
+    let categories = repo::list_categories(&state.pool, CategoryQuery { domain_slug: None })
+        .await?
+        .into_iter()
+        .map(|category| VendorCategoryView {
+            id: category.id.to_string(),
+            name: category.name,
+        })
+        .collect();
     render_private(VendorProductFormPage {
         title: "Add a product".into(),
         description: "Create a product for your shop catalogue.".into(),
@@ -2754,18 +3556,25 @@ async fn vendor_product_variants(
     ).bind(product_id).bind(actor.vendor_id).fetch_optional(&mut *tx).await?.ok_or(ApiError::NotFound)?;
     let rows = sqlx::query(
         "SELECT id, sku, label, price_ugx, stock_qty, reserved_qty, is_active
-         FROM app.product_variants WHERE product_id = $1 AND vendor_id = $2 ORDER BY created_at"
-    ).bind(product_id).bind(actor.vendor_id).fetch_all(&mut *tx).await?;
+         FROM app.product_variants WHERE product_id = $1 AND vendor_id = $2 ORDER BY created_at",
+    )
+    .bind(product_id)
+    .bind(actor.vendor_id)
+    .fetch_all(&mut *tx)
+    .await?;
     tx.commit().await?;
-    let variants = rows.into_iter().map(|row| VendorVariantRow {
-        id: row.get::<uuid::Uuid, _>("id").to_string(),
-        sku: row.get("sku"),
-        label: row.get("label"),
-        price: format!("UGX {}", row.get::<i64, _>("price_ugx")),
-        stock: row.get::<i32, _>("stock_qty").to_string(),
-        reserved: row.get::<i32, _>("reserved_qty").to_string(),
-        active: row.get("is_active"),
-    }).collect();
+    let variants = rows
+        .into_iter()
+        .map(|row| VendorVariantRow {
+            id: row.get::<uuid::Uuid, _>("id").to_string(),
+            sku: row.get("sku"),
+            label: row.get("label"),
+            price: format!("UGX {}", row.get::<i64, _>("price_ugx")),
+            stock: row.get::<i32, _>("stock_qty").to_string(),
+            reserved: row.get::<i32, _>("reserved_qty").to_string(),
+            active: row.get("is_active"),
+        })
+        .collect();
     render_private(VendorVariantsPage {
         title: "Product variants".into(),
         description: "Add pack sizes, prices and opening stock.".into(),
@@ -2798,17 +3607,24 @@ async fn create_vendor_variant(
     Form(form): Form<VendorVariantForm>,
 ) -> Result<Response, ApiError> {
     let payload = crate::vendor::dto::UpsertVariantRequest {
-        sku: form.sku, label: form.label, price_ugx: form.price_ugx,
-        compare_at_ugx: form.compare_at_ugx, stock_qty: form.stock_qty,
-        low_stock_threshold: form.low_stock_threshold, weight_grams: form.weight_grams,
-        barcode: form.barcode, expiry_date: form.expiry_date, batch_number: form.batch_number,
+        sku: form.sku,
+        label: form.label,
+        price_ugx: form.price_ugx,
+        compare_at_ugx: form.compare_at_ugx,
+        stock_qty: form.stock_qty,
+        low_stock_threshold: form.low_stock_threshold,
+        weight_grams: form.weight_grams,
+        barcode: form.barcode,
+        expiry_date: form.expiry_date,
+        batch_number: form.batch_number,
         is_active: form.is_active.is_some(),
     };
     payload.validate()?;
     let mut tx = state.pool.begin().await?;
     let ctx = crate::db::rls::enrich_user_context(&mut tx, &ctx).await?;
     let actor = crate::db::rls::resolve_vendor_actor(&mut tx, &ctx, None).await?;
-    crate::vendor::repo::upsert_variant(&mut tx, actor.vendor_id, product_id, None, payload).await?;
+    crate::vendor::repo::upsert_variant(&mut tx, actor.vendor_id, product_id, None, payload)
+        .await?;
     tx.commit().await?;
     Ok(Redirect::to(&format!("/shop/products/{product_id}/variants")).into_response())
 }
@@ -2821,7 +3637,8 @@ async fn submit_vendor_product(
     let mut tx = state.pool.begin().await?;
     let ctx = crate::db::rls::enrich_user_context(&mut tx, &ctx).await?;
     let actor = crate::db::rls::resolve_vendor_actor(&mut tx, &ctx, None).await?;
-    crate::vendor::repo::set_product_status(&mut tx, actor.vendor_id, product_id, "pending_review").await?;
+    crate::vendor::repo::set_product_status(&mut tx, actor.vendor_id, product_id, "pending_review")
+        .await?;
     tx.commit().await?;
     Ok(Redirect::to("/shop/products").into_response())
 }
@@ -2857,33 +3674,42 @@ async fn shop_portal(
     let rows = sqlx::query(
         "SELECT DISTINCT v.name, v.slug::text AS slug, v.status, v.division::text AS division
          FROM app.vendors v LEFT JOIN app.vendor_members vm ON vm.vendor_id = v.id
-         WHERE v.owner_user_id = $1 OR vm.user_id = $1 ORDER BY v.name"
-    ).bind(user_id).fetch_all(&mut *tx).await?;
+         WHERE v.owner_user_id = $1 OR vm.user_id = $1 ORDER BY v.name",
+    )
+    .bind(user_id)
+    .fetch_all(&mut *tx)
+    .await?;
     tx.commit().await?;
-    let vendors = rows.into_iter().map(|row| {
-        let status: String = row.get("status");
-        let status = match status.as_str() {
-            "pending_review" => "Under review",
-            "approved" => "Active",
-            "suspended" => "Suspended",
-            "rejected" => "Not approved",
-            "closed" => "Closed",
-            _ => "Status unavailable",
-        }.to_string();
-        VendorSummaryView {
-            name: row.get("name"),
-            slug: row.get("slug"),
-            status,
-            division: row.get("division"),
-            href: "/shop/dashboard".into(),
-        }
-    }).collect();
+    let vendors = rows
+        .into_iter()
+        .map(|row| {
+            let status: String = row.get("status");
+            let status = match status.as_str() {
+                "pending_review" => "Under review",
+                "approved" => "Active",
+                "suspended" => "Suspended",
+                "rejected" => "Not approved",
+                "closed" => "Closed",
+                _ => "Status unavailable",
+            }
+            .to_string();
+            VendorSummaryView {
+                name: row.get("name"),
+                slug: row.get("slug"),
+                status,
+                division: row.get("division"),
+                href: "/shop/dashboard".into(),
+            }
+        })
+        .collect();
     let mut response = render(ShopPortalPage {
         title: "Your shop workspace".into(),
         description: "Manage your Hygienic shop.".into(),
         vendors,
     })?;
-    response.headers_mut().insert(header::CACHE_CONTROL, HeaderValue::from_static("no-store"));
+    response
+        .headers_mut()
+        .insert(header::CACHE_CONTROL, HeaderValue::from_static("no-store"));
     Ok(response)
 }
 
@@ -2894,12 +3720,24 @@ async fn shopfront(
     let row = sqlx::query(
         "SELECT name, COALESCE(tagline, '') AS tagline, COALESCE(description, '') AS description,
                 division::text AS division
-         FROM app.vendors WHERE slug::text = $1 AND status = 'approved' AND deleted_at IS NULL"
-    ).bind(&vendor_slug).fetch_optional(&state.pool).await?.ok_or(ApiError::NotFound)?;
+         FROM app.vendors WHERE slug::text = $1 AND status = 'approved' AND deleted_at IS NULL",
+    )
+    .bind(&vendor_slug)
+    .fetch_optional(&state.pool)
+    .await?
+    .ok_or(ApiError::NotFound)?;
     let products = repo::search_products(
         &state.pool,
-        ProductSearchQuery { q: None, category: None, domain: None, vendor: Some(vendor_slug), limit: 48, offset: 0 },
-    ).await?;
+        ProductSearchQuery {
+            q: None,
+            category: None,
+            domain: None,
+            vendor: Some(vendor_slug),
+            limit: 48,
+            offset: 0,
+        },
+    )
+    .await?;
     render(ShopPage {
         title: row.get("name"),
         description: "Products from an approved Hygienic shop.".into(),
@@ -2907,10 +3745,13 @@ async fn shopfront(
         tagline: row.get("tagline"),
         shop_description: row.get("description"),
         division: row.get("division"),
-        products: products.items.into_iter().map(|product| product_card(&state, product)).collect(),
+        products: products
+            .items
+            .into_iter()
+            .map(|product| product_card(&state, product))
+            .collect(),
     })
 }
-
 
 fn mask_payer_phone(phone: &str) -> String {
     let digits: String = phone.chars().filter(char::is_ascii_digit).collect();
@@ -2952,8 +3793,13 @@ fn product_card(state: &AppState, p: crate::catalogue::dto::ProductCardDto) -> P
 
 fn render_private<T: hygienic_web::PageTemplate>(page: T) -> Result<Response, ApiError> {
     let mut response = render(page)?;
-    response.headers_mut().insert(header::CACHE_CONTROL, HeaderValue::from_static("no-store"));
-    response.headers_mut().insert(header::HeaderName::from_static("x-robots-tag"), HeaderValue::from_static("noindex, nofollow"));
+    response
+        .headers_mut()
+        .insert(header::CACHE_CONTROL, HeaderValue::from_static("no-store"));
+    response.headers_mut().insert(
+        header::HeaderName::from_static("x-robots-tag"),
+        HeaderValue::from_static("noindex, nofollow"),
+    );
     Ok(response)
 }
 
@@ -2978,7 +3824,10 @@ fn render<T: hygienic_web::PageTemplate>(page: T) -> Result<Response, ApiError> 
         );
     }
     if let Ok(value) = HeaderValue::from_str(&policy) {
-        response.headers_mut().insert(header::HeaderName::from_static("content-security-policy"), value);
+        response.headers_mut().insert(
+            header::HeaderName::from_static("content-security-policy"),
+            value,
+        );
     }
     response.headers_mut().insert(
         header::HeaderName::from_static("permissions-policy"),
@@ -3001,6 +3850,9 @@ mod web_tests {
         assert_eq!(safe_next(Some("https://evil.example")), "/account");
         assert_eq!(safe_next(Some("//evil.example/path")), "/account");
         assert_eq!(safe_next(Some("/\\\\evil.example")), "/account");
-        assert_eq!(safe_next(Some("/account\\r\\nLocation: https://evil.example")), "/account");
+        assert_eq!(
+            safe_next(Some("/account\\r\\nLocation: https://evil.example")),
+            "/account"
+        );
     }
 }

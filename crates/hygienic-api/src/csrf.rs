@@ -9,7 +9,10 @@ type HmacSha256 = Hmac<Sha256>;
 pub fn key_from_env() -> Result<Vec<u8>, anyhow::Error> {
     let encoded = std::env::var("WEB_CSRF_KEY")?;
     let key = URL_SAFE_NO_PAD.decode(encoded.trim())?;
-    anyhow::ensure!(key.len() >= 32, "WEB_CSRF_KEY must decode to at least 32 bytes");
+    anyhow::ensure!(
+        key.len() >= 32,
+        "WEB_CSRF_KEY must decode to at least 32 bytes"
+    );
     Ok(key)
 }
 

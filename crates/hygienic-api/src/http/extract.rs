@@ -56,7 +56,9 @@ impl FromRequestParts<AppState> for OptionalAuth {
         parts: &mut Parts,
         state: &AppState,
     ) -> Result<Self, Self::Rejection> {
-        if parts.headers.contains_key(header::AUTHORIZATION) || cookie_value(parts, "hyg_at").is_some() {
+        if parts.headers.contains_key(header::AUTHORIZATION)
+            || cookie_value(parts, "hyg_at").is_some()
+        {
             Authenticated::from_request_parts(parts, state)
                 .await
                 .map(|a| OptionalAuth(Some(a.0)))
@@ -188,14 +190,22 @@ fn bearer_or_session(parts: &Parts, state: &AppState) -> Result<String, ApiError
     let token = cookie_value(parts, "hyg_at").ok_or(ApiError::Unauthorized)?;
     if !matches!(parts.method, Method::GET | Method::HEAD | Method::OPTIONS) {
         let csrf_cookie = cookie_value(parts, "hyg_csrf").ok_or(ApiError::Unauthorized)?;
-        let csrf_header = parts.headers.get("x-csrf-token").and_then(|value| value.to_str().ok());
+        let csrf_header = parts
+            .headers
+            .get("x-csrf-token")
+            .and_then(|value| value.to_str().ok());
         let csrf_key = crate::csrf::key_from_env().map_err(|_| ApiError::Forbidden)?;
-        let header_matches = csrf_header.is_some_and(|value| crate::csrf::verify(&csrf_key, &csrf_cookie, value));
+        let header_matches =
+            csrf_header.is_some_and(|value| crate::csrf::verify(&csrf_key, &csrf_cookie, value));
         let expected_origin = state.settings.app.base_url.origin().ascii_serialization();
-        let origin_matches = parts.headers.get(header::ORIGIN)
+        let origin_matches = parts
+            .headers
+            .get(header::ORIGIN)
             .and_then(|value| value.to_str().ok())
             .is_some_and(|origin| origin == expected_origin);
-        let referer_matches = parts.headers.get(header::REFERER)
+        let referer_matches = parts
+            .headers
+            .get(header::REFERER)
             .and_then(|value| value.to_str().ok())
             .and_then(|value| url::Url::parse(value).ok())
             .is_some_and(|url| url.origin().ascii_serialization() == expected_origin);
@@ -207,10 +217,16 @@ fn bearer_or_session(parts: &Parts, state: &AppState) -> Result<String, ApiError
 }
 
 fn cookie_value(parts: &Parts, name: &str) -> Option<String> {
-    parts.headers.get(header::COOKIE)?.to_str().ok()?.split(';').find_map(|pair| {
-        let (key, value) = pair.trim().split_once('=')?;
-        (key == name && !value.is_empty()).then(|| value.to_string())
-    })
+    parts
+        .headers
+        .get(header::COOKIE)?
+        .to_str()
+        .ok()?
+        .split(';')
+        .find_map(|pair| {
+            let (key, value) = pair.trim().split_once('=')?;
+            (key == name && !value.is_empty()).then(|| value.to_string())
+        })
 }
 
 fn bearer(parts: &Parts) -> Result<String, ApiError> {

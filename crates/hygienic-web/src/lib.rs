@@ -650,7 +650,6 @@ impl<T: Template> PageTemplate for T {
     }
 }
 
-
 #[cfg(test)]
 mod payment_status_fragment_tests {
     use super::{PageTemplate, PaymentStatusFragment};
@@ -666,7 +665,8 @@ mod payment_status_fragment_tests {
         .render_html()
         .expect("pending payment fragment should render");
 
-        assert!(html.contains("hx-get=\"/partials/orders/00000000-0000-4000-8000-000000000001/status\""));
+        assert!(html
+            .contains("hx-get=\"/partials/orders/00000000-0000-4000-8000-000000000001/status\""));
         assert!(html.contains("hx-trigger=\"every 5s\""));
         assert!(html.contains("hx-swap=\"outerHTML\""));
     }
