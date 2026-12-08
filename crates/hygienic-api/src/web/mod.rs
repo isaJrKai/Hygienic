@@ -8,7 +8,7 @@ use axum::{
     Router,
 };
 use hygienic_web::{
-    AccountPage, AddressPage, AddressView, BookingStatusFragment, BookingView, BookingsPage, CartItemView, CartPage, CategoryView, ConsultMessageView, ConsultRoomPage, DeliveryZoneView, DiscoverPage, DomainView, HomePage, MessageItemFragment, MessageListFragment, MessagePage, OrderDetailPage, OrderItemView, OrdersPage, OrderView, PaymentPendingPage, PaymentStatusFragment, PendingOrderView, ProductCard, ProductPage, ReviewLineView, ReviewPage, ReviewVendorView, VendorDashboardPage, VendorInventoryPage, VendorInventoryRow, VendorOrderRow, VendorOrdersPage, VendorProductRow, VendorProductsPage,
+    AccountPage, AddressPage, AddressView, BookingStatusFragment, BookingView, BookingsPage, CartItemView, CartPage, CategoryView, ConsultMessageView, ConsultRoomPage, DeliveryZoneView, DiscoverPage, DomainView, HomePage, MessageItemFragment, MessageListFragment, MessagePage, OrderDetailPage, OrderItemView, OrdersPage, OrderView, PaymentPendingPage, PaymentStatusFragment, PendingOrderView, ProductCard, ProductPage, ReviewLineView, ReviewPage, ReviewVendorView, VendorDashboardPage, VendorInventoryPage, VendorInventoryRow, VendorOrderRow, VendorOrdersPage, VendorProductFormPage, VendorProductRow, VendorProductsPage, VendorVariantRow, VendorVariantsPage,
     SearchResultsFragment, SignInPage, SpecialistsPage, SpecialistCardView,
     SpecialistProfilePage, SpecialistServiceView, SlotGridPage, SlotView, VerifyPage, ShopPage, ShopPortalPage, VendorSummaryView,
     VariantView,
@@ -1726,7 +1726,7 @@ async fn vendor_products(
     render_private(VendorProductsPage {
         title: "Your products".into(),
         description: "Manage products and request publication review.".into(),
-        vendor_id: String::new(),
+        vendor_id: actor.vendor_id.to_string(),
         products,
     })
 }
@@ -1751,6 +1751,9 @@ async fn vendor_orders(
         placed_at: order.placed_at.with_timezone(&kampala).format("%d %b %Y · %H:%M").to_string(),
         version: order.version.to_string(),
         discreet: order.discreet_packaging,
+        can_pack: matches!(order.status.as_str(), "paid" | "cod_confirmed"),
+        can_dispatch: order.status == "packing",
+        can_cancel: matches!(order.status.as_str(), "paid" | "cod_confirmed" | "packing"),
     }).collect();
     render_private(VendorOrdersPage {
         title: "Shop orders".into(),
