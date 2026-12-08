@@ -505,6 +505,38 @@ pub struct VendorVariantsPage {
     pub variants: Vec<VendorVariantRow>,
 }
 
+#[derive(Clone)]
+pub struct AgentSummaryView {
+    pub id: String,
+    pub name: String,
+    pub client_id: String,
+    pub scopes: String,
+    pub per_order_limit: String,
+    pub daily_limit: String,
+    pub requires_confirmation: bool,
+    pub status: String,
+    pub expires_at: String,
+    pub last_used: String,
+}
+#[derive(Template)]
+#[template(path = "pages/agents.html")]
+pub struct AgentsPage {
+    pub title: String,
+    pub description: String,
+    pub agents: Vec<AgentSummaryView>,
+}
+#[derive(Template)]
+#[template(path = "pages/agent_created.html")]
+pub struct AgentCreatedPage {
+    pub title: String,
+    pub description: String,
+    pub name: String,
+    pub client_id: String,
+    pub token: String,
+    pub scopes: String,
+    pub expires_at: String,
+}
+
 pub trait PageTemplate {
     fn render_html(&self) -> Result<String, askama::Error>;
 }
