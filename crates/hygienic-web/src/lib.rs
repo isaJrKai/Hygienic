@@ -224,6 +224,7 @@ pub struct VendorSummaryView {
     pub slug: String,
     pub status: String,
     pub division: String,
+    pub href: String,
 }
 #[derive(Template)]
 #[template(path = "pages/shop_portal.html")]
@@ -571,6 +572,14 @@ pub struct AdminSensitivePage {
     pub booking_id: String,
     pub messages: Vec<ConsultMessageView>,
     pub has_messages: bool,
+}
+
+#[derive(Template)]
+#[template(path = "pages/vendor_register.html")]
+pub struct VendorRegistrationPage {
+    pub title: String,
+    pub description: String,
+    pub divisions: Vec<String>,
 }
 
 pub trait PageTemplate {
