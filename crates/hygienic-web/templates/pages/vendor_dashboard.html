@@ -1,0 +1,17 @@
+{% extends "layout/base.html" %}
+{% block content %}
+<section class="page-intro">
+  <p class="eyebrow">SHOP WORKSPACE</p>
+  <h1>{{ vendor_name }}</h1>
+  <p>Shop status: <strong>{{ vendor_status }}</strong></p>
+</section>
+<nav class="portal-nav" aria-label="Shop management"><a href="/shop">Overview</a><a href="/shop/products">Products</a><a href="/shop/inventory">Inventory</a><a href="/shop/orders">Orders</a></nav>
+<section class="vendor-metrics">
+  <a href="/shop/orders"><span>Orders to fulfil</span><strong>{{ orders_to_fulfil }}</strong></a>
+  <a href="/shop/orders"><span>In transit</span><strong>{{ orders_in_transit }}</strong></a>
+  <a href="/shop/products"><span>Active products</span><strong>{{ active_products }}</strong></a>
+  <a href="/shop/inventory"><span>Low-stock variants</span><strong>{{ low_stock_variants }}</strong></a>
+  <article><span>Payable balance</span><strong>{{ payable_balance }}</strong></article>
+</section>
+<div class="portal-actions"><a class="button" href="/shop/products/new">Add a product</a><a class="button button-outline" href="/shop/products">Manage products</a></div>
+{% endblock %}
