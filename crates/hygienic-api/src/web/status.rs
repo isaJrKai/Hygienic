@@ -7,9 +7,34 @@ pub fn payment_label(status: &str) -> &'static str {
         _ => "Payment status unavailable",
     }
 }
+
+pub fn order_label(status: &str) -> &'static str {
+    match status {
+        "pending_payment" => "Waiting for your payment",
+        "paid" => "Payment confirmed",
+        "cod_confirmed" => "Confirmed, pay on delivery",
+        "packing" => "Shop is packing",
+        "out_for_delivery" => "On the way",
+        "delivered" => "Delivered",
+        "cancelled" => "Cancelled",
+        "failed" => "Payment did not go through",
+        "refunded" => "Refunded",
+        _ => "Order status unavailable",
+    }
+}
+
+pub fn order_status_class(status: &str) -> &'static str {
+    match status {
+        "pending_payment" => "warning",
+        "paid" | "cod_confirmed" | "delivered" => "success",
+        "failed" | "cancelled" => "danger",
+        _ => "neutral",
+    }
+}
+
 #[cfg(test)]
 mod tests {
-    use super::payment_label;
+    use super::{order_label, payment_label};
     #[test]
     fn pending_payment_never_uses_success_language() {
         let label = payment_label("pending_payment");
@@ -17,6 +42,13 @@ mod tests {
         assert!(!label.to_ascii_lowercase().contains("paid"));
         assert!(!label.to_ascii_lowercase().contains("confirmed"));
         assert!(!label.to_ascii_lowercase().contains("successful"));
+    }
+    #[test]
+    fn pending_order_never_uses_success_language() {
+        let label = order_label("pending_payment");
+        assert_eq!(label, "Waiting for your payment");
+        assert!(!label.to_ascii_lowercase().contains("paid"));
+        assert!(!label.to_ascii_lowercase().contains("confirmed"));
     }
     #[test]
     fn verified_payment_uses_confirmed_wording() {
