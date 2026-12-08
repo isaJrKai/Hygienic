@@ -5,7 +5,7 @@ use axum::{
     Router,
 };
 use hygienic_web::{
-    CategoryView, DiscoverPage, DomainView, HomePage, MessagePage, ProductCard, ProductPage,
+    AccountPage, CategoryView, DiscoverPage, DomainView, HomePage, MessagePage, ProductCard, ProductPage,
     SearchResultsFragment, SignInPage, SpecialistsPage, SpecialistCardView,
     SpecialistProfilePage, SpecialistServiceView, SlotGridPage, SlotView, VerifyPage,
     VariantView,
@@ -36,6 +36,7 @@ pub fn router() -> Router<AppState> {
         .route("/partials/search", get(search_fragment))
         .route("/c/:category_slug", get(category))
         .route("/p/:vendor_slug/:product_slug", get(product))
+        .route("/account", get(account))
         .route("/sign-in", get(sign_in).post(request_email_code))
         .route("/verify", get(verify_code_page).post(verify_email_code))
         .route("/sign-out", post(sign_out))
@@ -497,6 +498,23 @@ struct SupabaseSessionResponse {
     access_token: String,
     refresh_token: String,
     expires_in: u64,
+}
+
+async fn account(
+    crate::http::extract::Authenticated(ctx): crate::http::extract::Authenticated,
+) -> Result<Response, ApiError> {
+    if ctx.user_id().is_none() {
+        return Err(ApiError::Unauthorized);
+    }
+    let mut response = render(AccountPage {
+        title: "Your account".into(),
+        description: "Your private Hygienic account.".into(),
+    })?;
+    response.headers_mut().insert(
+        header::CACHE_CONTROL,
+        HeaderValue::from_static("no-store"),
+    );
+    Ok(response)
 }
 
 async fn sign_in(Query(query): Query<SignInQuery>) -> Result<Response, ApiError> {
