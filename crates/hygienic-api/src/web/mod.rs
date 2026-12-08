@@ -1534,6 +1534,7 @@ async fn place_checkout_order(
     Form(form): Form<PlaceOrderForm>,
 ) -> Result<Response, ApiError> {
     let payer_phone_e164 = crate::phone::normalise_ug(&form.payer_phone)?;
+    let payer_masked = mask_payer_phone(&payer_phone_e164);
     if form.idempotency_key.len() < 8 || form.idempotency_key.len() > 128 {
         return Err(ApiError::Validation("Checkout submission key is invalid. Reload the review page.".into()));
     }
@@ -1568,6 +1569,7 @@ async fn place_checkout_order(
             amount: format!("UGX {}", payment.amount_ugx),
             provider,
             reference: payment.our_ref.clone(),
+            payer_masked: if payment.provider == "cash" { String::new() } else { payer_masked.clone() },
             status_label,
         })
     }).collect();
@@ -2508,6 +2510,14 @@ async fn shopfront(
     })
 }
 
+
+fn mask_payer_phone(phone: &str) -> String {
+    let digits: String = phone.chars().filter(char::is_ascii_digit).collect();
+    if digits.len() < 6 {
+        return "••••".into();
+    }
+    format!("+{} ••• ••{}", &digits[..3], &digits[digits.len() - 2..])
+}
 
 fn product_card(state: &AppState, p: crate::catalogue::dto::ProductCardDto) -> ProductCard {
     let storage = format!(
