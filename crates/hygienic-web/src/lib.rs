@@ -208,6 +208,48 @@ pub struct PaymentStatusFragment {
     pub terminal: bool,
 }
 #[derive(Clone)]
+pub struct OrderView {
+    pub order_number: String,
+    pub vendor_name: String,
+    pub status_label: String,
+    pub status_class: String,
+    pub total: String,
+    pub placed_at: String,
+    pub href: String,
+}
+#[derive(Template)]
+#[template(path = "pages/orders.html")]
+pub struct OrdersPage {
+    pub title: String,
+    pub description: String,
+    pub orders: Vec<OrderView>,
+}
+#[derive(Clone)]
+pub struct OrderItemView {
+    pub name: String,
+    pub variant: String,
+    pub quantity: String,
+    pub unit_price: String,
+    pub total: String,
+}
+#[derive(Template)]
+#[template(path = "pages/order_detail.html")]
+pub struct OrderDetailPage {
+    pub title: String,
+    pub description: String,
+    pub order_number: String,
+    pub vendor_name: String,
+    pub status_label: String,
+    pub status_class: String,
+    pub total: String,
+    pub placed_at: String,
+    pub items: Vec<OrderItemView>,
+    pub recipient_name: String,
+    pub recipient_phone: String,
+    pub landmark: String,
+    pub street_detail: String,
+}
+#[derive(Clone)]
 pub struct PendingOrderView {
     pub order_id: String,
     pub order_number: String,
