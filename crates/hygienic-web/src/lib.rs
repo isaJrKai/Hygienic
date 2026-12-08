@@ -392,6 +392,7 @@ pub struct MessageItemFragment {
 #[derive(Template)]
 #[template(path = "partials/booking_status.html")]
 pub struct BookingStatusFragment {
+    pub booking_id: String,
     pub label: String,
     pub detail: String,
     pub terminal: bool,
