@@ -32,7 +32,7 @@ use crate::{
 
 pub mod status;
 
-pub fn router() -> Router<AppState> {
+pub fn router(state: AppState) -> Router<AppState> {
     Router::new()
         .nest_service("/static", ServeDir::new("static"))
         .route("/", get(home))
@@ -69,6 +69,7 @@ pub fn router() -> Router<AppState> {
         .route("/help", get(help_placeholder))
         .route("/shop", get(shop_portal))
         .route("/shop/:vendor_slug", get(shopfront))
+        .layer(middleware::from_fn_with_state(state, csrf_middleware))
 }
 
 async fn csrf_middleware(mut request: Request<Body>, next: Next) -> Response {
