@@ -35,7 +35,7 @@ permissions:
   contents: write
 
 concurrency:
-  group: hygienic-supabase-${{ github.ref }}
+  group: hygienic-rust-api-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
