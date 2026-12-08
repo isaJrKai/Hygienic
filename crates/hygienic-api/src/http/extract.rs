@@ -57,11 +57,12 @@ impl FromRequestParts<AppState> for OptionalAuth {
         parts: &mut Parts,
         state: &AppState,
     ) -> Result<Self, Self::Rejection> {
-        match parts.headers.get(header::AUTHORIZATION) {
-            Some(_) => Authenticated::from_request_parts(parts, state)
+        if parts.headers.contains_key(header::AUTHORIZATION) || cookie_value(parts, "hyg_at").is_some() {
+            Authenticated::from_request_parts(parts, state)
                 .await
-                .map(|a| OptionalAuth(Some(a.0))),
-            None => Ok(OptionalAuth(None)),
+                .map(|a| OptionalAuth(Some(a.0)))
+        } else {
+            Ok(OptionalAuth(None))
         }
     }
 }
