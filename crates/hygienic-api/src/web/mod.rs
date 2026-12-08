@@ -180,6 +180,70 @@ async fn csrf_middleware(
     }
 
     let mut response = next.run(request).await;
+
+    let mut nonce_bytes = [0_u8; 18];
+    rand::rngs::OsRng.fill_bytes(&mut nonce_bytes);
+    use base64::Engine;
+    let nonce = base64::engine::general_purpose::STANDARD_NO_PAD.encode(nonce_bytes);
+    let storage_origin = url::Url::parse(state.settings.auth.supabase_url.as_str())
+        .ok()
+        .map(|url| url.origin().ascii_serialization())
+        .unwrap_or_else(|| "'none'".to_string());
+    let mut csp = format!(
+        "default-src 'self'; script-src 'self' 'nonce-{nonce}'; style-src 'self'; img-src 'self' {storage_origin} data:; font-src 'self'; connect-src 'self'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'; object-src 'none'"
+    );
+    let production = state.settings.app.env == "production";
+    if production {
+        csp.push_str("; upgrade-insecure-requests");
+    }
+    if let Ok(value) = HeaderValue::from_str(&csp) {
+        response.headers_mut().insert(
+            HeaderName::from_static("content-security-policy"),
+            value,
+        );
+    }
+    response.headers_mut().insert(
+        HeaderName::from_static("x-content-type-options"),
+        HeaderValue::from_static("nosniff"),
+    );
+    response.headers_mut().insert(
+        HeaderName::from_static("referrer-policy"),
+        HeaderValue::from_static("strict-origin-when-cross-origin"),
+    );
+    response.headers_mut().insert(
+        HeaderName::from_static("permissions-policy"),
+        HeaderValue::from_static("camera=(), microphone=(), geolocation=(), payment=()"),
+    );
+    response.headers_mut().insert(
+        HeaderName::from_static("cross-origin-opener-policy"),
+        HeaderValue::from_static("same-origin"),
+    );
+    if production {
+        response.headers_mut().insert(
+            HeaderName::from_static("strict-transport-security"),
+            HeaderValue::from_static("max-age=31536000; includeSubDomains"),
+        );
+    }
+
+    let private_path = request_path == "/cart"
+        || request_path.starts_with("/checkout")
+        || request_path.starts_with("/account")
+        || request_path.starts_with("/orders")
+        || request_path.starts_with("/bookings")
+        || request_path.starts_with("/shop")
+        || request_path.starts_with("/practice")
+        || request_path.starts_with("/admin")
+        || request_path.starts_with("/sign-in")
+        || request_path.starts_with("/verify")
+        || request_path.starts_with("/partials/orders/")
+        || request_path.starts_with("/partials/bookings/");
+    if private_path {
+        response.headers_mut().insert(
+            header::CACHE_CONTROL,
+            HeaderValue::from_static("no-store"),
+        );
+    }
+
     if existing_csrf.is_none() {
         let secure = if state.settings.app.env == "production" { "; Secure" } else { "" };
         if let Ok(value) = HeaderValue::from_str(&format!("hyg_csrf={csrf_cookie}; SameSite=Lax; Path=/; Max-Age=2592000{secure}")) {
