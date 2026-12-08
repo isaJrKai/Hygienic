@@ -7,7 +7,7 @@ use axum::{
 use hygienic_web::{
     AccountPage, AddressPage, AddressView, CartItemView, CartPage, CategoryView, DeliveryZoneView, DiscoverPage, DomainView, HomePage, MessagePage, OrderDetailPage, OrderItemView, OrdersPage, OrderView, PaymentPendingPage, PaymentStatusFragment, PendingOrderView, ProductCard, ProductPage, ReviewLineView, ReviewPage, ReviewVendorView,
     SearchResultsFragment, SignInPage, SpecialistsPage, SpecialistCardView,
-    SpecialistProfilePage, SpecialistServiceView, SlotGridPage, SlotView, VerifyPage,
+    SpecialistProfilePage, SpecialistServiceView, SlotGridPage, SlotView, VerifyPage, ShopPage, ShopPortalPage, VendorSummaryView,
     VariantView,
 };
 use serde::Deserialize;
@@ -56,8 +56,8 @@ pub fn router() -> Router<AppState> {
         .route("/consult/:specialist_slug", get(specialist_profile))
         .route("/partials/specialists/:specialist_id/slots", get(specialist_slots))
         .route("/help", get(help_placeholder))
-        .route("/shop", get(shop_placeholder))
-        .route("/shop/:vendor_slug", get(shop_placeholder))
+        .route("/shop", get(shop_portal))
+        .route("/shop/:vendor_slug", get(shopfront))
 }
 
 #[derive(Debug, Deserialize, Default)]
@@ -1213,17 +1213,80 @@ async fn help_placeholder() -> Result<Response, ApiError> {
         action_label: "Back to home".into(),
     })
 }
-async fn shop_placeholder() -> Result<Response, ApiError> {
-    render(MessagePage {
-        title: "For shops".into(),
-        description: "Hygienic shop portal.".into(),
-        heading: "Bring your shop to Hygienic".into(),
-        message: "Shop registration and management are being connected to the web experience."
-            .into(),
-        action_href: "/sign-in".into(),
-        action_label: "Sign in".into(),
+async fn shop_portal(
+    State(state): State<AppState>,
+    crate::http::extract::OptionalAuth(optional): crate::http::extract::OptionalAuth,
+) -> Result<Response, ApiError> {
+    let Some(ctx) = optional else {
+        return render(MessagePage {
+            title: "For shops".into(),
+            description: "Hygienic shop portal.".into(),
+            heading: "Manage your shop on Hygienic".into(),
+            message: "Sign in to view your shop workspace.".into(),
+            action_href: "/sign-in?next=%2Fshop".into(),
+            action_label: "Sign in".into(),
+        });
+    };
+    let user_id = ctx.user_id().ok_or(ApiError::Unauthorized)?;
+    let mut tx = state.pool.begin().await?;
+    let ctx = crate::db::rls::enrich_user_context(&mut tx, &ctx).await?;
+    crate::db::rls::set_request_context(&mut tx, &ctx).await?;
+    let rows = sqlx::query(
+        "SELECT DISTINCT v.name, v.slug::text AS slug, v.status, v.division::text AS division
+         FROM app.vendors v LEFT JOIN app.vendor_members vm ON vm.vendor_id = v.id
+         WHERE v.owner_user_id = $1 OR vm.user_id = $1 ORDER BY v.name"
+    ).bind(user_id).fetch_all(&mut *tx).await?;
+    tx.commit().await?;
+    let vendors = rows.into_iter().map(|row| {
+        let status: String = row.get("status");
+        let status = match status.as_str() {
+            "pending_review" => "Under review",
+            "approved" => "Active",
+            "suspended" => "Suspended",
+            "rejected" => "Not approved",
+            "closed" => "Closed",
+            _ => "Status unavailable",
+        }.to_string();
+        VendorSummaryView {
+            name: row.get("name"),
+            slug: row.get("slug"),
+            status,
+            division: row.get("division"),
+        }
+    }).collect();
+    let mut response = render(ShopPortalPage {
+        title: "Your shop workspace".into(),
+        description: "Manage your Hygienic shop.".into(),
+        vendors,
+    })?;
+    response.headers_mut().insert(header::CACHE_CONTROL, HeaderValue::from_static("no-store"));
+    Ok(response)
+}
+
+async fn shopfront(
+    State(state): State<AppState>,
+    Path(vendor_slug): Path<String>,
+) -> Result<Response, ApiError> {
+    let row = sqlx::query(
+        "SELECT name, COALESCE(tagline, '') AS tagline, COALESCE(description, '') AS description,
+                division::text AS division
+         FROM app.vendors WHERE slug::text = $1 AND status = 'approved' AND deleted_at IS NULL"
+    ).bind(&vendor_slug).fetch_optional(&state.pool).await?.ok_or(ApiError::NotFound)?;
+    let products = repo::search_products(
+        &state.pool,
+        ProductSearchQuery { q: None, category: None, domain: None, vendor: Some(vendor_slug), limit: 48, offset: 0 },
+    ).await?;
+    render(ShopPage {
+        title: row.get("name"),
+        description: "Products from an approved Hygienic shop.".into(),
+        name: row.get("name"),
+        tagline: row.get("tagline"),
+        shop_description: row.get("description"),
+        division: row.get("division"),
+        products: products.items.into_iter().map(|product| product_card(&state, product)).collect(),
     })
 }
+
 
 fn product_card(state: &AppState, p: crate::catalogue::dto::ProductCardDto) -> ProductCard {
     let storage = format!(
