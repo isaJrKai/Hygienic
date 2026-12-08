@@ -323,6 +323,7 @@ pub struct SlotView {
 pub struct SlotGridPage {
     pub slots: Vec<SlotView>,
     pub specialist_id: String,
+    pub specialist_slug: String,
     pub service_id: String,
     pub idempotency_key: String,
 }
