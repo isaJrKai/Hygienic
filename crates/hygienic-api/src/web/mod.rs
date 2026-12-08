@@ -5,7 +5,7 @@ use axum::{
     Router,
 };
 use hygienic_web::{
-    CategoryView, DiscoverPage, DomainView, HomePage, MessagePage, ProductCard, ProductPage, SearchResultsFragment,
+    CategoryView, DiscoverPage, DomainView, HomePage, MessagePage, ProductCard, ProductPage, SearchResultsFragment, SpecialistsPage, SpecialistCardView,
     VariantView,
 };
 use serde::Deserialize;
@@ -33,7 +33,7 @@ pub fn router() -> Router<AppState> {
         .route("/c/:category_slug", get(category))
         .route("/p/:vendor_slug/:product_slug", get(product))
         .route("/cart", get(cart_placeholder))
-        .route("/consult", get(consult_placeholder))
+        .route("/consult", get(consult))
         .route("/help", get(help_placeholder))
         .route("/shop", get(shop_placeholder))
         .route("/shop/:vendor_slug", get(shop_placeholder))
@@ -320,6 +320,53 @@ async fn product(
         ingredients: p.ingredients.unwrap_or_default(),
         usage_notes: p.usage_notes.unwrap_or_default(),
         variants,
+    })
+}
+
+#[derive(Debug, Deserialize, Default)]
+struct SpecialistBrowseQuery {
+    specialist_type: Option<String>,
+    mode: Option<String>,
+}
+
+async fn consult(
+    State(state): State<AppState>,
+    Query(query): Query<SpecialistBrowseQuery>,
+) -> Result<Response, ApiError> {
+    let results = crate::consultations::service::search_specialists(
+        &state.pool,
+        crate::consultations::dto::SpecialistSearch {
+            specialist_type: query.specialist_type.clone(),
+            mode: query.mode.clone(),
+            limit: 24,
+            offset: 0,
+        },
+    )
+    .await?;
+    let specialists = results.into_iter().map(|item| {
+        let scope_label = match item.scope_flag.as_str() {
+            "clinical" => "Clinical",
+            "educator" => "Educator",
+            "counsellor" | "counselor" => "Counsellor",
+            "advisor" => "Advisor",
+            _ => "Specialist",
+        }.to_string();
+        SpecialistCardView {
+            slug: item.slug,
+            display_name: item.display_name,
+            specialist_type: item.specialist_type,
+            scope_label,
+            headline: item.headline.unwrap_or_default(),
+            languages: item.languages.join(", "),
+            rating: if item.average_rating > 0.0 { Some(format!("{:.1}", item.average_rating)) } else { None },
+        }
+    }).collect();
+    render(SpecialistsPage {
+        title: "Talk to a specialist".into(),
+        description: "Find a specialist or trusted educator for a private consultation.".into(),
+        specialist_type: query.specialist_type.unwrap_or_default(),
+        mode: query.mode.unwrap_or_default(),
+        specialists,
     })
 }
 
