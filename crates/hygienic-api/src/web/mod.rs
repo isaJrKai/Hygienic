@@ -135,18 +135,18 @@ async fn cart_placeholder() -> Result<Response, ApiError> {
 async fn consult_placeholder() -> Result<Response, ApiError> {
     render(MessagePage { title: "Consultations".into(), description: "Find a Hygienic specialist.".into(),
         heading: "Talk to a specialist".into(),
-        message: "Specialist discovery and booking are being connected to the web experience.",
+        message: "Specialist discovery and booking are being connected to the web experience.".into(),
         action_href: "/discover".into(), action_label: "Browse essentials".into() })
 }
 async fn help_placeholder() -> Result<Response, ApiError> {
     render(MessagePage { title: "Help".into(), description: "Hygienic help and support.".into(),
-        heading: "How can we help?".into(), message: "Support information will be available here.",
+        heading: "How can we help?".into(), message: "Support information will be available here.".into(),
         action_href: "/".into(), action_label: "Back to home".into() })
 }
 async fn shop_placeholder() -> Result<Response, ApiError> {
     render(MessagePage { title: "For shops".into(), description: "Hygienic shop portal.".into(),
         heading: "Bring your shop to Hygienic".into(),
-        message: "Shop registration and management are being connected to the web experience.",
+        message: "Shop registration and management are being connected to the web experience.".into(),
         action_href: "/sign-in".into(), action_label: "Sign in".into() })
 }
 
