@@ -1,0 +1,20 @@
+{% extends "layout/base.html" %}
+{% block content %}
+<section class="page-intro"><p class="eyebrow">ADMINISTRATION</p><h1>{{ queue_title }}</h1><p>Every decision requires a reason and is recorded in the audit trail.</p></section>
+<nav class="portal-nav" aria-label="Admin queues"><a href="/admin">Overview</a><a href="/admin/vendors">Vendors</a><a href="/admin/specialists">Specialists</a><a href="/admin/products">Products</a><a href="/admin/payout-destination-changes">Payout changes</a></nav>
+{% if items.len() > 0 %}
+<section class="admin-queue">
+{% for item in items %}
+<article class="admin-queue-item"><div><h2>{{ item.name }}</h2><p>{{ item.status }} · Submitted {{ item.submitted_at }}</p><code>{{ item.id }}</code></div>
+{% if entity_type == "payout" %}
+<form action="/admin/payout-destination-changes/{{ item.id }}/decision" method="post" class="admin-decision-form"><label>Decision<select name="decision" required><option value="approve">Approve</option><option value="reject">Reject</option></select></label><label>Decision note<textarea name="note" minlength="5" maxlength="500" required></textarea></label><button class="button" type="submit">Record decision</button></form>
+{% else %}
+<form action="/admin/{{ entity_type }}s/{{ item.id }}/decision" method="post" class="admin-decision-form"><label>Decision<select name="decision" required>{% if entity_type == "product" %}<option value="approve">Approve</option><option value="reject">Reject</option><option value="archive">Archive</option>{% else %}<option value="approve">Approve</option><option value="reject">Reject</option><option value="suspend">Suspend</option>{% endif %}</select></label><label>Decision note<textarea name="note" minlength="5" maxlength="1000" required></textarea></label><button class="button" type="submit">Record decision</button></form>
+{% endif %}
+</article>
+{% endfor %}
+</section>
+{% else %}
+<div class="empty-state"><h2>Queue is clear</h2><p>There are no items waiting in this queue.</p></div>
+{% endif %}
+{% endblock %}
