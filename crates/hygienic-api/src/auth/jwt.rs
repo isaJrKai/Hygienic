@@ -53,7 +53,6 @@ pub fn verify_supabase_jwt(
     Ok(decoded.claims)
 }
 
-
 /// Validate a Supabase access token and return its authenticated user ID.
 ///
 /// Legacy HS256 projects may provide SUPABASE_JWT_SECRET for local verification.
