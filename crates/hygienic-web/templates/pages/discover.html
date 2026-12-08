@@ -5,7 +5,7 @@
   <h1>{{ heading }}</h1>
   <p>Explore essentials from approved shops. Availability and prices are supplied by each shop.</p>
 </section>
-<form class="search-form search-form-wide" action="/search" method="get">
+<form class="search-form search-form-wide" action="/search" method="get" hx-get="/partials/search" hx-trigger="input changed delay:300ms, search" hx-target="#search-results" hx-push-url="true">
   <label class="sr-only" for="discover-search">Search products</label>
   <input id="discover-search" type="search" name="q" value="{{ query }}" placeholder="Search products, brands or essentials">
   <button type="submit">Search</button>
@@ -15,7 +15,7 @@
   {% for category in categories %}<a href="/c/{{ category.slug }}">{{ category.name }}</a>{% endfor %}
 </div>
 {% endif %}
-<section class="section">
+<section class="section" id="search-results" aria-live="polite">
   {% if products.len() > 0 %}
   <div class="product-grid">
     {% for product in products %}
