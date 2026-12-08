@@ -74,6 +74,26 @@ pub struct MessagePage {
     pub action_href: String,
     pub action_label: String,
 }
+#[derive(Clone)]
+pub struct SpecialistCardView {
+    pub slug: String,
+    pub display_name: String,
+    pub specialist_type: String,
+    pub scope_label: String,
+    pub headline: String,
+    pub languages: String,
+    pub rating: Option<String>,
+}
+#[derive(Template)]
+#[template(path = "pages/specialists.html")]
+pub struct SpecialistsPage {
+    pub title: String,
+    pub description: String,
+    pub specialist_type: String,
+    pub mode: String,
+    pub specialists: Vec<SpecialistCardView>,
+}
+
 #[derive(Template)]
 #[template(path = "partials/search_results.html")]
 pub struct SearchResultsFragment {
