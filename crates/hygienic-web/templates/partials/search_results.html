@@ -1,4 +1,4 @@
-<section id="search-results" aria-live="polite" aria-busy="false">
+<div class="search-result-content">
   {% if products.len() > 0 %}
   <div class="product-grid">
     {% for product in products %}
@@ -17,4 +17,4 @@
   {% else %}
   <div class="empty-state"><h2>No products found</h2><p>Try another search or browse a category.</p><a href="/discover">Browse all products</a></div>
   {% endif %}
-</section>
+</div>
