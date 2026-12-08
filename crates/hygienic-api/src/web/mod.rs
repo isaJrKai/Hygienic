@@ -17,7 +17,6 @@ use serde::Deserialize;
 use validator::Validate;
 use axum::http::{header, HeaderMap, HeaderValue, StatusCode};
 use axum::Json;
-use subtle::ConstantTimeEq;
 use rand::RngCore;
 use sqlx::Row;
 use tower_http::services::ServeDir;
@@ -88,6 +87,16 @@ pub fn router(state: AppState) -> Router<AppState> {
         .route("/partials/bookings/:booking_id/status", get(booking_status))
         .route("/help", get(help_placeholder))
         .route("/shop", get(shop_portal))
+        .route("/shop/dashboard", get(vendor_dashboard))
+        .route("/shop/register", get(vendor_register_page).post(vendor_register))
+        .route("/shop/products", get(vendor_products))
+        .route("/shop/orders", get(vendor_orders))
+        .route("/shop/orders/:order_id/status", post(update_vendor_order_status))
+        .route("/shop/inventory", get(vendor_inventory))
+        .route("/shop/inventory/:variant_id", post(adjust_vendor_stock))
+        .route("/shop/products/new", get(new_vendor_product_page).post(create_vendor_product))
+        .route("/shop/products/:product_id/variants", get(vendor_product_variants).post(create_vendor_variant))
+        .route("/shop/products/:product_id/submit", post(submit_vendor_product))
         .route("/shop/:vendor_slug", get(shopfront))
         .layer(middleware::from_fn_with_state(state, csrf_middleware))
 }
@@ -533,7 +542,7 @@ async fn product(
         .map(|i| i.alt_text.clone())
         .unwrap_or_default();
     let mut select_first_available = true;
-    let variants = p
+    let variants: Vec<VariantView> = p
         .variants
         .into_iter()
         .map(|v| {
@@ -988,7 +997,7 @@ async fn consult_room(
     let kampala = chrono::FixedOffset::east_opt(3 * 60 * 60).expect("valid Kampala offset");
     let scheduled: Option<chrono::DateTime<chrono::Utc>> = row.get("scheduled_start");
     let viewer_is_specialist: bool = row.get::<uuid::Uuid, _>("specialist_user_id") == user_id;
-    let messages = messages.into_iter().map(|message| ConsultMessageView {
+    let messages: Vec<ConsultMessageView> = messages.into_iter().map(|message| ConsultMessageView {
         sender_label: match (viewer_is_specialist, message.sender_role.as_str()) {
             (true, "specialist") | (false, "client") => "You".into(),
             (true, _) => "Client".into(),
@@ -2771,6 +2780,7 @@ async fn shop_portal(
             slug: row.get("slug"),
             status,
             division: row.get("division"),
+            href: "/shop/dashboard".into(),
         }
     }).collect();
     let mut response = render(ShopPortalPage {
