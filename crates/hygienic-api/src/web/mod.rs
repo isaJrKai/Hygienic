@@ -943,9 +943,15 @@ async fn order_payment_status(
         "refunded" => ("Refunded".to_string(), "The refund has been recorded.".to_string(), true),
         _ => {
             let status = payment_status.as_deref().unwrap_or("pending");
-            let terminal = matches!(status, "failed" | "expired" | "refunded" | "succeeded");
-            let label = if status == "succeeded" { "Payment confirmed".to_string() } else { crate::web::status::payment_label(status).to_string() };
-            let detail = if status == "failed" || status == "expired" { "The payment attempt did not complete.".to_string() } else { "We are waiting for a verified payment result from the provider.".to_string() };
+            let terminal = matches!(status, "failed" | "expired" | "refunded");
+            let label = if status == "succeeded" { "Payment result received".to_string() } else { crate::web::status::payment_label(status).to_string() };
+            let detail = if status == "failed" || status == "expired" {
+                "The payment attempt did not complete.".to_string()
+            } else if status == "succeeded" {
+                "The verified result is being applied to the order.".to_string()
+            } else {
+                "We are waiting for a verified payment result from the provider.".to_string()
+            };
             (label, detail, terminal)
         }
     };
