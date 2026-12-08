@@ -298,21 +298,29 @@ async fn product(
         .first()
         .map(|i| i.alt_text.clone())
         .unwrap_or_default();
+    let mut select_first_available = true;
     let variants = p
         .variants
         .into_iter()
-        .map(|v| VariantView {
-            id: v.id.to_string(),
-            label: v.label,
-            price: format!("UGX {}", v.price_ugx),
-            availability: if v.available_qty <= 0 {
-                "Out of stock".into()
-            } else if v.available_qty <= 5 {
-                format!("Only {} left", v.available_qty)
-            } else {
-                "In stock".into()
-            },
-            disabled: v.available_qty <= 0,
+        .map(|v| {
+            let selected = v.available_qty > 0 && select_first_available;
+            if selected {
+                select_first_available = false;
+            }
+            VariantView {
+                id: v.id.to_string(),
+                label: v.label,
+                price: format!("UGX {}", v.price_ugx),
+                availability: if v.available_qty <= 0 {
+                    "Out of stock".into()
+                } else if v.available_qty <= 5 {
+                    format!("Only {} left", v.available_qty)
+                } else {
+                    "In stock".into()
+                },
+                disabled: v.available_qty <= 0,
+                selected,
+            }
         })
         .collect();
     let name = p.name;
