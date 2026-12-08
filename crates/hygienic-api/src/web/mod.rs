@@ -1846,6 +1846,146 @@ async fn adjust_vendor_stock(
     Ok(Redirect::to("/shop/inventory").into_response())
 }
 
+
+async fn new_vendor_product_page(
+    State(state): State<AppState>,
+    crate::http::extract::Authenticated(ctx): crate::http::extract::Authenticated,
+) -> Result<Response, ApiError> {
+    let mut tx = state.pool.begin().await?;
+    let ctx = crate::db::rls::enrich_user_context(&mut tx, &ctx).await?;
+    crate::db::rls::resolve_vendor_actor(&mut tx, &ctx, None).await?;
+    tx.commit().await?;
+    let categories = repo::list_categories(&state.pool, CategoryQuery { domain_slug: None }).await?
+        .into_iter().map(|category| CategoryView { name: category.name, slug: category.slug }).collect();
+    render_private(VendorProductFormPage {
+        title: "Add a product".into(),
+        description: "Create a product for your shop catalogue.".into(),
+        categories,
+    })
+}
+
+#[derive(Debug, Deserialize)]
+struct VendorProductForm {
+    category_id: uuid::Uuid,
+    name: String,
+    slug: String,
+    brand: Option<String>,
+    description: Option<String>,
+    ingredients: Option<String>,
+    usage_notes: Option<String>,
+    agent_visible: Option<String>,
+}
+
+async fn create_vendor_product(
+    State(state): State<AppState>,
+    crate::http::extract::Authenticated(ctx): crate::http::extract::Authenticated,
+    Form(form): Form<VendorProductForm>,
+) -> Result<Response, ApiError> {
+    let payload = crate::vendor::dto::UpsertProductRequest {
+        category_id: form.category_id,
+        name: form.name,
+        slug: form.slug,
+        brand: form.brand,
+        description: form.description,
+        ingredients: form.ingredients,
+        usage_notes: form.usage_notes,
+        attributes: serde_json::json!({}),
+        agent_visible: form.agent_visible.is_some(),
+    };
+    payload.validate()?;
+    let mut tx = state.pool.begin().await?;
+    let ctx = crate::db::rls::enrich_user_context(&mut tx, &ctx).await?;
+    let actor = crate::db::rls::resolve_vendor_actor(&mut tx, &ctx, None).await?;
+    let product = crate::vendor::repo::create_product(&mut tx, actor.vendor_id, payload).await?;
+    tx.commit().await?;
+    Ok(Redirect::to(&format!("/shop/products/{}/variants", product.id)).into_response())
+}
+
+async fn vendor_product_variants(
+    State(state): State<AppState>,
+    crate::http::extract::Authenticated(ctx): crate::http::extract::Authenticated,
+    Path(product_id): Path<uuid::Uuid>,
+) -> Result<Response, ApiError> {
+    let mut tx = state.pool.begin().await?;
+    let ctx = crate::db::rls::enrich_user_context(&mut tx, &ctx).await?;
+    let actor = crate::db::rls::resolve_vendor_actor(&mut tx, &ctx, None).await?;
+    let product = sqlx::query(
+        "SELECT id, name, status::text AS status FROM app.products WHERE id = $1 AND vendor_id = $2 AND deleted_at IS NULL"
+    ).bind(product_id).bind(actor.vendor_id).fetch_optional(&mut *tx).await?.ok_or(ApiError::NotFound)?;
+    let rows = sqlx::query(
+        "SELECT id, sku, label, price_ugx, stock_qty, reserved_qty, is_active
+         FROM app.product_variants WHERE product_id = $1 AND vendor_id = $2 ORDER BY created_at"
+    ).bind(product_id).bind(actor.vendor_id).fetch_all(&mut *tx).await?;
+    tx.commit().await?;
+    let variants = rows.into_iter().map(|row| VendorVariantRow {
+        id: row.get::<uuid::Uuid, _>("id").to_string(),
+        sku: row.get("sku"),
+        label: row.get("label"),
+        price: format!("UGX {}", row.get::<i64, _>("price_ugx")),
+        stock: row.get::<i32, _>("stock_qty").to_string(),
+        reserved: row.get::<i32, _>("reserved_qty").to_string(),
+        active: row.get("is_active"),
+    }).collect();
+    render_private(VendorVariantsPage {
+        title: "Product variants".into(),
+        description: "Add pack sizes, prices and opening stock.".into(),
+        product_id: product.get::<uuid::Uuid, _>("id").to_string(),
+        product_name: product.get("name"),
+        product_status: product.get("status"),
+        variants,
+    })
+}
+
+#[derive(Debug, Deserialize)]
+struct VendorVariantForm {
+    sku: String,
+    label: String,
+    price_ugx: i64,
+    compare_at_ugx: Option<i64>,
+    stock_qty: i32,
+    low_stock_threshold: i32,
+    weight_grams: Option<i32>,
+    barcode: Option<String>,
+    expiry_date: Option<chrono::NaiveDate>,
+    batch_number: Option<String>,
+    is_active: Option<String>,
+}
+
+async fn create_vendor_variant(
+    State(state): State<AppState>,
+    crate::http::extract::Authenticated(ctx): crate::http::extract::Authenticated,
+    Path(product_id): Path<uuid::Uuid>,
+    Form(form): Form<VendorVariantForm>,
+) -> Result<Response, ApiError> {
+    let payload = crate::vendor::dto::UpsertVariantRequest {
+        sku: form.sku, label: form.label, price_ugx: form.price_ugx,
+        compare_at_ugx: form.compare_at_ugx, stock_qty: form.stock_qty,
+        low_stock_threshold: form.low_stock_threshold, weight_grams: form.weight_grams,
+        barcode: form.barcode, expiry_date: form.expiry_date, batch_number: form.batch_number,
+        is_active: form.is_active.is_some(),
+    };
+    payload.validate()?;
+    let mut tx = state.pool.begin().await?;
+    let ctx = crate::db::rls::enrich_user_context(&mut tx, &ctx).await?;
+    let actor = crate::db::rls::resolve_vendor_actor(&mut tx, &ctx, None).await?;
+    crate::vendor::repo::upsert_variant(&mut tx, actor.vendor_id, product_id, None, payload).await?;
+    tx.commit().await?;
+    Ok(Redirect::to(&format!("/shop/products/{product_id}/variants")).into_response())
+}
+
+async fn submit_vendor_product(
+    State(state): State<AppState>,
+    crate::http::extract::Authenticated(ctx): crate::http::extract::Authenticated,
+    Path(product_id): Path<uuid::Uuid>,
+) -> Result<Response, ApiError> {
+    let mut tx = state.pool.begin().await?;
+    let ctx = crate::db::rls::enrich_user_context(&mut tx, &ctx).await?;
+    let actor = crate::db::rls::resolve_vendor_actor(&mut tx, &ctx, None).await?;
+    crate::vendor::repo::set_product_status(&mut tx, actor.vendor_id, product_id, "pending_review").await?;
+    tx.commit().await?;
+    Ok(Redirect::to("/shop/products").into_response())
+}
+
 async fn help_placeholder() -> Result<Response, ApiError> {
     render(MessagePage {
         title: "Help".into(),
