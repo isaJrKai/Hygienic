@@ -13,16 +13,17 @@ use hygienic_web::{
     AccountPage, AddressPage, AddressView, AdminDashboardPage, AdminQueueItem, AdminQueuePage,
     AdminSensitivePage, AgentCreatedPage, AgentSummaryView, AgentsPage, AvailabilityRuleView,
     BookingStatusFragment, BookingView, BookingsPage, CartItemView, CartPage, CategoryView,
-    ConsultMessageView, ConsultRoomPage, DeliveryZoneView, DiscoverPage, DomainView, HomePage, HelpPage,
-    MessageItemFragment, MessageListFragment, MessagePage, OrderDetailPage, OrderItemView,
-    OrderView, OrdersPage, PaymentPendingPage, PaymentStatusFragment, PendingOrderView,
-    ProductCard, ProductPage, ReviewLineView, ReviewPage, ReviewVendorView, SearchResultsFragment,
-    ShopPage, ShopPortalPage, SignInPage, SlotGridPage, SlotView, SpecialistAvailabilityPage,
-    SpecialistBookingRow, SpecialistBookingsPage, SpecialistCardView, SpecialistDashboardPage,
-    SpecialistProfilePage, SpecialistServiceView, SpecialistServicesPage, SpecialistsPage,
-    VariantView, VendorCategoryView, VendorDashboardPage, VendorInventoryPage, VendorInventoryRow,
-    VendorOrderRow, VendorOrdersPage, VendorProductFormPage, VendorProductRow, VendorProductsPage,
-    VendorRegistrationPage, VendorSummaryView, VendorVariantRow, VendorVariantsPage, VerifyPage,
+    ConsultMessageView, ConsultRoomPage, DeliveryZoneView, DiscoverPage, DomainView, HelpPage,
+    HomePage, MessageItemFragment, MessageListFragment, MessagePage, OrderDetailPage,
+    OrderItemView, OrderView, OrdersPage, PaymentPendingPage, PaymentStatusFragment,
+    PendingOrderView, ProductCard, ProductPage, ReviewLineView, ReviewPage, ReviewVendorView,
+    SearchResultsFragment, ShopPage, ShopPortalPage, SignInPage, SlotGridPage, SlotView,
+    SpecialistAvailabilityPage, SpecialistBookingRow, SpecialistBookingsPage, SpecialistCardView,
+    SpecialistDashboardPage, SpecialistProfilePage, SpecialistServiceView, SpecialistServicesPage,
+    SpecialistsPage, VariantView, VendorCategoryView, VendorDashboardPage, VendorInventoryPage,
+    VendorInventoryRow, VendorOrderRow, VendorOrdersPage, VendorProductFormPage, VendorProductRow,
+    VendorProductsPage, VendorRegistrationPage, VendorSummaryView, VendorVariantRow,
+    VendorVariantsPage, VerifyPage,
 };
 use rand::RngCore;
 use serde::Deserialize;
@@ -539,7 +540,11 @@ async fn robots_txt(State(state): State<AppState>) -> Response {
 
 async fn sitemap(State(state): State<AppState>) -> Result<Response, ApiError> {
     let base = state.settings.app.base_url.origin().ascii_serialization();
-    let mut urls = vec![format!("{base}/"), format!("{base}/discover"), format!("{base}/consult")];
+    let mut urls = vec![
+        format!("{base}/"),
+        format!("{base}/discover"),
+        format!("{base}/consult"),
+    ];
 
     let categories = sqlx::query(
         "SELECT slug::text AS slug FROM app.categories WHERE is_active = true AND restricted = false ORDER BY sort_order, slug"
@@ -560,7 +565,7 @@ async fn sitemap(State(state): State<AppState>) -> Result<Response, ApiError> {
            AND v.status = 'approved' AND v.deleted_at IS NULL
            AND c.is_active = true AND c.restricted = false
          ORDER BY p.updated_at DESC
-         LIMIT 5000"
+         LIMIT 5000",
     )
     .fetch_all(&state.pool)
     .await?;
@@ -577,7 +582,7 @@ async fn sitemap(State(state): State<AppState>) -> Result<Response, ApiError> {
     let specialists = sqlx::query(
         "SELECT slug::text AS slug FROM app.specialists
          WHERE status = 'approved' AND deleted_at IS NULL
-         ORDER BY updated_at DESC LIMIT 2000"
+         ORDER BY updated_at DESC LIMIT 2000",
     )
     .fetch_all(&state.pool)
     .await?;
@@ -3743,7 +3748,8 @@ async fn submit_vendor_product(
 async fn help_placeholder() -> Result<Response, ApiError> {
     render(HelpPage {
         title: "Help and support".into(),
-        description: "Guidance for shopping, payments, orders and consultations on Hygienic.".into(),
+        description: "Guidance for shopping, payments, orders and consultations on Hygienic."
+            .into(),
     })
 }
 async fn shop_portal(

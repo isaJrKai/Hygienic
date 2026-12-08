@@ -77,4 +77,3 @@ mod tests {
         assert_eq!(payment_label("paid"), "Payment confirmed");
     }
 }
-
