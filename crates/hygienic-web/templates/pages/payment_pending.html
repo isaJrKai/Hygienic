@@ -2,7 +2,7 @@
 {% block content %}
 <section class="page-intro">
   <p class="eyebrow">CHECKOUT · STEP 3 OF 3</p>
-  <h1>Your order has been created</h1>
+  <h1>Approve the payment on your phone</h1>
   <p>Payment is not yet confirmed. Hygienic updates the order only after a verified provider result.</p>
 </section>
 <div class="payment-pending-list">
@@ -14,7 +14,7 @@
     {% if order.provider == "Cash on delivery" %}
       <p>Cash on delivery was selected. The shop still needs to process and confirm the order.</p>
     {% else %}
-      <p>Keep this reference. Do not treat the order as paid until the status changes to “Payment confirmed”.</p>
+      <p>Approve the {{ order.provider }} request on {{ order.payer_masked }}. The order remains unpaid until a verified provider result changes its status.</p>
     {% endif %}
   </article>
   {% endfor %}
