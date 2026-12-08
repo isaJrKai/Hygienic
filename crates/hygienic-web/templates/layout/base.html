@@ -23,7 +23,7 @@
       <a href="/shop">For shops</a>
       <a href="/help">Help</a>
     </nav>
-    <form class="header-search" action="/search" method="get" hx-get="/search" hx-trigger="input changed delay:300ms from:input, search from:input" hx-target="#main" hx-select="#main" hx-push-url="true" hx-swap="innerHTML">
+    <form class="header-search" action="/search" method="get" hx-get="/search" hx-trigger="input changed delay:300ms from:input, search from:input" hx-target="#main" hx-select="#main" hx-push-url="true" hx-swap="outerHTML">
       <label class="sr-only" for="header-search-input">Search Hygienic products</label>
       <input id="header-search-input" type="search" name="q" placeholder="Search essentials" autocomplete="off">
       <button type="submit" aria-label="Search">Search</button>

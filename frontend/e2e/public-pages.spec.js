@@ -87,7 +87,8 @@ test("shared header search updates the canonical search URL", async ({ page }) =
   await page.goto("/");
   await page.locator("#header-search-input").fill("soap");
   await expect(page).toHaveURL(/\/search\?q=soap/);
-  await expect(page.locator("#main").first()).toContainText(/Results for|Search products/);
+  await expect(page.locator("#main")).toHaveCount(1);
+  await expect(page.locator("#main")).toContainText(/Results for|Search products/);
 });
 
 test("mobile quick navigation remains available without horizontal overflow", async ({ page }) => {
