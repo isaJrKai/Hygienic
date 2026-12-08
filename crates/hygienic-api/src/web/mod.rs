@@ -329,6 +329,7 @@ async fn product(
         brand: p.brand.unwrap_or_default(),
         vendor_name: p.vendor_name,
         vendor_slug: p.vendor_slug,
+        product_slug: p.slug,
         hero_image: hero,
         image_alt,
         product_description: description,
