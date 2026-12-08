@@ -330,6 +330,69 @@ pub struct SearchResultsFragment {
     pub products: Vec<ProductCard>,
 }
 
+#[derive(Clone)]
+pub struct BookingView {
+    pub id: String,
+    pub booking_number: String,
+    pub specialist_name: String,
+    pub service_title: String,
+    pub mode: String,
+    pub status_label: String,
+    pub status_class: String,
+    pub scheduled: String,
+    pub price: String,
+    pub href: String,
+}
+#[derive(Template)]
+#[template(path = "pages/bookings.html")]
+pub struct BookingsPage {
+    pub title: String,
+    pub description: String,
+    pub bookings: Vec<BookingView>,
+}
+#[derive(Clone)]
+pub struct ConsultMessageView {
+    pub sender_label: String,
+    pub sent_at: String,
+    pub body: String,
+}
+#[derive(Template)]
+#[template(path = "pages/consult_room.html")]
+pub struct ConsultRoomPage {
+    pub title: String,
+    pub description: String,
+    pub booking_id: String,
+    pub booking_number: String,
+    pub specialist_name: String,
+    pub service_title: String,
+    pub mode: String,
+    pub status_label: String,
+    pub status_class: String,
+    pub scheduled: String,
+    pub price: String,
+    pub messages: Vec<ConsultMessageView>,
+    pub can_message: bool,
+    pub pending_payment: bool,
+    pub completed: bool,
+}
+#[derive(Template)]
+#[template(path = "partials/message_list.html")]
+pub struct MessageListFragment {
+    pub messages: Vec<ConsultMessageView>,
+}
+#[derive(Template)]
+#[template(path = "partials/message_item.html")]
+pub struct MessageItemFragment {
+    pub message: ConsultMessageView,
+}
+#[derive(Template)]
+#[template(path = "partials/booking_status.html")]
+pub struct BookingStatusFragment {
+    pub label: String,
+    pub detail: String,
+    pub terminal: bool,
+}
+
 pub trait PageTemplate {
     fn render_html(&self) -> Result<String, askama::Error>;
 }
