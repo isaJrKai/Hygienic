@@ -6,6 +6,7 @@
   <p>Check quantities, shop totals and delivery before you confirm.</p>
 </section>
 <div class="quote-expiry">Quote expires {{ expires_at }}. Prices and stock are rechecked when the order is placed.</div>
+{% if message != "" %}<p class="status-note" role="status">{{ message }}</p>{% endif %}
 <section class="review-layout">
   <div class="review-lines">
     <h2>Items</h2>
