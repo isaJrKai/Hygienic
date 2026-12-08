@@ -692,6 +692,7 @@ fn safe_next(value: Option<&str>) -> String {
 struct CartItemForm {
     variant_id: uuid::Uuid,
     qty: i32,
+    next: Option<String>,
 }
 
 async fn cart_page(
@@ -743,10 +744,15 @@ async fn cart_page(
 
 async fn add_cart_item(
     State(state): State<AppState>,
-    crate::http::extract::Authenticated(ctx): crate::http::extract::Authenticated,
+    crate::http::extract::OptionalAuth(optional): crate::http::extract::OptionalAuth,
     headers: HeaderMap,
     Form(form): Form<CartItemForm>,
 ) -> Result<Response, ApiError> {
+    let Some(ctx) = optional else {
+        let next = safe_next(form.next.as_deref());
+        let encoded = url::form_urlencoded::byte_serialize(next.as_bytes()).collect::<String>();
+        return Ok(Redirect::to(&format!("/sign-in?next={encoded}")).into_response());
+    };
     if !(1..=50).contains(&form.qty) {
         return Err(ApiError::Validation("Quantity must be between 1 and 50.".into()));
     }
