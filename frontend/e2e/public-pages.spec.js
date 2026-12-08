@@ -55,3 +55,30 @@ test("home and sign-in pages have no serious accessibility violations", async ({
     expect(results.violations.filter((item) => ["critical", "serious"].includes(item.impact))).toEqual([]);
   }
 });
+
+test("help page gives real guidance instead of a placeholder", async ({ page }) => {
+  await page.goto("/help");
+  await expect(page.getByRole("heading", { level: 1, name: "How can we help?" })).toBeVisible();
+  await expect(page.getByRole("link", { name: /Check your order status/ })).toHaveAttribute("href", "/orders");
+  await expect(page.getByRole("link", { name: /Find a specialist/ })).toHaveAttribute("href", "/consult");
+  await expect(page.getByText(/not emergency care/)).toBeVisible();
+});
+
+test("robots and sitemap expose public discovery without private routes", async ({ request }) => {
+  const robots = await request.get("/robots.txt");
+  expect(robots.ok()).toBeTruthy();
+  expect(robots.headers()["content-type"]).toContain("text/plain");
+  const robotsText = await robots.text();
+  expect(robotsText).toContain("Disallow: /checkout");
+  expect(robotsText).toContain("Disallow: /admin");
+  expect(robotsText).toContain("Sitemap: ");
+
+  const sitemap = await request.get("/sitemap.xml");
+  expect(sitemap.ok()).toBeTruthy();
+  expect(sitemap.headers()["content-type"]).toContain("application/xml");
+  const xml = await sitemap.text();
+  expect(xml).toContain("<urlset");
+  expect(xml).toContain("<loc>");
+  expect(xml).not.toContain("/checkout");
+  expect(xml).not.toContain("/admin");
+});
