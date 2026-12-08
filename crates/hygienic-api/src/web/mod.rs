@@ -5,7 +5,7 @@ use axum::{
     Router,
 };
 use hygienic_web::{
-    AccountPage, AddressPage, AddressView, CartItemView, CartPage, CategoryView, DeliveryZoneView, DiscoverPage, DomainView, HomePage, MessagePage, ProductCard, ProductPage,
+    AccountPage, AddressPage, AddressView, CartItemView, CartPage, CategoryView, DeliveryZoneView, DiscoverPage, DomainView, HomePage, MessagePage, PaymentPendingPage, PendingOrderView, ProductCard, ProductPage, ReviewLineView, ReviewPage, ReviewVendorView,
     SearchResultsFragment, SignInPage, SpecialistsPage, SpecialistCardView,
     SpecialistProfilePage, SpecialistServiceView, SlotGridPage, SlotView, VerifyPage,
     VariantView,
@@ -43,7 +43,9 @@ pub fn router() -> Router<AppState> {
         .route("/sign-out", post(sign_out))
         .route("/session/refresh", post(refresh_session))
         .route("/checkout/address", get(checkout_address).post(save_checkout_address))
-        .route("/checkout/review", post(create_checkout_quote))
+        .route("/checkout/review", get(checkout_review).post(create_checkout_quote))
+        .route("/checkout/confirm", post(confirm_checkout_quote))
+        .route("/checkout/place", post(place_checkout_order))
         .route("/cart", get(cart_page))
         .route("/cart/items", post(add_cart_item))
         .route("/cart/items/:variant_id/remove", post(remove_cart_item))
@@ -831,6 +833,140 @@ struct CartItemForm {
     variant_id: uuid::Uuid,
     qty: i32,
     next: Option<String>,
+}
+
+#[derive(Debug, Deserialize)]
+struct ReviewQuery {
+    quote_id: uuid::Uuid,
+}
+#[derive(Debug, Deserialize)]
+struct ConfirmQuoteForm {
+    quote_id: uuid::Uuid,
+}
+#[derive(Debug, Deserialize)]
+struct PlaceOrderForm {
+    quote_id: uuid::Uuid,
+    payer_phone: String,
+    discreet_packaging: Option<String>,
+    customer_note: Option<String>,
+    idempotency_key: String,
+}
+
+async fn checkout_review(
+    State(state): State<AppState>,
+    crate::http::extract::Authenticated(ctx): crate::http::extract::Authenticated,
+    Query(query): Query<ReviewQuery>,
+) -> Result<Response, ApiError> {
+    let user_id = ctx.user_id().ok_or(ApiError::Unauthorized)?;
+    let mut tx = state.pool.begin().await?;
+    let ctx = crate::db::rls::enrich_user_context(&mut tx, &ctx).await?;
+    crate::db::rls::set_request_context(&mut tx, &ctx).await?;
+    let row = sqlx::query(
+        "SELECT id, lines, per_vendor, grand_total_ugx, payment_method, requires_human_confirmation, status, expires_at
+         FROM app.quotes WHERE id = $1 AND user_id = $2"
+    ).bind(query.quote_id).bind(user_id).fetch_optional(&mut *tx).await?.ok_or(ApiError::NotFound)?;
+    tx.commit().await?;
+    let lines: Vec<crate::quote::dto::QuoteLine> = serde_json::from_value(row.get("lines"))
+        .map_err(|error| ApiError::Internal(anyhow::anyhow!(error)))?;
+    let vendors: Vec<crate::quote::dto::QuoteVendorTotal> = serde_json::from_value(row.get("per_vendor"))
+        .map_err(|error| ApiError::Internal(anyhow::anyhow!(error)))?;
+    let expiry: chrono::DateTime<chrono::Utc> = row.get("expires_at");
+    let kampala = chrono::FixedOffset::east_opt(3 * 60 * 60).expect("valid Kampala offset");
+    let payment_method: String = row.get("payment_method");
+    let payment_label = match payment_method.as_str() {
+        "mtn_momo" => "MTN Mobile Money",
+        "airtel_money" => "Airtel Money",
+        "cash_on_delivery" => "Cash on delivery",
+        _ => "Selected payment method",
+    }.to_string();
+    let lines = lines.into_iter().map(|line| ReviewLineView {
+        name: line.product_name,
+        variant: line.variant_label,
+        quantity: line.qty.to_string(),
+        line_total: format!("UGX {}", line.line_total_ugx),
+    }).collect();
+    let vendors = vendors.into_iter().map(|vendor| ReviewVendorView {
+        name: vendor.vendor_name,
+        subtotal: format!("UGX {}", vendor.subtotal_ugx),
+        delivery: format!("UGX {}", vendor.delivery_fee_ugx),
+        total: format!("UGX {}", vendor.total_ugx),
+    }).collect();
+    let mut response = render(ReviewPage {
+        title: "Review your order".into(),
+        description: "Check your order details before confirming.".into(),
+        quote_id: query.quote_id.to_string(),
+        expires_at: expiry.with_timezone(&kampala).format("%a, %d %b %Y · %H:%M EAT").to_string(),
+        lines,
+        vendors,
+        grand_total: format!("UGX {}", row.get::<i64, _>("grand_total_ugx")),
+        payment_method: payment_label,
+        requires_confirmation: row.get("requires_human_confirmation"),
+        confirmed: row.get::<String, _>("status") == "confirmed",
+        idempotency_key: uuid::Uuid::new_v4().to_string(),
+    })?;
+    response.headers_mut().insert(header::CACHE_CONTROL, HeaderValue::from_static("no-store"));
+    Ok(response)
+}
+
+async fn confirm_checkout_quote(
+    State(state): State<AppState>,
+    crate::http::extract::Authenticated(ctx): crate::http::extract::Authenticated,
+    Form(form): Form<ConfirmQuoteForm>,
+) -> Result<Response, ApiError> {
+    crate::quote::confirm_quote(State(state), crate::http::extract::Authenticated(ctx), Path(form.quote_id)).await?;
+    Ok(Redirect::to(&format!("/checkout/review?quote_id={}", form.quote_id)).into_response())
+}
+
+async fn place_checkout_order(
+    State(state): State<AppState>,
+    crate::http::extract::Authenticated(ctx): crate::http::extract::Authenticated,
+    Form(form): Form<PlaceOrderForm>,
+) -> Result<Response, ApiError> {
+    let payer_phone_e164 = crate::phone::normalise_ug(&form.payer_phone)?;
+    if form.idempotency_key.len() < 8 || form.idempotency_key.len() > 128 {
+        return Err(ApiError::Validation("Checkout submission key is invalid. Reload the review page.".into()));
+    }
+    let result = crate::checkout::checkout(
+        State(state),
+        crate::http::extract::Authenticated(ctx),
+        crate::http::extract::IdempotencyKey(Some(form.idempotency_key)),
+        Json(crate::checkout::dto::CheckoutRequest {
+            quote_id: form.quote_id,
+            customer_note: form.customer_note,
+            discreet_packaging: form.discreet_packaging.is_some(),
+            payer_phone_e164,
+        }),
+    ).await?;
+    let checkout = result.0.data;
+    let orders = checkout.orders.into_iter().filter_map(|order| {
+        let payment = checkout.payments.iter().find(|payment| payment.order_id == order.order_id)?;
+        let provider = match payment.provider.as_str() {
+            "mtn_momo" => "MTN Mobile Money",
+            "airtel_money" => "Airtel Money",
+            "cash" => "Cash on delivery",
+            _ => "Payment provider",
+        }.to_string();
+        let status_label = if payment.provider == "cash" {
+            "Cash on delivery selected · awaiting shop confirmation".to_string()
+        } else {
+            "Waiting for your payment".to_string()
+        };
+        Some(PendingOrderView {
+            order_id: order.order_id.to_string(),
+            order_number: order.order_number,
+            amount: format!("UGX {}", payment.amount_ugx),
+            provider,
+            reference: payment.our_ref.clone(),
+            status_label,
+        })
+    }).collect();
+    let mut response = render(PaymentPendingPage {
+        title: "Order payment".into(),
+        description: "Your order is waiting for payment confirmation.".into(),
+        orders,
+    })?;
+    response.headers_mut().insert(header::CACHE_CONTROL, HeaderValue::from_static("no-store"));
+    Ok(response)
 }
 
 async fn cart_page(
