@@ -1,0 +1,40 @@
+{% extends "layout/base.html" %}
+{% block content %}
+<section class="page-intro">
+  <p class="eyebrow">CHECKOUT · STEP 2 OF 3</p>
+  <h1>Review your order</h1>
+  <p>Check quantities, shop totals and delivery before you confirm.</p>
+</section>
+<div class="quote-expiry">Quote expires {{ expires_at }}. Prices and stock are rechecked when the order is placed.</div>
+<section class="review-layout">
+  <div class="review-lines">
+    <h2>Items</h2>
+    {% for line in lines %}
+    <div class="review-line"><div><strong>{{ line.name }}</strong><small>{{ line.variant }} · Qty {{ line.quantity }}</small></div><b>{{ line.line_total }}</b></div>
+    {% endfor %}
+    <h2>By shop</h2>
+    {% for vendor in vendors %}
+    <article class="vendor-total"><h3>{{ vendor.name }}</h3><div><span>Items</span><span>{{ vendor.subtotal }}</span></div><div><span>Delivery</span><span>{{ vendor.delivery }}</span></div><div><strong>Shop total</strong><strong>{{ vendor.total }}</strong></div></article>
+    {% endfor %}
+  </div>
+  <aside class="review-summary">
+    <h2>Payment summary</h2>
+    <p>{{ payment_method }}</p>
+    <div class="grand-total"><span>Total</span><strong>{{ grand_total }}</strong></div>
+    {% if confirmed %}
+      <p class="status-note">Your quote is confirmed. Placing the order will create a payment request; payment is not complete until the provider verifies it.</p>
+      <form action="/checkout/place" method="post" class="place-order-form">
+        <input type="hidden" name="quote_id" value="{{ quote_id }}">
+        <input type="hidden" name="idempotency_key" value="{{ idempotency_key }}">
+        <label>Mobile Money number<input name="payer_phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="0700 000 000" required></label>
+        <label class="check-row"><input type="checkbox" name="discreet_packaging" value="true" checked> Discreet packaging where available</label>
+        <label>Note for the shop (optional)<textarea name="customer_note" maxlength="500" rows="3"></textarea></label>
+        <button class="button" type="submit">Place order</button>
+      </form>
+    {% else %}
+      <p class="status-note">Payment method: {{ payment_method }}. You must confirm this quote before placing the order.</p>
+      <form action="/checkout/confirm" method="post"><input type="hidden" name="quote_id" value="{{ quote_id }}"><button class="button" type="submit">Confirm quote</button></form>
+    {% endif %}
+  </aside>
+</section>
+{% endblock %}
