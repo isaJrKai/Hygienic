@@ -65,7 +65,7 @@ pub fn build_router(settings: Settings, pool: PgPool) -> Router {
     };
 
     Router::new()
-        .merge(web::router())
+        .merge(web::router(state.clone()))
         .route("/healthz", get(health::healthz))
         .route("/readyz", get(health::readyz))
         .route("/v1/catalogue/domains", get(catalogue::list_domains))
