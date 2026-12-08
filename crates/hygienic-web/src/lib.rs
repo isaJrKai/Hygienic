@@ -43,6 +43,7 @@ pub struct DiscoverPage {
 }
 #[derive(Clone)]
 pub struct VariantView {
+    pub id: String,
     pub label: String,
     pub price: String,
     pub availability: String,
@@ -63,6 +64,7 @@ pub struct ProductPage {
     pub ingredients: String,
     pub usage_notes: String,
     pub variants: Vec<VariantView>,
+    pub has_available_variant: bool,
 }
 #[derive(Template)]
 #[template(path = "pages/message.html")]
@@ -136,6 +138,28 @@ pub struct SpecialistServiceView {
     pub mode: String,
     pub duration: String,
     pub price: String,
+}
+
+#[derive(Clone)]
+pub struct CartItemView {
+    pub variant_id: String,
+    pub product_name: String,
+    pub variant_label: String,
+    pub unit_price: String,
+    pub quantity: i32,
+    pub line_total: String,
+    pub available_qty: i32,
+    pub image_url: String,
+    pub unavailable: bool,
+}
+#[derive(Template)]
+#[template(path = "pages/cart.html")]
+pub struct CartPage {
+    pub title: String,
+    pub description: String,
+    pub items: Vec<CartItemView>,
+    pub subtotal: String,
+    pub has_unavailable_items: bool,
 }
 
 #[derive(Clone)]
