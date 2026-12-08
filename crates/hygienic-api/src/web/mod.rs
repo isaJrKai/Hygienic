@@ -8,7 +8,7 @@ use axum::{
     Router,
 };
 use hygienic_web::{
-    AccountPage, AddressPage, AddressView, BookingStatusFragment, BookingView, BookingsPage, CartItemView, CartPage, CategoryView, ConsultMessageView, ConsultRoomPage, DeliveryZoneView, DiscoverPage, DomainView, HomePage, MessageItemFragment, MessageListFragment, MessagePage, OrderDetailPage, OrderItemView, OrdersPage, OrderView, PaymentPendingPage, PaymentStatusFragment, PendingOrderView, ProductCard, ProductPage, ReviewLineView, ReviewPage, ReviewVendorView,
+    AccountPage, AddressPage, AddressView, BookingStatusFragment, BookingView, BookingsPage, CartItemView, CartPage, CategoryView, ConsultMessageView, ConsultRoomPage, DeliveryZoneView, DiscoverPage, DomainView, HomePage, MessageItemFragment, MessageListFragment, MessagePage, OrderDetailPage, OrderItemView, OrdersPage, OrderView, PaymentPendingPage, PaymentStatusFragment, PendingOrderView, ProductCard, ProductPage, ReviewLineView, ReviewPage, ReviewVendorView, VendorDashboardPage, VendorInventoryPage, VendorInventoryRow, VendorOrderRow, VendorOrdersPage, VendorProductRow, VendorProductsPage,
     SearchResultsFragment, SignInPage, SpecialistsPage, SpecialistCardView,
     SpecialistProfilePage, SpecialistServiceView, SlotGridPage, SlotView, VerifyPage, ShopPage, ShopPortalPage, VendorSummaryView,
     VariantView,
@@ -1559,6 +1559,179 @@ fn cart_change_response(headers: &HeaderMap) -> Response {
     } else {
         Redirect::to("/cart").into_response()
     }
+}
+
+async fn vendor_dashboard(
+    State(state): State<AppState>,
+    crate::http::extract::Authenticated(ctx): crate::http::extract::Authenticated,
+) -> Result<Response, ApiError> {
+    let mut tx = state.pool.begin().await?;
+    let ctx = crate::db::rls::enrich_user_context(&mut tx, &ctx).await?;
+    let actor = crate::db::rls::resolve_vendor_actor(&mut tx, &ctx, None).await?;
+    let dashboard = crate::vendor::repo::dashboard(&mut tx, actor.vendor_id).await?;
+    tx.commit().await?;
+    render_private(VendorDashboardPage {
+        title: "Shop dashboard".into(),
+        description: "Your shop activity and fulfilment overview.".into(),
+        vendor_id: dashboard.vendor_id.to_string(),
+        vendor_name: dashboard.name,
+        vendor_status: dashboard.status,
+        active_products: dashboard.active_products.to_string(),
+        orders_to_fulfil: dashboard.orders_to_fulfil.to_string(),
+        orders_in_transit: dashboard.orders_in_transit.to_string(),
+        low_stock_variants: dashboard.low_stock_variants.to_string(),
+        payable_balance: format!("UGX {}", dashboard.payable_balance_ugx),
+    })
+}
+
+async fn vendor_products(
+    State(state): State<AppState>,
+    crate::http::extract::Authenticated(ctx): crate::http::extract::Authenticated,
+) -> Result<Response, ApiError> {
+    let mut tx = state.pool.begin().await?;
+    let ctx = crate::db::rls::enrich_user_context(&mut tx, &ctx).await?;
+    let actor = crate::db::rls::resolve_vendor_actor(&mut tx, &ctx, None).await?;
+    let rows = sqlx::query(
+        "SELECT p.id, p.name, p.status::text AS status, COUNT(pv.id)::bigint AS variants,
+                COALESCE(SUM(GREATEST(pv.stock_qty - pv.reserved_qty, 0)),0)::bigint AS stock,
+                p.updated_at
+         FROM app.products p LEFT JOIN app.product_variants pv ON pv.product_id = p.id
+         WHERE p.vendor_id = $1 AND p.deleted_at IS NULL
+         GROUP BY p.id ORDER BY p.updated_at DESC LIMIT 100"
+    ).bind(actor.vendor_id).fetch_all(&mut *tx).await?;
+    tx.commit().await?;
+    let kampala = chrono::FixedOffset::east_opt(3 * 60 * 60).expect("valid Kampala offset");
+    let products = rows.into_iter().map(|row| {
+        let id: uuid::Uuid = row.get("id");
+        let updated: chrono::DateTime<chrono::Utc> = row.get("updated_at");
+        VendorProductRow {
+            id: id.to_string(),
+            name: row.get("name"),
+            status: row.get("status"),
+            variants: row.get::<i64, _>("variants").to_string(),
+            stock: row.get::<i64, _>("stock").to_string(),
+            updated_at: updated.with_timezone(&kampala).format("%d %b %Y").to_string(),
+            href: format!("/shop/products/{id}/variants"),
+        }
+    }).collect();
+    render_private(VendorProductsPage {
+        title: "Your products".into(),
+        description: "Manage products and request publication review.".into(),
+        vendor_id: String::new(),
+        products,
+    })
+}
+
+async fn vendor_orders(
+    State(state): State<AppState>,
+    crate::http::extract::Authenticated(ctx): crate::http::extract::Authenticated,
+) -> Result<Response, ApiError> {
+    let mut tx = state.pool.begin().await?;
+    let ctx = crate::db::rls::enrich_user_context(&mut tx, &ctx).await?;
+    let actor = crate::db::rls::resolve_vendor_actor(&mut tx, &ctx, None).await?;
+    let rows = crate::vendor::orders::list_orders(&mut tx, actor.vendor_id, None, 50, 0).await?;
+    tx.commit().await?;
+    let kampala = chrono::FixedOffset::east_opt(3 * 60 * 60).expect("valid Kampala offset");
+    let orders = rows.into_iter().map(|order| VendorOrderRow {
+        id: order.id.to_string(),
+        order_number: order.order_number,
+        status: order.status.clone(),
+        status_class: format!("status-{}", crate::web::status::order_status_class(&order.status)),
+        payment_method: order.payment_method,
+        total: format!("UGX {}", order.total_ugx),
+        placed_at: order.placed_at.with_timezone(&kampala).format("%d %b %Y · %H:%M").to_string(),
+        version: order.version.to_string(),
+        discreet: order.discreet_packaging,
+    }).collect();
+    render_private(VendorOrdersPage {
+        title: "Shop orders".into(),
+        description: "Orders belonging to your shop.".into(),
+        orders,
+    })
+}
+
+async fn update_vendor_order_status(
+    State(state): State<AppState>,
+    crate::http::extract::Authenticated(ctx): crate::http::extract::Authenticated,
+    Path(order_id): Path<uuid::Uuid>,
+    Form(form): Form<VendorOrderStatusForm>,
+) -> Result<Response, ApiError> {
+    let mut tx = state.pool.begin().await?;
+    let ctx = crate::db::rls::enrich_user_context(&mut tx, &ctx).await?;
+    let actor = crate::db::rls::resolve_vendor_actor(&mut tx, &ctx, None).await?;
+    crate::vendor::orders::set_status(
+        &mut tx, &actor.ctx, actor.vendor_id, order_id,
+        crate::vendor::dto::VendorOrderStatusRequest {
+            status: form.status,
+            expected_version: form.expected_version,
+            reason: form.reason,
+        }
+    ).await?;
+    tx.commit().await?;
+    Ok(Redirect::to("/shop/orders").into_response())
+}
+
+#[derive(Debug, Deserialize)]
+struct VendorOrderStatusForm {
+    status: String,
+    expected_version: i32,
+    reason: Option<String>,
+}
+
+async fn vendor_inventory(
+    State(state): State<AppState>,
+    crate::http::extract::Authenticated(ctx): crate::http::extract::Authenticated,
+) -> Result<Response, ApiError> {
+    let mut tx = state.pool.begin().await?;
+    let ctx = crate::db::rls::enrich_user_context(&mut tx, &ctx).await?;
+    let actor = crate::db::rls::resolve_vendor_actor(&mut tx, &ctx, None).await?;
+    let rows = sqlx::query(
+        "SELECT pv.id, pv.sku, pv.label, pv.stock_qty, pv.reserved_qty,
+                GREATEST(pv.stock_qty - pv.reserved_qty,0)::int AS available_qty,
+                pv.low_stock_threshold, p.name AS product_name
+         FROM app.product_variants pv JOIN app.products p ON p.id = pv.product_id
+         WHERE pv.vendor_id = $1 AND pv.is_active
+         ORDER BY p.name, pv.label LIMIT 200"
+    ).bind(actor.vendor_id).fetch_all(&mut *tx).await?;
+    tx.commit().await?;
+    let rows = rows.into_iter().map(|row| VendorInventoryRow {
+        variant_id: row.get::<uuid::Uuid, _>("id").to_string(),
+        product_name: row.get("product_name"),
+        label: row.get("label"),
+        sku: row.get("sku"),
+        stock: row.get::<i32, _>("stock_qty").to_string(),
+        reserved: row.get::<i32, _>("reserved_qty").to_string(),
+        available: row.get::<i32, _>("available_qty").to_string(),
+        low_threshold: row.get::<i32, _>("low_stock_threshold").to_string(),
+    }).collect();
+    render_private(VendorInventoryPage {
+        title: "Inventory".into(),
+        description: "Available stock is calculated by the server.".into(),
+        rows,
+    })
+}
+
+#[derive(Debug, Deserialize)]
+struct VendorStockForm {
+    delta: i32,
+    reason: String,
+    note: Option<String>,
+}
+
+async fn adjust_vendor_stock(
+    State(state): State<AppState>,
+    crate::http::extract::Authenticated(ctx): crate::http::extract::Authenticated,
+    Path(variant_id): Path<uuid::Uuid>,
+    Form(form): Form<VendorStockForm>,
+) -> Result<Response, ApiError> {
+    let payload = crate::vendor::dto::AdjustStockRequest { delta: form.delta, reason: form.reason, note: form.note };
+    payload.validate()?;
+    let mut tx = state.pool.begin().await?;
+    let ctx = crate::db::rls::enrich_user_context(&mut tx, &ctx).await?;
+    let actor = crate::db::rls::resolve_vendor_actor(&mut tx, &ctx, None).await?;
+    crate::vendor::repo::adjust_stock(&mut tx, &actor.ctx, actor.vendor_id, variant_id, payload).await?;
+    tx.commit().await?;
+    Ok(Redirect::to("/shop/inventory").into_response())
 }
 
 async fn help_placeholder() -> Result<Response, ApiError> {
