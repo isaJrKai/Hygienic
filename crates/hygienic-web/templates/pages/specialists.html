@@ -1,0 +1,40 @@
+{% extends "layout/base.html" %}
+{% block content %}
+<section class="page-intro">
+  <p class="eyebrow">PRIVATE GUIDANCE</p>
+  <h1>Talk to a specialist</h1>
+  <p>Find a professional or trusted educator whose scope and services fit your needs.</p>
+</section>
+<div class="safety-band" role="note">
+  <strong>Not emergency care.</strong> Hygienic consultations do not replace emergency services and do not issue prescriptions.
+</div>
+<form class="filter-row" action="/consult" method="get">
+  <label>Specialist type
+    <input name="specialist_type" value="{{ specialist_type }}" placeholder="e.g. nutrition">
+  </label>
+  <label>Consultation mode
+    <select name="mode">
+      <option value="">Any mode</option>
+      <option value="online" {% if mode == "online" %}selected{% endif %}>Online</option>
+      <option value="in_person" {% if mode == "in_person" %}selected{% endif %}>In person</option>
+    </select>
+  </label>
+  <button class="button" type="submit">Apply filters</button>
+</form>
+<section class="specialist-grid" aria-label="Specialists">
+  {% if specialists.len() > 0 %}
+    {% for specialist in specialists %}
+    <article class="specialist-card">
+      <div class="specialist-card-top"><span class="scope-label">{{ specialist.scope_label }}</span>{% if let Some(rating) = specialist.rating %}<span class="rating-label" aria-label="Average rating {{ rating }} out of 5">★ {{ rating }}</span>{% endif %}</div>
+      <h2>{{ specialist.display_name }}</h2>
+      <p class="specialist-type">{{ specialist.specialist_type }}</p>
+      {% if specialist.headline != "" %}<p>{{ specialist.headline }}</p>{% endif %}
+      {% if specialist.languages != "" %}<p class="specialist-languages">Languages: {{ specialist.languages }}</p>{% endif %}
+      <a href="/consult/{{ specialist.slug }}">View profile <span aria-hidden="true">→</span></a>
+    </article>
+    {% endfor %}
+  {% else %}
+  <div class="empty-state"><h2>No specialists match these filters</h2><p>Try a different type or mode, or check again later.</p><a href="/consult">Clear filters</a></div>
+  {% endif %}
+</section>
+{% endblock %}
