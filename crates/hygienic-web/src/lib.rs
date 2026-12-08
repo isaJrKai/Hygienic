@@ -86,6 +86,13 @@ pub struct SpecialistCardView {
     pub rating: Option<String>,
 }
 #[derive(Template)]
+#[template(path = "pages/account.html")]
+pub struct AccountPage {
+    pub title: String,
+    pub description: String,
+}
+
+#[derive(Template)]
 #[template(path = "pages/sign_in.html")]
 pub struct SignInPage {
     pub title: String,
