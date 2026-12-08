@@ -26,21 +26,34 @@ The current application includes:
 
 ## Trust and privacy boundaries
 
-- Every protected database operation uses the dedicated `hygienic_app` Postgres role with RLS enabled; the runtime role is not a superuser and does not bypass RLS.
-- Vendor, specialist, shopper, agent, and admin ownership are resolved server-side before tenant-scoped operations.
-- Browser input cannot set prices, totals, stock values, payment success, or review decisions outside validated server-side workflows.
+- The Rust API connects using the dedicated `hygienic_app` Postgres role; the worker uses `hygienic_worker`. Both roles are login-enabled, non-superuser, and do not bypass RLS.
+- Tenant ownership is resolved server-side for vendor, specialist, shopper, agent, and admin workflows. The runtime role receives explicit table grants and RLS policies for protected tables.
+- Nine internal/reference tables still have RLS disabled: `audit_log`, `outbox`, `outbox_dead_letters`, `hygiene_domains`, `categories`, `delivery_zones`, `order_transitions`, `platform_settings`, and `booking_transitions`.
+- As an immediate least-privilege mitigation, all table privileges for `anon` and `authenticated` were revoked from those nine tables. Their required access is retained only for the private API/worker roles. This removes direct Supabase Data API table reads, but it is **not a substitute for enabling RLS with reviewed table-specific policies**.
+- Do not enable RLS on those nine tables by blindly applying the generic advisory SQL: policies must preserve public catalogue reads via the backend, system-only outbox/audit work, and transition guard reads. Add and test policies first.
+- Vendor, specialist, shopper, agent, and admin ownership are resolved server-side before tenant-scoped operations. Browser input cannot set prices, totals, stock values, payment success, or review decisions outside validated server-side workflows.
 - Consultation messages and account pages are private and are marked no-store/noindex.
 - New Supabase projects can use asymmetric signing keys. When no legacy `SUPABASE_JWT_SECRET` is configured, the application validates access tokens through the project's Auth `/auth/v1/user` endpoint. The optional HS256 path remains available for local CI and legacy projects.
-- The application never uses a Supabase service-role key for normal requests.
+- The application never uses a Supabase service-role key for normal requests. Storage policies retain only the helper-function execution grants they require.
 
-## Operational launch requirements
+## Live project state and operational readiness
 
-Production requires the dedicated database role connection string and password, Supabase URL and anon key, a random 32-byte content-encryption key, a random 32-byte CSRF key (base64url without padding), and an OTP pepper. Configure the production base URL and allowed origin to match the public host.
+The Hygienic production Supabase project is on the same 35 repository migrations plus the three Part 5 production migrations:
 
-The current fresh project has its schema and storage buckets but no vendor, product, category, hygiene-domain, specialist-category, or delivery-zone seed data. This is an empty launch catalogue. Operators must populate approved taxonomy and genuine delivery zones/rates, and vendors must onboard real inventory, before shoppers can place a deliverable order. No delivery fee, stock, products, vendor, credentials, or payment confirmation should be invented to make a demo look populated.
+- Function search-path hardening for the six helper/trigger functions reported by the Supabase linter.
+- Production-safe reference taxonomy: 18 hygiene domains and 25 categories.
+- Removal of `anon`/`authenticated` table privileges from the nine RLS-disabled internal/reference tables.
 
-MTN MoMo and Airtel Money payment adapters remain disabled until real provider credentials are provisioned and verified. Cash on delivery must remain clearly labelled as pending shop confirmation; an order is never marked paid without provider confirmation.
+The production catalogue intentionally has zero demo vendors and products. There are also no active delivery zones yet. The full local `supabase/seed.sql` is staging-only and explicitly must not be run in production; its sample delivery fees and sample records are not real operating data. An operator must approve genuine service areas and delivery fees, and real vendors must onboard stock, before orders can be delivered. Vendor registration accepts the supported Kampala division values while delivery zones are being configured.
+
+MTN MoMo, Airtel Money, SMS and WhatsApp adapters must remain disabled until real provider credentials are provisioned and verified. Cash on delivery remains pending shop confirmation; an order is never marked paid without verified payment evidence.
+
+## Production configuration
+
+The public service needs the dedicated `hygienic_app` Supabase **session-pooler** URL (IPv4, port 5432), its role password, Supabase URL and publishable/anon key, a random 32-byte content-encryption key, a random 32-byte CSRF key (base64url without padding), and an OTP pepper. The API requires `HYGIENIC_ALLOW_REMOTE_DB=true` only in its controlled production environment. Configure `APP_BASE_URL` and `APP_ALLOWED_ORIGINS` to the exact deployed host.
+
+Never use the Supabase service-role key or the Postgres owner role as the application database credential.
 
 ## Verification
 
-The Rust workflow starts a clean local Supabase instance, applies migrations, tests restricted-role/RLS boundaries, checks SQLx offline metadata, formats, builds, runs Clippy and unit/integration tests, then executes Playwright and accessibility checks. The frontend workflow builds CSS/JS and enforces asset budgets.
+The Rust workflow starts a clean local Supabase instance, applies migrations, tests restricted-role/RLS boundaries, checks SQLx offline metadata, formats, builds, runs Clippy and unit/integration tests, then executes Playwright and accessibility checks. The database workflow validates migrations, seed, SQL lint, database tests, drift, and migration reproducibility. The frontend workflow builds CSS/JS and enforces asset budgets; the worker workflow runs lint, type checks, and unit tests.
