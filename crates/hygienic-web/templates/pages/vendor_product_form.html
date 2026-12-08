@@ -1,0 +1,15 @@
+{% extends "layout/base.html" %}
+{% block content %}
+<section class="page-intro"><p class="eyebrow">SHOP WORKSPACE</p><h1>Add a product</h1><p>Use clear product names and accurate ingredient and usage information.</p></section>
+<form action="/shop/products/new" method="post" class="portal-form">
+  <label>Product name<input name="name" minlength="2" maxlength="140" required></label>
+  <label>Product URL slug<input name="slug" minlength="3" maxlength="60" pattern="[a-z0-9-]+" required></label>
+  <label>Category<select name="category_id" required><option value="">Choose a category</option>{% for category in categories %}<option value="{{ category.id }}">{{ category.name }}</option>{% endfor %}</select></label>
+  <label>Brand (optional)<input name="brand" maxlength="80"></label>
+  <label>Description<textarea name="description" maxlength="5000" rows="4"></textarea></label>
+  <label>Ingredients<textarea name="ingredients" maxlength="3000" rows="4"></textarea></label>
+  <label>How to use<textarea name="usage_notes" maxlength="2000" rows="3"></textarea></label>
+  <label class="checkbox-row"><input type="checkbox" name="agent_visible" value="yes" checked> Allow approved shopping agents to discover this product</label>
+  <button class="button" type="submit">Save product</button>
+</form>
+{% endblock %}
