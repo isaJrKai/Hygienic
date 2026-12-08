@@ -23,11 +23,10 @@
       <a href="/shop">For shops</a>
       <a href="/help">Help</a>
     </nav>
-    <form class="header-search" action="/search" method="get" hx-get="/partials/search" hx-trigger="input changed delay:300ms from:input, search from:input" hx-target="#header-search-results" hx-push-url="true" hx-swap="innerHTML">
+    <form class="header-search" action="/search" method="get" hx-get="/search" hx-trigger="input changed delay:300ms from:input, search from:input" hx-target="#main" hx-select="#main" hx-push-url="true" hx-swap="innerHTML">
       <label class="sr-only" for="header-search-input">Search products and essentials</label>
       <input id="header-search-input" type="search" name="q" placeholder="Search essentials" autocomplete="off">
       <button type="submit" aria-label="Search">Search</button>
-      <div id="header-search-results" class="header-search-results"></div>
     </form>
     <div class="header-actions">
       <a href="/cart">Cart</a>
