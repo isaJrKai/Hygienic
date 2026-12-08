@@ -11,3 +11,6 @@
 
 .auth-panel{max-width:480px;margin:48px auto;padding:32px;border:1px solid var(--ink-300);border-radius:14px;background:white}.auth-panel h1{font-size:34px;letter-spacing:-1px;color:var(--brand-900);margin:0 0 8px}.auth-panel>p{color:var(--ink-600)}.auth-form{display:grid;gap:10px;margin:24px 0}.auth-form label{font-weight:650;font-size:14px}.auth-form input{min-height:48px;width:100%;border:1px solid var(--ink-300);border-radius:8px;padding:10px 12px;font:inherit}.auth-form button{margin-top:8px}.auth-footnote{font-size:12px!important}.form-message{padding:12px;border-radius:8px;background:#fffaeb;color:#b54708;font-size:14px}
 @media(max-width:520px){.auth-panel{margin:24px auto;padding:24px 18px}}
+
+.account-links{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin:28px 0}.account-links a{display:grid;gap:6px;padding:20px;border:1px solid var(--ink-300);border-radius:12px;color:var(--ink-900)}.account-links a:hover{border-color:var(--brand-700);text-decoration:none}.account-links span{font-size:13px;color:var(--ink-600)}.sign-out-form{margin-top:28px}.button-outline{background:white;color:var(--brand-700)}
+@media(max-width:700px){.account-links{grid-template-columns:1fr}}
