@@ -1551,7 +1551,14 @@ async fn order_payment_status(
             (label, detail, terminal)
         }
     };
-    render(PaymentStatusFragment { label, detail, terminal })
+    let mut response = render(PaymentStatusFragment {
+        order_id: order_id.to_string(),
+        label,
+        detail,
+        terminal,
+    })?;
+    response.headers_mut().insert(header::CACHE_CONTROL, HeaderValue::from_static("no-store"));
+    Ok(response)
 }
 
 async fn place_checkout_order(
