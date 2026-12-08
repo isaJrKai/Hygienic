@@ -1830,8 +1830,8 @@ async fn admin_queue_payout_changes(
     let ctx = crate::db::rls::enrich_user_context(&mut tx, &ctx).await?;
     crate::db::rls::resolve_admin_actor(&mut tx, &ctx).await?;
     let rows = sqlx::query(
-        "SELECT id::text AS id, COALESCE(v.name, s.display_name, 'Account') AS name,
-                status::text AS status, created_at
+        "SELECT p.id::text AS id, COALESCE(v.name, s.display_name, 'Account') AS name,
+                p.status::text AS status, p.created_at
          FROM app.payout_destination_changes p
          LEFT JOIN app.vendors v ON v.id = p.vendor_id
          LEFT JOIN app.specialists s ON s.id = p.specialist_id
