@@ -18,6 +18,7 @@ use validator::Validate;
 use axum::http::{header, HeaderMap, HeaderValue, StatusCode};
 use axum::Json;
 use subtle::ConstantTimeEq;
+use rand::RngCore;
 use sqlx::Row;
 use tower_http::services::ServeDir;
 
@@ -82,6 +83,8 @@ async fn csrf_middleware(
         Err(_) => return StatusCode::SERVICE_UNAVAILABLE.into_response(),
     };
     let method = request.method().clone();
+    let request_path = request.uri().path().to_string();
+    let is_partial = request_path.starts_with("/partials/");
     let existing_csrf = request_cookie(request.headers(), "hyg_csrf");
     let mut token_bytes = [0_u8; 32];
     let csrf_cookie = if let Some(value) = existing_csrf.clone() {
@@ -119,7 +122,8 @@ async fn csrf_middleware(
     let mut refreshed: Option<SupabaseSessionResponse> = None;
     if let Some(access_token) = request_cookie(request.headers(), "hyg_at") {
         let exp = jwt_exp(&access_token);
-        if exp.is_some_and(|expires| expires <= chrono::Utc::now().timestamp() + 120) {
+        if exp.is_some_and(|expires| expires <= chrono::Utc::now().timestamp() + 120)
+            && request_path != "/sign-out" && request_path != "/session/refresh" {
             let refresh_token = request_cookie(request.headers(), "hyg_rt");
             let session = match refresh_token {
                 Some(refresh_token) => refresh_supabase_session(&state, &refresh_token).await,
@@ -133,13 +137,10 @@ async fn csrf_middleware(
                 }
                 None => {
                     let path = request.uri().path_and_query().map(|value| value.as_str()).unwrap_or("/");
-                    if !path.starts_with("/sign-in") && !path.starts_with("/verify") {
-                        let encoded = url::form_urlencoded::byte_serialize(path.as_bytes()).collect::<String>();
-                        let mut response = Redirect::to(&format!("/sign-in?next={encoded}")).into_response();
-                        clear_session_cookies(&mut response, state.settings.app.env == "production");
-                        return response;
-                    }
-                    request.headers_mut().remove(header::COOKIE);
+                    let encoded = url::form_urlencoded::byte_serialize(path.as_bytes()).collect::<String>();
+                    let mut response = Redirect::to(&format!("/sign-in?next={encoded}")).into_response();
+                    clear_session_cookies(&mut response, state.settings.app.env == "production");
+                    return response;
                 }
             }
         }
@@ -160,7 +161,7 @@ async fn csrf_middleware(
     if let Some(session) = refreshed {
         set_session_cookies(&mut response, &session, state.settings.app.env == "production");
     }
-    if request_is_partial(response.headers(), "") {
+    if is_partial {
         response.headers_mut().insert(header::VARY, HeaderValue::from_static("HX-Request"));
     }
     let is_html = response.headers().get(header::CONTENT_TYPE)
