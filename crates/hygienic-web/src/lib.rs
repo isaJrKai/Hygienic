@@ -398,6 +398,76 @@ pub struct BookingStatusFragment {
     pub terminal: bool,
 }
 
+#[derive(Clone)]
+pub struct VendorProductRow {
+    pub id: String,
+    pub name: String,
+    pub status: String,
+    pub variants: String,
+    pub stock: String,
+    pub updated_at: String,
+    pub href: String,
+}
+#[derive(Template)]
+#[template(path = "pages/vendor_dashboard.html")]
+pub struct VendorDashboardPage {
+    pub title: String,
+    pub description: String,
+    pub vendor_id: String,
+    pub vendor_name: String,
+    pub vendor_status: String,
+    pub active_products: String,
+    pub orders_to_fulfil: String,
+    pub orders_in_transit: String,
+    pub low_stock_variants: String,
+    pub payable_balance: String,
+}
+#[derive(Template)]
+#[template(path = "pages/vendor_products.html")]
+pub struct VendorProductsPage {
+    pub title: String,
+    pub description: String,
+    pub vendor_id: String,
+    pub products: Vec<VendorProductRow>,
+}
+#[derive(Clone)]
+pub struct VendorOrderRow {
+    pub id: String,
+    pub order_number: String,
+    pub status: String,
+    pub status_class: String,
+    pub payment_method: String,
+    pub total: String,
+    pub placed_at: String,
+    pub version: String,
+    pub discreet: bool,
+}
+#[derive(Template)]
+#[template(path = "pages/vendor_orders.html")]
+pub struct VendorOrdersPage {
+    pub title: String,
+    pub description: String,
+    pub orders: Vec<VendorOrderRow>,
+}
+#[derive(Clone)]
+pub struct VendorInventoryRow {
+    pub variant_id: String,
+    pub product_name: String,
+    pub label: String,
+    pub sku: String,
+    pub stock: String,
+    pub reserved: String,
+    pub available: String,
+    pub low_threshold: String,
+}
+#[derive(Template)]
+#[template(path = "pages/vendor_inventory.html")]
+pub struct VendorInventoryPage {
+    pub title: String,
+    pub description: String,
+    pub rows: Vec<VendorInventoryRow>,
+}
+
 pub trait PageTemplate {
     fn render_html(&self) -> Result<String, askama::Error>;
 }
