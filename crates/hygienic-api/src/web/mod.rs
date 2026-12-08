@@ -949,7 +949,7 @@ async fn place_checkout_order(
         let status_label = if payment.provider == "cash" {
             "Cash on delivery selected · awaiting shop confirmation".to_string()
         } else {
-            "Waiting for your payment".to_string()
+            crate::web::status::payment_label(&payment.status).to_string()
         };
         Some(PendingOrderView {
             order_id: order.order_id.to_string(),
