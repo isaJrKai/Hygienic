@@ -1,0 +1,5 @@
+<section id="booking-payment-status" class="payment-status" aria-live="polite" {% if !terminal %}hx-get="/partials/bookings/{{ booking_id }}/status" hx-trigger="every 5s" hx-swap="outerHTML"{% endif %}>
+  <h2>{{ label }}</h2>
+  <p>{{ detail }}</p>
+  <span class="status-pill {% if terminal %}status-neutral{% else %}status-warning{% endif %}">{{ label }}</span>
+</section>
