@@ -13,7 +13,6 @@ base64.workspace = true
 async-trait.workspace = true
 axum.workspace = true
 chrono.workspace = true
-hygienic-web = { path = "../hygienic-web" }
 jsonwebtoken.workspace = true
 rand.workspace = true
 secrecy.workspace = true

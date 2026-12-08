@@ -1,0 +1,38 @@
+{% extends "layout/base.html" %}
+{% block content %}
+<section class="page-intro">
+  <p class="eyebrow">DISCOVER HYGIENIC</p>
+  <h1>{{ heading }}</h1>
+  <p>Explore essentials from approved shops. Availability and prices are supplied by each shop.</p>
+</section>
+<form class="search-form search-form-wide" action="/search" method="get">
+  <label class="sr-only" for="discover-search">Search products</label>
+  <input id="discover-search" type="search" name="q" value="{{ query }}" placeholder="Search products, brands or essentials">
+  <button type="submit">Search</button>
+</form>
+{% if categories.len() > 0 %}
+<div class="category-links" aria-label="Categories">
+  {% for category in categories %}<a href="/c/{{ category.slug }}">{{ category.name }}</a>{% endfor %}
+</div>
+{% endif %}
+<section class="section">
+  {% if products.len() > 0 %}
+  <div class="product-grid">
+    {% for product in products %}
+    <a class="product-card" href="{{ product.href }}">
+      {% if product.image_url != "" %}<img src="{{ product.image_url }}" alt="" loading="lazy">{% else %}<div class="product-placeholder" aria-hidden="true">H</div>{% endif %}
+      <div class="product-card-body">
+        <span class="product-vendor">{{ product.vendor_name }}</span>
+        <h2>{{ product.name }}</h2>
+        {% if product.brand != "" %}<p class="product-brand">{{ product.brand }}</p>{% endif %}
+        <strong>{{ product.price }}</strong>
+        <small>{{ product.availability }}</small>
+      </div>
+    </a>
+    {% endfor %}
+  </div>
+  {% else %}
+  <div class="empty-state"><h2>No products found</h2><p>Try another search or browse a category.</p><a href="/discover">Browse all products</a></div>
+  {% endif %}
+</section>
+{% endblock %}

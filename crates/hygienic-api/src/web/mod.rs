@@ -4,19 +4,13 @@ use axum::{
     routing::get,
     Router,
 };
-use hygienic_web::{
-    CategoryView, DiscoverPage, DomainView, HomePage, MessagePage, ProductCard, ProductPage,
-    VariantView,
-};
+use hygienic_web::{CategoryView, DiscoverPage, DomainView, HomePage, MessagePage, ProductCard, ProductPage, VariantView};
 use serde::Deserialize;
 use sqlx::Row;
 
 use crate::{
     app::AppState,
-    catalogue::{
-        dto::{CategoryQuery, ProductSearchQuery},
-        repo,
-    },
+    catalogue::{dto::{CategoryQuery, ProductSearchQuery}, repo},
     error::ApiError,
 };
 
@@ -37,10 +31,7 @@ pub fn router() -> Router<AppState> {
 }
 
 #[derive(Debug, Deserialize, Default)]
-struct BrowseQuery {
-    q: Option<String>,
-    domain: Option<String>,
-}
+struct BrowseQuery { q: Option<String>, domain: Option<String> }
 
 async fn home(State(state): State<AppState>) -> Result<Response, ApiError> {
     let domains = repo::list_domains(&state.pool).await?;
@@ -48,7 +39,7 @@ async fn home(State(state): State<AppState>) -> Result<Response, ApiError> {
     let products = repo::search_products(&state.pool, ProductSearchQuery {
         q: None, category: None, domain: None, vendor: None, limit: 8, offset: 0,
     }).await?;
-    let page = HomePage {
+    render(HomePage {
         title: "Care essentials, closer to home".into(),
         description: "Find everyday hygiene and personal-care essentials from approved Kampala shops.".into(),
         domains: domains.into_iter().map(|d| DomainView {
@@ -57,164 +48,117 @@ async fn home(State(state): State<AppState>) -> Result<Response, ApiError> {
         }).collect(),
         categories: categories.into_iter().map(|c| CategoryView { name: c.name, slug: c.slug }).collect(),
         products: products.items.into_iter().map(|p| product_card(&state, p)).collect(),
-    };
-    render(page)
+    })
 }
 
-async fn discover(
-    State(state): State<AppState>,
-    Query(query): Query<BrowseQuery>,
-) -> Result<Response, ApiError> {
+async fn discover(State(state): State<AppState>, Query(query): Query<BrowseQuery>) -> Result<Response, ApiError> {
     let categories = repo::list_categories(&state.pool, CategoryQuery { domain_slug: query.domain.clone() }).await?;
     let products = repo::search_products(&state.pool, ProductSearchQuery {
         q: query.q.clone(), category: None, domain: query.domain, vendor: None, limit: 24, offset: 0,
     }).await?;
-    let page = DiscoverPage {
+    render(DiscoverPage {
         title: "Discover essentials".into(),
         description: "Browse personal-care and hygiene essentials from approved shops.".into(),
-        heading: "Find what you need".into(),
-        query: query.q.unwrap_or_default(),
+        heading: "Find what you need".into(), query: query.q.unwrap_or_default(),
         categories: categories.into_iter().map(|c| CategoryView { name: c.name, slug: c.slug }).collect(),
         products: products.items.into_iter().map(|p| product_card(&state, p)).collect(),
-    };
-    render(page)
+    })
 }
 
-async fn search(
-    State(state): State<AppState>,
-    Query(query): Query<BrowseQuery>,
-) -> Result<Response, ApiError> {
+async fn search(State(state): State<AppState>, Query(query): Query<BrowseQuery>) -> Result<Response, ApiError> {
     let categories = repo::list_categories(&state.pool, CategoryQuery { domain_slug: query.domain.clone() }).await?;
     let products = repo::search_products(&state.pool, ProductSearchQuery {
         q: query.q.clone(), category: None, domain: query.domain, vendor: None, limit: 24, offset: 0,
     }).await?;
-    let page = DiscoverPage {
-        title: "Search results".into(),
-        description: "Search approved Hygienic shop products.".into(),
-        heading: match query.q.as_deref() {
-            Some(q) if !q.trim().is_empty() => format!("Results for “{}”", q.trim()),
-            _ => "Search products".into(),
-        },
-        query: query.q.unwrap_or_default(),
+    let heading = match query.q.as_deref() {
+        Some(q) if !q.trim().is_empty() => format!("Results for “{}”", q.trim()),
+        _ => "Search products".into(),
+    };
+    render(DiscoverPage {
+        title: "Search results".into(), description: "Search approved Hygienic shop products.".into(),
+        heading, query: query.q.unwrap_or_default(),
         categories: categories.into_iter().map(|c| CategoryView { name: c.name, slug: c.slug }).collect(),
         products: products.items.into_iter().map(|p| product_card(&state, p)).collect(),
-    };
-    render(page)
+    })
 }
 
-async fn category(
-    State(state): State<AppState>,
-    Path(category_slug): Path<String>,
-) -> Result<Response, ApiError> {
+async fn category(State(state): State<AppState>, Path(category_slug): Path<String>) -> Result<Response, ApiError> {
     let categories = repo::list_categories(&state.pool, CategoryQuery { domain_slug: None }).await?;
     let selected = categories.iter().find(|c| c.slug == category_slug).ok_or(ApiError::NotFound)?;
     let heading = selected.name.clone();
     let products = repo::search_products(&state.pool, ProductSearchQuery {
         q: None, category: Some(category_slug), domain: None, vendor: None, limit: 24, offset: 0,
     }).await?;
-    let page = DiscoverPage {
-        title: heading.clone(),
-        description: format!("Browse {} from approved Hygienic shops.", heading),
+    render(DiscoverPage {
+        title: heading.clone(), description: format!("Browse {} from approved Hygienic shops.", heading),
         heading, query: String::new(),
         categories: categories.into_iter().map(|c| CategoryView { name: c.name, slug: c.slug }).collect(),
         products: products.items.into_iter().map(|p| product_card(&state, p)).collect(),
-    };
-    render(page)
+    })
 }
 
-async fn product(
-    State(state): State<AppState>,
-    Path((vendor_slug, product_slug)): Path<(String, String)>,
-) -> Result<Response, ApiError> {
+async fn product(State(state): State<AppState>, Path((vendor_slug, product_slug)): Path<(String, String)>) -> Result<Response, ApiError> {
     let row = sqlx::query(
         "SELECT p.id FROM app.products p JOIN app.vendors v ON v.id = p.vendor_id
          WHERE p.slug::text = $1 AND v.slug::text = $2 AND p.status = 'active'
            AND p.deleted_at IS NULL AND v.status = 'approved' AND v.deleted_at IS NULL"
-    )
-    .bind(&product_slug)
-    .bind(&vendor_slug)
-    .fetch_optional(&state.pool)
-    .await?;
+    ).bind(&product_slug).bind(&vendor_slug).fetch_optional(&state.pool).await?;
     let id = row.map(|r| r.get::<uuid::Uuid, _>("id")).ok_or(ApiError::NotFound)?;
     let p = repo::product_detail(&state.pool, id).await?.ok_or(ApiError::NotFound)?;
-    let storage = format!(
-        "{}/storage/v1/object/public/product-media/",
-        state.settings.auth.supabase_url.as_str().trim_end_matches('/')
-    );
+    let storage = format!("{}/storage/v1/object/public/product-media/", state.settings.auth.supabase_url.as_str().trim_end_matches('/'));
     let hero = p.images.first().map(|i| format!("{}{}", storage, i.object_key)).unwrap_or_default();
+    let image_alt = p.images.first().map(|i| i.alt_text.clone()).unwrap_or_default();
     let variants = p.variants.into_iter().map(|v| VariantView {
-        label: v.label,
-        price: format!("UGX {}", v.price_ugx),
+        label: v.label, price: format!("UGX {}", v.price_ugx),
         availability: if v.available_qty <= 0 { "Out of stock".into() } else if v.available_qty <= 5 { format!("Only {} left", v.available_qty) } else { "In stock".into() },
         disabled: v.available_qty <= 0,
     }).collect();
-    let page = ProductPage {
-        title: p.name.clone(),
-        description: p.description.clone().unwrap_or_else(|| "Product details from an approved Hygienic shop.".into()),
-        name: p.name,
-        brand: p.brand.unwrap_or_default(),
-        vendor_name: p.vendor_name,
-        vendor_slug: p.vendor_slug,
-        hero_image: hero,
-        image_alt: p.images.first().map(|i| i.alt_text.clone()).unwrap_or_default(),
-        product_description: p.description.unwrap_or_default(),
-        ingredients: p.ingredients.unwrap_or_default(),
-        usage_notes: p.usage_notes.unwrap_or_default(),
-        variants,
-    };
-    render(page)
+    let name = p.name;
+    let description = p.description.unwrap_or_default();
+    render(ProductPage {
+        title: name.clone(),
+        description: if description.is_empty() { "Product details from an approved Hygienic shop.".into() } else { description.clone() },
+        name, brand: p.brand.unwrap_or_default(), vendor_name: p.vendor_name, vendor_slug: p.vendor_slug,
+        hero_image: hero, image_alt, product_description: description,
+        ingredients: p.ingredients.unwrap_or_default(), usage_notes: p.usage_notes.unwrap_or_default(), variants,
+    })
 }
 
 async fn cart_placeholder() -> Result<Response, ApiError> {
-    render(MessagePage {
-        title: "Your cart".into(), description: "Your Hygienic cart.".into(),
+    render(MessagePage { title: "Your cart".into(), description: "Your Hygienic cart.".into(),
         heading: "Your cart is ready when you are signed in".into(),
         message: "Sign in to keep your cart with you and continue to checkout.".into(),
-        action_href: "/sign-in".into(), action_label: "Sign in".into(),
-    })
+        action_href: "/sign-in".into(), action_label: "Sign in".into() })
 }
 async fn consult_placeholder() -> Result<Response, ApiError> {
-    render(MessagePage {
-        title: "Consultations".into(), description: "Find a Hygienic specialist.".into(),
+    render(MessagePage { title: "Consultations".into(), description: "Find a Hygienic specialist.".into(),
         heading: "Talk to a specialist".into(),
-        message: "Specialist discovery and booking are being connected to the web experience.".into(),
-        action_href: "/discover".into(), action_label: "Browse essentials".into(),
-    })
+        message: "Specialist discovery and booking are being connected to the web experience.",
+        action_href: "/discover".into(), action_label: "Browse essentials".into() })
 }
 async fn help_placeholder() -> Result<Response, ApiError> {
-    render(MessagePage {
-        title: "Help".into(), description: "Hygienic help and support.".into(),
-        heading: "How can we help?".into(),
-        message: "Support information will be available here.".into(),
-        action_href: "/".into(), action_label: "Back to home".into(),
-    })
+    render(MessagePage { title: "Help".into(), description: "Hygienic help and support.".into(),
+        heading: "How can we help?".into(), message: "Support information will be available here.",
+        action_href: "/".into(), action_label: "Back to home".into() })
 }
 async fn shop_placeholder() -> Result<Response, ApiError> {
-    render(MessagePage {
-        title: "For shops".into(), description: "Hygienic shop portal.".into(),
+    render(MessagePage { title: "For shops".into(), description: "Hygienic shop portal.".into(),
         heading: "Bring your shop to Hygienic".into(),
-        message: "Shop registration and management are being connected to the web experience.".into(),
-        action_href: "/sign-in".into(), action_label: "Sign in".into(),
-    })
+        message: "Shop registration and management are being connected to the web experience.",
+        action_href: "/sign-in".into(), action_label: "Sign in".into() })
 }
 
 fn product_card(state: &AppState, p: crate::catalogue::dto::ProductCardDto) -> ProductCard {
-    let storage = format!(
-        "{}/storage/v1/object/public/product-media/",
-        state.settings.auth.supabase_url.as_str().trim_end_matches('/')
-    );
+    let storage = format!("{}/storage/v1/object/public/product-media/", state.settings.auth.supabase_url.as_str().trim_end_matches('/'));
     ProductCard {
-        name: p.name,
-        brand: p.brand.unwrap_or_default(),
-        vendor_name: p.vendor_name,
-        price: format!("UGX {}", p.price_ugx),
-        href: format!("/p/{}/{}", p.vendor_slug, p.product_slug),
+        name: p.name, brand: p.brand.unwrap_or_default(), vendor_name: p.vendor_name,
+        price: format!("UGX {}", p.price_ugx), href: format!("/p/{}/{}", p.vendor_slug, p.product_slug),
         image_url: p.image_key.map(|key| format!("{}{}", storage, key)).unwrap_or_default(),
         availability: if p.available_qty <= 0 { "Out of stock".into() } else if p.available_qty <= 5 { format!("Only {} left", p.available_qty) } else { "In stock".into() },
     }
 }
 
 fn render<T: askama::Template>(page: T) -> Result<Response, ApiError> {
-    let html = page.render().map_err(|error| ApiError::Internal(anyhow::anyhow!(error)))?;
+    let html = hygienic_web::render(page).map_err(|error| ApiError::Internal(anyhow::anyhow!(error)))?;
     Ok(Html(html).into_response())
 }

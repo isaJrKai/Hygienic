@@ -18,7 +18,7 @@ use tower_http::{
 
 use crate::{
     admin, agentapi, cart, catalogue, checkout, config::Settings, consultations,
-    crypto::ContentCipher, health, orders, quote, specialists, vendor, web,
+    crypto::ContentCipher, health, orders, quote, specialists, vendor,
 };
 
 #[derive(Clone)]
@@ -65,7 +65,6 @@ pub fn build_router(settings: Settings, pool: PgPool) -> Router {
     };
 
     Router::new()
-        .merge(web::router())
         .route("/healthz", get(health::healthz))
         .route("/readyz", get(health::readyz))
         .route("/v1/catalogue/domains", get(catalogue::list_domains))

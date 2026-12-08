@@ -7,11 +7,9 @@ pub fn payment_label(status: &str) -> &'static str {
         _ => "Payment status unavailable",
     }
 }
-
 #[cfg(test)]
 mod tests {
     use super::payment_label;
-
     #[test]
     fn pending_payment_never_uses_success_language() {
         let label = payment_label("pending_payment");
@@ -20,7 +18,6 @@ mod tests {
         assert!(!label.to_ascii_lowercase().contains("confirmed"));
         assert!(!label.to_ascii_lowercase().contains("successful"));
     }
-
     #[test]
     fn verified_payment_uses_confirmed_wording() {
         assert_eq!(payment_label("paid"), "Payment confirmed");

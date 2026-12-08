@@ -20,4 +20,3 @@ pub mod phone;
 pub mod quote;
 pub mod specialists;
 pub mod vendor;
-pub mod web;

@@ -1,0 +1,32 @@
+{% extends "layout/base.html" %}
+{% block content %}
+<nav class="breadcrumbs" aria-label="Breadcrumb"><a href="/discover">Discover</a><span>/</span><a href="/shop/{{ vendor_slug }}">{{ vendor_name }}</a><span>/</span><span>{{ name }}</span></nav>
+<div class="product-detail">
+  <div class="product-visual">
+    {% if hero_image != "" %}<img class="product-hero-image" src="{{ hero_image }}" alt="{{ image_alt }}" fetchpriority="high">{% else %}<div class="product-hero-placeholder" aria-hidden="true">H</div>{% endif %}
+  </div>
+  <section class="product-info">
+    <p class="eyebrow">{{ vendor_name }}</p>
+    <h1>{{ name }}</h1>
+    {% if brand != "" %}<p class="product-brand">{{ brand }}</p>{% endif %}
+    {% if variants.len() > 0 %}
+    <fieldset class="variant-list"><legend>Choose a size or pack</legend>
+      {% for variant in variants %}
+      <label class="variant-option">
+        <input type="radio" name="variant" value="{{ loop.index0 }}" {% if loop.first %}checked{% endif %} {% if variant.disabled %}disabled{% endif %}>
+        <span><strong>{{ variant.label }}</strong><small>{{ variant.availability }}</small></span>
+        <b>{{ variant.price }}</b>
+      </label>
+      {% endfor %}
+    </fieldset>
+    {% else %}
+    <p class="notice-inline">This product currently has no available options.</p>
+    {% endif %}
+    <p class="product-description">{{ product_description }}</p>
+    {% if ingredients != "" %}<details><summary>Ingredients</summary><p>{{ ingredients }}</p></details>{% endif %}
+    {% if usage_notes != "" %}<details><summary>How to use</summary><p>{{ usage_notes }}</p></details>{% endif %}
+    <p class="seller-note">Sold by {{ vendor_name }}. Product availability is confirmed when your order is placed.</p>
+    <a class="button" href="/sign-in">Sign in to add to cart</a>
+  </section>
+</div>
+{% endblock %}

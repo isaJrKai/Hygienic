@@ -1,0 +1,9 @@
+{% extends "layout/base.html" %}
+{% block content %}
+<section class="empty-state page-message">
+  <p class="eyebrow">HYGIENIC</p>
+  <h1>{{ heading }}</h1>
+  <p>{{ message }}</p>
+  <a class="button" href="{{ action_href }}">{{ action_label }}</a>
+</section>
+{% endblock %}
