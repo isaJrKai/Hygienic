@@ -24,5 +24,9 @@ fn public_identifiers_match_database_constraints() {
 #[test]
 fn identifier_generator_has_high_cardinality_in_a_large_sample() {
     let values: HashSet<_> = (0..2_000).map(|_| public_order_number()).collect();
-    assert!(values.len() >= 1_990, "unexpectedly high collision rate: {} unique values", values.len());
+    assert!(
+        values.len() >= 1_990,
+        "unexpectedly high collision rate: {} unique values",
+        values.len()
+    );
 }
