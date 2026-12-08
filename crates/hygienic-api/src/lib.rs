@@ -6,6 +6,7 @@ pub mod cart;
 pub mod catalogue;
 pub mod checkout;
 pub mod config;
+pub mod csrf;
 pub mod consultations;
 pub mod crypto;
 pub mod db;
