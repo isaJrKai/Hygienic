@@ -441,6 +441,9 @@ pub struct VendorOrderRow {
     pub placed_at: String,
     pub version: String,
     pub discreet: bool,
+    pub can_pack: bool,
+    pub can_dispatch: bool,
+    pub can_cancel: bool,
 }
 #[derive(Template)]
 #[template(path = "pages/vendor_orders.html")]
@@ -466,6 +469,34 @@ pub struct VendorInventoryPage {
     pub title: String,
     pub description: String,
     pub rows: Vec<VendorInventoryRow>,
+}
+
+#[derive(Template)]
+#[template(path = "pages/vendor_product_form.html")]
+pub struct VendorProductFormPage {
+    pub title: String,
+    pub description: String,
+    pub categories: Vec<CategoryView>,
+}
+#[derive(Clone)]
+pub struct VendorVariantRow {
+    pub id: String,
+    pub sku: String,
+    pub label: String,
+    pub price: String,
+    pub stock: String,
+    pub reserved: String,
+    pub active: bool,
+}
+#[derive(Template)]
+#[template(path = "pages/vendor_variants.html")]
+pub struct VendorVariantsPage {
+    pub title: String,
+    pub description: String,
+    pub product_id: String,
+    pub product_name: String,
+    pub product_status: String,
+    pub variants: Vec<VendorVariantRow>,
 }
 
 pub trait PageTemplate {
