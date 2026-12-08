@@ -1,0 +1,87 @@
+use askama::Template;
+
+#[derive(Clone)]
+pub struct DomainView {
+    pub name: String,
+    pub slug: String,
+    pub blurb: String,
+    pub icon: String,
+}
+
+#[derive(Clone)]
+pub struct CategoryView {
+    pub name: String,
+    pub slug: String,
+}
+
+#[derive(Clone)]
+pub struct ProductCard {
+    pub name: String,
+    pub brand: String,
+    pub vendor_name: String,
+    pub price: String,
+    pub href: String,
+    pub image_url: String,
+    pub availability: String,
+}
+
+#[derive(Template)]
+#[template(path = "pages/home.html")]
+pub struct HomePage {
+    pub title: String,
+    pub description: String,
+    pub domains: Vec<DomainView>,
+    pub categories: Vec<CategoryView>,
+    pub products: Vec<ProductCard>,
+}
+
+#[derive(Template)]
+#[template(path = "pages/discover.html")]
+pub struct DiscoverPage {
+    pub title: String,
+    pub description: String,
+    pub heading: String,
+    pub query: String,
+    pub categories: Vec<CategoryView>,
+    pub products: Vec<ProductCard>,
+}
+
+#[derive(Clone)]
+pub struct VariantView {
+    pub label: String,
+    pub price: String,
+    pub availability: String,
+    pub disabled: bool,
+}
+
+#[derive(Template)]
+#[template(path = "pages/product.html")]
+pub struct ProductPage {
+    pub title: String,
+    pub description: String,
+    pub name: String,
+    pub brand: String,
+    pub vendor_name: String,
+    pub vendor_slug: String,
+    pub hero_image: String,
+    pub image_alt: String,
+    pub product_description: String,
+    pub ingredients: String,
+    pub usage_notes: String,
+    pub variants: Vec<VariantView>,
+}
+
+#[derive(Template)]
+#[template(path = "pages/message.html")]
+pub struct MessagePage {
+    pub title: String,
+    pub description: String,
+    pub heading: String,
+    pub message: String,
+    pub action_href: String,
+    pub action_label: String,
+}
+
+pub fn render<T: Template>(page: T) -> Result<String, askama::Error> {
+    page.render()
+}

@@ -1,5 +1,5 @@
 [workspace]
-members = ["crates/hygienic-api"]
+members = ["crates/hygienic-api", "crates/hygienic-web"]
 resolver = "2"
 
 [workspace.package]
