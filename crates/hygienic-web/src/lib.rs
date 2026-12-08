@@ -143,6 +143,81 @@ pub struct SpecialistServiceView {
 }
 
 #[derive(Clone)]
+pub struct AddressView {
+    pub id: String,
+    pub label: String,
+    pub recipient_name: String,
+    pub phone: String,
+    pub landmark: String,
+    pub street_detail: String,
+    pub zone_name: String,
+    pub division: String,
+    pub is_default: bool,
+}
+#[derive(Clone)]
+pub struct DeliveryZoneView {
+    pub id: String,
+    pub name: String,
+    pub division: String,
+    pub fee: String,
+    pub cod_allowed: bool,
+}
+#[derive(Template)]
+#[template(path = "pages/address.html")]
+pub struct AddressPage {
+    pub title: String,
+    pub description: String,
+    pub addresses: Vec<AddressView>,
+    pub zones: Vec<DeliveryZoneView>,
+    pub message: String,
+}
+#[derive(Clone)]
+pub struct ReviewLineView {
+    pub name: String,
+    pub variant: String,
+    pub quantity: String,
+    pub line_total: String,
+}
+#[derive(Clone)]
+pub struct ReviewVendorView {
+    pub name: String,
+    pub subtotal: String,
+    pub delivery: String,
+    pub total: String,
+}
+#[derive(Template)]
+#[template(path = "pages/review.html")]
+pub struct ReviewPage {
+    pub title: String,
+    pub description: String,
+    pub quote_id: String,
+    pub expires_at: String,
+    pub lines: Vec<ReviewLineView>,
+    pub vendors: Vec<ReviewVendorView>,
+    pub grand_total: String,
+    pub payment_method: String,
+    pub requires_confirmation: bool,
+    pub confirmed: bool,
+    pub idempotency_key: String,
+}
+#[derive(Clone)]
+pub struct PendingOrderView {
+    pub order_id: String,
+    pub order_number: String,
+    pub amount: String,
+    pub provider: String,
+    pub reference: String,
+    pub status_label: String,
+}
+#[derive(Template)]
+#[template(path = "pages/payment_pending.html")]
+pub struct PaymentPendingPage {
+    pub title: String,
+    pub description: String,
+    pub orders: Vec<PendingOrderView>,
+}
+
+#[derive(Clone)]
 pub struct CartItemView {
     pub variant_id: String,
     pub product_name: String,
