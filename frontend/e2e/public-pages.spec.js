@@ -33,7 +33,7 @@ test("email sign-in is server rendered and does not expose tokens to JavaScript"
 test("search works with a normal browser form submission", async ({ page }) => {
   await page.goto("/");
   await page.locator("#home-search").fill("soap");
-  await page.getByRole("button", { name: "Search" }).click();
+  await page.locator("#home-search").locator("xpath=..").getByRole("button", { name: "Search" }).click();
   await expect(page).toHaveURL(/\/search\?q=soap/);
   await expect(page.getByRole("heading", { level: 1, name: /Results for/ })).toBeVisible();
 });
@@ -87,7 +87,7 @@ test("shared header search updates the canonical search URL", async ({ page }) =
   await page.goto("/");
   await page.locator("#header-search-input").fill("soap");
   await expect(page).toHaveURL(/\/search\?q=soap/);
-  await expect(page.locator("#main")).toContainText(/Results for|Search products/);
+  await expect(page.locator("#main").first()).toContainText(/Results for|Search products/);
 });
 
 test("mobile quick navigation remains available without horizontal overflow", async ({ page }) => {
