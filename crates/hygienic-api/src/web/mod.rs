@@ -5,7 +5,7 @@ use axum::{
     Router,
 };
 use hygienic_web::{
-    AccountPage, AddressPage, AddressView, CartItemView, CartPage, CategoryView, DeliveryZoneView, DiscoverPage, DomainView, HomePage, MessagePage, PaymentPendingPage, PaymentStatusFragment, PendingOrderView, ProductCard, ProductPage, ReviewLineView, ReviewPage, ReviewVendorView,
+    AccountPage, AddressPage, AddressView, CartItemView, CartPage, CategoryView, DeliveryZoneView, DiscoverPage, DomainView, HomePage, MessagePage, OrderDetailPage, OrderItemView, OrdersPage, OrderView, PaymentPendingPage, PaymentStatusFragment, PendingOrderView, ProductCard, ProductPage, ReviewLineView, ReviewPage, ReviewVendorView,
     SearchResultsFragment, SignInPage, SpecialistsPage, SpecialistCardView,
     SpecialistProfilePage, SpecialistServiceView, SlotGridPage, SlotView, VerifyPage,
     VariantView,
@@ -38,6 +38,8 @@ pub fn router() -> Router<AppState> {
         .route("/c/:category_slug", get(category))
         .route("/p/:vendor_slug/:product_slug", get(product))
         .route("/account", get(account))
+        .route("/orders", get(orders_page))
+        .route("/orders/:order_number", get(order_detail))
         .route("/sign-in", get(sign_in).post(request_email_code))
         .route("/verify", get(verify_code_page).post(verify_email_code))
         .route("/sign-out", post(sign_out))
@@ -518,6 +520,95 @@ struct SupabaseSessionResponse {
     access_token: String,
     refresh_token: String,
     expires_in: u64,
+}
+
+async fn orders_page(
+    State(state): State<AppState>,
+    crate::http::extract::Authenticated(ctx): crate::http::extract::Authenticated,
+) -> Result<Response, ApiError> {
+    let user_id = ctx.user_id().ok_or(ApiError::Unauthorized)?;
+    let mut tx = state.pool.begin().await?;
+    let ctx = crate::db::rls::enrich_user_context(&mut tx, &ctx).await?;
+    crate::db::rls::set_request_context(&mut tx, &ctx).await?;
+    let rows = sqlx::query(
+        "SELECT o.order_number, o.status, o.total_ugx, o.placed_at, v.name AS vendor_name
+         FROM app.orders o JOIN app.vendors v ON v.id = o.vendor_id
+         WHERE o.user_id = $1 ORDER BY o.placed_at DESC LIMIT 50"
+    ).bind(user_id).fetch_all(&mut *tx).await?;
+    tx.commit().await?;
+    let kampala = chrono::FixedOffset::east_opt(3 * 60 * 60).expect("valid Kampala offset");
+    let orders = rows.into_iter().map(|row| {
+        let number: String = row.get("order_number");
+        let status: String = row.get("status");
+        let placed: chrono::DateTime<chrono::Utc> = row.get("placed_at");
+        OrderView {
+            href: format!("/orders/{number}"),
+            order_number: number,
+            vendor_name: row.get("vendor_name"),
+            status_label: crate::web::status::order_label(&status).into(),
+            status_class: format!("status-{}", crate::web::status::order_status_class(&status)),
+            total: format!("UGX {}", row.get::<i64, _>("total_ugx")),
+            placed_at: placed.with_timezone(&kampala).format("%d %b %Y · %H:%M").to_string(),
+        }
+    }).collect();
+    let mut response = render(OrdersPage {
+        title: "Your orders".into(),
+        description: "Track orders placed through Hygienic.".into(),
+        orders,
+    })?;
+    response.headers_mut().insert(header::CACHE_CONTROL, HeaderValue::from_static("no-store"));
+    Ok(response)
+}
+
+async fn order_detail(
+    State(state): State<AppState>,
+    crate::http::extract::Authenticated(ctx): crate::http::extract::Authenticated,
+    Path(order_number): Path<String>,
+) -> Result<Response, ApiError> {
+    let user_id = ctx.user_id().ok_or(ApiError::Unauthorized)?;
+    let mut tx = state.pool.begin().await?;
+    let ctx = crate::db::rls::enrich_user_context(&mut tx, &ctx).await?;
+    crate::db::rls::set_request_context(&mut tx, &ctx).await?;
+    let row = sqlx::query(
+        "SELECT o.id, o.order_number, o.status, o.total_ugx, o.placed_at, o.address_snapshot, v.name AS vendor_name
+         FROM app.orders o JOIN app.vendors v ON v.id = o.vendor_id
+         WHERE o.order_number = $1 AND o.user_id = $2"
+    ).bind(&order_number).bind(user_id).fetch_optional(&mut *tx).await?.ok_or(ApiError::NotFound)?;
+    let order_id: uuid::Uuid = row.get("id");
+    let items_rows = sqlx::query(
+        "SELECT product_name, variant_label, qty, unit_price_ugx, line_total_ugx
+         FROM app.order_items WHERE order_id = $1 ORDER BY product_name"
+    ).bind(order_id).fetch_all(&mut *tx).await?;
+    tx.commit().await?;
+    let snapshot: serde_json::Value = row.get("address_snapshot");
+    let get_snapshot = |key: &str| snapshot.get(key).and_then(serde_json::Value::as_str).unwrap_or_default().to_string();
+    let status: String = row.get("status");
+    let placed: chrono::DateTime<chrono::Utc> = row.get("placed_at");
+    let kampala = chrono::FixedOffset::east_opt(3 * 60 * 60).expect("valid Kampala offset");
+    let items = items_rows.into_iter().map(|item| OrderItemView {
+        name: item.get("product_name"),
+        variant: item.get("variant_label"),
+        quantity: item.get::<i32, _>("qty").to_string(),
+        unit_price: format!("UGX {}", item.get::<i64, _>("unit_price_ugx")),
+        total: format!("UGX {}", item.get::<i64, _>("line_total_ugx")),
+    }).collect();
+    let mut response = render(OrderDetailPage {
+        title: format!("Order {}", order_number),
+        description: "Your Hygienic order details.".into(),
+        order_number,
+        vendor_name: row.get("vendor_name"),
+        status_label: crate::web::status::order_label(&status).into(),
+        status_class: format!("status-{}", crate::web::status::order_status_class(&status)),
+        total: format!("UGX {}", row.get::<i64, _>("total_ugx")),
+        placed_at: placed.with_timezone(&kampala).format("%d %b %Y · %H:%M EAT").to_string(),
+        items,
+        recipient_name: get_snapshot("recipient_name"),
+        recipient_phone: get_snapshot("recipient_phone_e164"),
+        landmark: get_snapshot("landmark"),
+        street_detail: get_snapshot("street_detail"),
+    })?;
+    response.headers_mut().insert(header::CACHE_CONTROL, HeaderValue::from_static("no-store"));
+    Ok(response)
 }
 
 async fn account(
