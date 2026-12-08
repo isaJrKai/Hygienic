@@ -10,7 +10,7 @@ use crate::{
     auth::{
         agent::authenticate_agent,
         context::{Actor, RequestContext},
-        jwt::verify_supabase_jwt,
+        jwt::verify_supabase_access_token,
     },
     error::ApiError,
 };
@@ -32,12 +32,12 @@ impl FromRequestParts<AppState> for Authenticated {
             return Err(ApiError::Forbidden);
         }
 
-        let claims = verify_supabase_jwt(&token, &state.settings.auth)?;
+        let user_id = verify_supabase_access_token(&token, &state.settings.auth).await?;
 
         Ok(Self(RequestContext {
             request_id: request_id_from_headers(parts),
             actor: Actor::User {
-                user_id: claims.sub,
+                user_id,
                 role: None,
                 vendor_id: None,
                 specialist_id: None,

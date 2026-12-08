@@ -22,6 +22,7 @@ pub fn verify_supabase_jwt(
     token: &str,
     settings: &AuthSettings,
 ) -> Result<SupabaseClaims, ApiError> {
+    let secret = settings.jwt_secret.as_ref().ok_or(ApiError::Unauthorized)?;
     let mut validation = Validation::new(Algorithm::HS256);
     validation.validate_exp = true;
     if let Some(audience) = &settings.jwt_audience {
@@ -34,7 +35,7 @@ pub fn verify_supabase_jwt(
     }
     let decoded = decode::<SupabaseClaims>(
         token,
-        &DecodingKey::from_secret(settings.jwt_secret.expose_secret().as_bytes()),
+        &DecodingKey::from_secret(secret.expose_secret().as_bytes()),
         &validation,
     )
     .map_err(|_| ApiError::Unauthorized)?;
@@ -50,4 +51,51 @@ pub fn verify_supabase_jwt(
         return Err(ApiError::Unauthorized);
     }
     Ok(decoded.claims)
+}
+
+
+/// Validate a Supabase access token and return its authenticated user ID.
+///
+/// Legacy HS256 projects may provide SUPABASE_JWT_SECRET for local verification.
+/// New Supabase projects use asymmetric signing keys, so this path delegates
+/// verification to the project's Auth server rather than requiring its private key.
+pub async fn verify_supabase_access_token(
+    token: &str,
+    settings: &AuthSettings,
+) -> Result<Uuid, ApiError> {
+    if settings.jwt_secret.is_some() {
+        return verify_supabase_jwt(token, settings).map(|claims| claims.sub);
+    }
+
+    let anon_key = std::env::var("SUPABASE_ANON_KEY")
+        .ok()
+        .filter(|value| !value.trim().is_empty())
+        .ok_or(ApiError::Unauthorized)?;
+    let endpoint = format!(
+        "{}/auth/v1/user",
+        settings.supabase_url.as_str().trim_end_matches('/')
+    );
+    let response = reqwest::Client::new()
+        .get(endpoint)
+        .header("apikey", anon_key)
+        .bearer_auth(token)
+        .timeout(std::time::Duration::from_secs(8))
+        .send()
+        .await
+        .map_err(|_| ApiError::Unauthorized)?;
+
+    if !response.status().is_success() {
+        return Err(ApiError::Unauthorized);
+    }
+
+    #[derive(Deserialize)]
+    struct AuthUser {
+        id: Uuid,
+    }
+
+    let user = response
+        .json::<AuthUser>()
+        .await
+        .map_err(|_| ApiError::Unauthorized)?;
+    Ok(user.id)
 }
