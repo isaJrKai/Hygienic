@@ -742,5 +742,32 @@ fn render<T: hygienic_web::PageTemplate>(page: T) -> Result<Response, ApiError> 
     let html = page
         .render_html()
         .map_err(|error| ApiError::Internal(anyhow::anyhow!(error)))?;
-    Ok(Html(html).into_response())
+    let mut response = Html(html).into_response();
+    let storage_origin = std::env::var("SUPABASE_URL")
+        .ok()
+        .and_then(|value| url::Url::parse(&value).ok())
+        .map(|url| url.origin().ascii_serialization())
+        .unwrap_or_else(|| "'self'".into());
+    let mut policy = format!(
+        "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' {storage_origin} data:; font-src 'self'; connect-src 'self'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'; object-src 'none'"
+    );
+    if std::env::var("APP_ENV").as_deref() == Ok("production") {
+        policy.push_str("; upgrade-insecure-requests");
+        response.headers_mut().insert(
+            header::STRICT_TRANSPORT_SECURITY,
+            HeaderValue::from_static("max-age=31536000; includeSubDomains"),
+        );
+    }
+    if let Ok(value) = HeaderValue::from_str(&policy) {
+        response.headers_mut().insert(header::CONTENT_SECURITY_POLICY, value);
+    }
+    response.headers_mut().insert(
+        header::HeaderName::from_static("permissions-policy"),
+        HeaderValue::from_static("camera=(), microphone=(), geolocation=(), payment=()"),
+    );
+    response.headers_mut().insert(
+        header::HeaderName::from_static("cross-origin-opener-policy"),
+        HeaderValue::from_static("same-origin"),
+    );
+    Ok(response)
 }
