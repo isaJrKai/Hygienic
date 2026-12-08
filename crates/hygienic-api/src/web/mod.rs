@@ -397,7 +397,6 @@ async fn csrf_middleware(
             cursor = end;
         }
         output.push_str(&html[cursor..]);
-        let mut output = output;
         if !output.contains("hx-headers=") {
             output = output.replacen(
                 "<body",
