@@ -149,7 +149,8 @@ jobs:
 
       - name: Install browser test dependencies
         working-directory: frontend
-        run: npm ci --ignore-scripts
+        run: |
+          if npm ci --ignore-scripts; then :; else npm install --ignore-scripts; fi
 
       - name: Install Chromium
         working-directory: frontend
