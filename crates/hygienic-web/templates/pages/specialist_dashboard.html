@@ -1,0 +1,13 @@
+{% extends "layout/base.html" %}
+{% block content %}
+<section class="page-intro"><p class="eyebrow">SPECIALIST WORKSPACE</p><h1>{{ display_name }}</h1><p>Verification status: {{ status }}</p></section>
+<nav class="portal-nav" aria-label="Specialist management"><a href="/practice">Overview</a><a href="/practice/bookings">Bookings</a><a href="/practice/services">Services</a><a href="/practice/availability">Availability</a></nav>
+<section class="vendor-metrics">
+<a href="/practice/bookings"><span>Upcoming bookings</span><strong>{{ upcoming }}</strong></a>
+<a href="/practice/bookings"><span>Active consultations</span><strong>{{ active }}</strong></a>
+<a href="/practice/bookings"><span>Completed consultations</span><strong>{{ completed }}</strong></a>
+<article><span>Average rating</span><strong>{{ rating }}</strong></article>
+<article><span>Payable balance</span><strong>{{ payable }}</strong></article>
+</section>
+<div class="portal-actions"><a class="button" href="/practice/bookings">Review bookings</a><a class="button button-outline" href="/practice/availability">Set availability</a></div>
+{% endblock %}
