@@ -47,3 +47,17 @@
 @media(max-width:800px){.admin-queue-item{grid-template-columns:1fr}}
 
 .specialist-booking-list{display:grid;gap:14px}.specialist-booking-list .booking-card{display:grid;gap:8px}.specialist-booking-list .portal-actions{margin:10px 0;align-items:center}.completion-panel{border-top:1px solid var(--ink-300);padding-top:12px}.completion-panel summary{font-weight:700;cursor:pointer}.availability-list{display:grid;gap:10px}.availability-list .service-row{display:flex;justify-content:space-between;gap:14px}.service-list .service-row h2{font-size:18px;margin:0;color:var(--brand-900)}
+
+.header-search{position:relative;display:flex;align-items:center;gap:4px;min-width:190px;max-width:290px;flex:1;padding:3px;border:1px solid var(--ink-300);border-radius:9px;background:#fff}
+.header-search input{width:100%;min-width:0;min-height:38px;border:0;padding:6px 8px;font:inherit;font-size:14px;background:transparent}
+.header-search button{min-height:38px;padding:0 11px;border:0;border-radius:7px;background:var(--brand-700);color:#fff;font:inherit;font-size:13px;font-weight:650;cursor:pointer}
+.header-search-results{position:absolute;z-index:20;top:calc(100% + 6px);left:0;right:0;max-height:min(65vh,520px);overflow:auto;background:#fff;border:1px solid var(--ink-300);border-radius:10px;box-shadow:0 8px 24px rgba(16,24,40,.12)}
+.header-search-results:empty{display:none}
+.header-search-results .product-grid{grid-template-columns:1fr;gap:0}
+.header-search-results .product-card{display:grid;grid-template-columns:64px 1fr;border:0;border-bottom:1px solid var(--ink-300);border-radius:0}
+.header-search-results .product-card img,.header-search-results .product-placeholder{width:64px;height:64px;aspect-ratio:1}
+.header-search-results .product-card-body{padding:8px}
+.header-search-results .product-card-body strong,.header-search-results .product-card-body small{font-size:12px}
+.mobile-bottom-nav{display:none}
+@media(max-width:800px){.site-header{gap:12px}.header-search{order:4;max-width:none;flex-basis:100%}.mobile-bottom-nav{position:fixed;z-index:30;inset:auto 0 0;display:flex;justify-content:space-around;gap:4px;padding:8px 6px calc(8px + env(safe-area-inset-bottom));border-top:1px solid var(--ink-300);background:#fff}.mobile-bottom-nav a{display:flex;min-height:44px;align-items:center;justify-content:center;padding:0 8px;color:var(--brand-900);font-size:12px;font-weight:650}.container{padding-bottom:100px}.site-footer{padding-bottom:60px}}
+@media(max-width:420px){.site-header nav{order:3}.header-search{order:4}}
