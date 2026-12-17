@@ -141,7 +141,7 @@ pub fn build_router(settings: Settings, pool: PgPool) -> Router {
         )
         .route(
             "/v1/specialist/availability",
-            put(specialists::replace_availability),
+            get(specialists::list_availability).put(specialists::replace_availability),
         )
         .route(
             "/v1/specialist/availability/exceptions",
