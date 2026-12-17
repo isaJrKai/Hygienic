@@ -548,3 +548,27 @@ pub async fn review(
 
     Ok(row.id)
 }
+
+
+pub async fn list_public_services(
+    pool: &sqlx::PgPool,
+    specialist_id: Uuid,
+) -> Result<Vec<PublicServiceDto>, ApiError> {
+    let rows = sqlx::query_as::<_, PublicServiceDto>(
+        r#"
+        SELECT cs.id, cs.title, cs.mode::text AS mode, cs.duration_min,
+               cs.price_ugx, cs.is_free, cs.description
+        FROM app.consult_services cs
+        JOIN app.specialists s ON s.id = cs.specialist_id
+        WHERE cs.specialist_id = $1
+          AND cs.is_active
+          AND s.status = 'approved'
+          AND s.deleted_at IS NULL
+        ORDER BY cs.price_ugx, cs.duration_min, cs.title
+        "#,
+    )
+    .bind(specialist_id)
+    .fetch_all(pool)
+    .await?;
+    Ok(rows)
+}
