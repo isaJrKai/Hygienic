@@ -1,7 +1,7 @@
 import Link from "next/link";
 import {getDomains,searchProducts} from "@/lib/api";
 import {ProductCard} from "@/components/product-card";
-const tones=["mint","blue","rose","sand","lavender","peach"];
+const tones=["ice","water","glacier","cloud","frost","tide"];
 const symbols:Record<string,string>={"skin-body":"◌","oral-dental":"◒","womens-menstrual":"✿","mens-grooming":"⌁","hair-scalp":"〰","hand-nail":"✳","baby-child":"♡","home-sanitation":"⌂"};
 export default async function HomePage(){
  const [domains,products]=await Promise.all([getDomains(),searchProducts({limit:8})]);
