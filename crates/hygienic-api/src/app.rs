@@ -17,7 +17,7 @@ use tower_http::{
 };
 
 use crate::{
-    admin, agentapi, cart, catalogue, checkout, config::Settings, consultations,
+    addresses, admin, agentapi, cart, catalogue, checkout, config::Settings, consultations,
     crypto::ContentCipher, health, orders, quote, specialists, vendor, web,
 };
 
@@ -68,6 +68,8 @@ pub fn build_router(settings: Settings, pool: PgPool) -> Router {
         .merge(web::router(state.clone()))
         .route("/healthz", get(health::healthz))
         .route("/readyz", get(health::readyz))
+        .route("/v1/delivery-zones", get(addresses::list_delivery_zones))
+        .route("/v1/addresses", get(addresses::list_addresses).post(addresses::create_address))
         .route("/v1/catalogue/domains", get(catalogue::list_domains))
         .route("/v1/catalogue/categories", get(catalogue::list_categories))
         .route("/v1/catalogue/search", get(catalogue::search_products))
@@ -92,7 +94,7 @@ pub fn build_router(settings: Settings, pool: PgPool) -> Router {
             "/v1/vendor",
             get(vendor::my_vendor).patch(vendor::update_vendor),
         )
-        .route("/v1/vendor/products", post(vendor::create_product))
+        .route("/v1/vendor/products", get(vendor::list_products).post(vendor::create_product))
         .route(
             "/v1/vendor/products/:product_id",
             put(vendor::update_product),
@@ -148,6 +150,10 @@ pub fn build_router(settings: Settings, pool: PgPool) -> Router {
         .route(
             "/v1/specialist/bookings/:booking_id/complete",
             post(specialists::complete_consultation),
+        )
+        .route(
+            "/v1/specialists/:specialist_id/services",
+            get(consultations::list_services),
         )
         .route(
             "/v1/specialists/:specialist_id/slots",
