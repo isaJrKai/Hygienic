@@ -1,16 +1,16 @@
 # Hygienic Domain Intelligence Architecture
-## A niche commerce intelligence system built on Hygienic's own data model
+## A consumer hygiene, health-information and wellbeing ecosystem built on Hygienic's own data model
 
 **Status:** Architecture proposal for review; no production schema changes authorised.  
-**Review date:** 17 December 2026.  
-**Scope:** Product identity, vendor offers, safety evidence, discovery, privacy, inventory provenance, specialist boundaries and agentic commerce.  
+**Review date:** 18 December 2026.  
+**Scope:** Marketplace, knowledge and publishing, specialist services, wellbeing activities, personal continuity, trust, privacy, commerce and domain intelligence.  
 **Relationship to Mudaala:** Reuses proven engineering principles and selected design patterns; does not share Mudaala's application, database, identity system, catalogue or infrastructure.
 
 ---
 
 ## 1. The decision
 
-Hygienic should become a **domain-aware hygiene and care marketplace whose database makes the experience progressively more useful, accurate and safe**.
+Hygienic should become a **consumer hygiene, health-information and wellbeing ecosystem** whose shared identity, domain services and intelligence make everyday participation useful, connected and safe. Commerce is a foundational experience, not the entire product.
 
 It should inherit the depth of engineering being pursued in Mudaala:
 
@@ -595,61 +595,73 @@ A human confirmation should remain required by default for financial commitment.
 
 ## 12. Implementation sequence and release gates
 
-### Phase 0 — Baseline and contracts
+The sequence is intentionally experience-led. Hygienic already has a large commerce and consultation foundation; the first priority is not to add another marketplace engine. Close the security/scope gaps, then build the missing knowledge and wellbeing experiences using the infrastructure that exists.
 
-- Re-read all production migrations and compare them with `pg_catalog`, not only repository files.
-- Re-run counts, RLS, grants, indexes, triggers and function-security checks.
-- Define category-specific identity keys and typed attributes with representative hygiene products.
-- Threat-model sensitive-category analytics and specialist-data separation.
-- Preserve the current production behaviour.
+### Phase 0 — Protect the current foundation
 
-**Exit:** written product/variant identity contract, validated attribute dictionary, category quality gates, evidence-state contract, and a verified migration baseline.
+- Confirm the production Supabase Data API exposed-schema configuration and test the actual anonymous REST surface.
+- Remove direct anonymous exposure to private vendor, specialist and internal moderation columns while preserving intentionally public profile and catalogue DTOs.
+- Add regression tests for anonymous, authenticated, vendor, specialist and administrator access.
+- Enforce the provider's approved service/category scope and current credential validity at public discovery and booking.
+- Test/fix duplicate appointment-slot generation when a date-specific availability window overlaps a recurring rule.
+- Choose and document the canonical customer-facing web surface so new domains are not implemented twice.
 
-### Phase 1 — Canonical catalogue foundation
+**Exit:** Public data exposure is verified against the real production API, provider scope rules are tested, and existing shopper/seller/specialist journeys remain intact.
 
-- Add canonical product and canonical variant tables in an isolated migration.
-- Add nullable references to the current vendor-owned product and variant records.
-- Backfill only provably exact matches.
-- Add deterministic identity enforcement and reviewer-controlled correction.
-- Add cross-vendor RLS and no-direct-public-write tests.
+### Phase 1 — Knowledge and publishing
 
-**Exit:** a vendor's exact variant maps to one canonical variant without merging seller offers or commercial history; incomplete or unverified products remain unpublished.
+- Introduce a small publishing domain for articles, explainers, guides and later audio/video.
+- Support ordinary contributors and professional contributors without forcing everyone through the same credential workflow.
+- Connect published professional authors to their existing specialist profile when appropriate; do not create a second identity.
+- Support drafts, previews, editing history, publication, correction, withdrawal, references/source links, topics and reports.
+- Keep editorial review proportional to the claim and potential harm.
+- Add a separate “useful” or reader-feedback signal; do not reuse product-purchase reviews or consultation reviews and do not present popularity as medical validation.
 
-### Phase 2 — Offer and inventory integrity
+**Exit:** A contributor can publish an ordinary low-risk article; a verified professional can publish within their accurately described scope; readers can report and give usefulness feedback; corrections and moderation are auditable.
 
-- Map existing vendor products/variants to canonical identities.
-- Add lot tracking only for categories that need it.
-- Add provenance and product-claim evidence workflows.
-- Make product detail pages compare real offers without confusing product facts and seller facts.
+### Phase 2 — Provider and coach capability model
 
-**Exit:** price, stock, batch, expiry, authenticity and delivery remain correctly attributed to each vendor; expired, recalled, quarantined or mishandled stock cannot be sold.
+- Preserve the specialist profile, credentials, services and private consultation domain.
+- Extend provider capabilities deliberately for non-clinical wellbeing coaches, yoga instructors, educators and activity organisers.
+- Do not force a yoga teacher through clinical registration checks unless the offered service actually crosses into regulated clinical practice.
+- Keep professional registration, permitted clinical scope, education credentials and non-clinical experience as distinct claims.
+- Permit one account to participate as a shopper, seller, author, specialist or coach through relationships/capabilities, rather than continually expanding a single account-role enumeration.
 
-### Phase 3 — Explainable discovery
+**Exit:** A coach can truthfully describe and offer a non-clinical activity, while clinical services remain tied to applicable and current professional scope.
 
-- Build deterministic exact-variant and category-aware matching.
-- Show the reason a product is eligible and distinguish exact matches from alternatives.
-- Add anonymous measurement only for categories that pass the privacy review.
-- Keep sensitive-category decision data aggregate-only or disabled.
-- Evaluate relevance, exposure fairness, availability freshness, fulfilment and cost.
+### Phase 3 — Activities, classes and programmes
 
-**Exit:** repeatable offline tests and a bounded staging experiment demonstrate better discovery without privacy or safety regression.
+- Introduce activity/session and programme concepts for yoga classes, workshops, group learning and coaching routines.
+- Support online/in-person format, host, schedule, capacity, enrolment, cancellation and participation/attendance as appropriate.
+- Keep group enrolment separate from private clinical bookings; do not repurpose encrypted consultation bookings as a generic events table.
+- Let coaches share routine materials and offer voluntary check-ins without obtaining a participant's private shopping or consultation history.
+- Add payments only where the activity needs them and reuse the existing money/ledger patterns instead of duplicating financial infrastructure.
 
-### Phase 4 — Merchant and specialist operating depth
+**Exit:** A person can discover an activity, understand who hosts it, join or book it, receive relevant updates and manage their participation.
 
-- Connect seller catalogue maintenance, stock/lot handling, order fulfilment, returns and product corrections.
-- Connect specialist credential renewal, service scope, availability, booking and verified outcomes.
-- Give administrators evidence queues, review reasons, appeals and immutable decisions.
+### Phase 4 — Continuity and user-controlled relationships
 
-**Exit:** complete end-to-end shopper, vendor, specialist and admin journeys with tenant-isolation, quality-gate, complaint, recall and abuse tests.
+- Add topic/creator follows, saved content and activity/programme subscriptions only where they provide clear value.
+- Build the home/feed from explicit relationships and chosen activity first; do not begin with opaque behavioural profiling.
+- Extend the existing notification/outbox system for class reminders, followed-author updates and opted-in coaching check-ins.
+- Give users controls for frequency, quiet hours, channel, mute/unfollow, pause and unsubscribe.
+- Keep intimate, reproductive, mental-health and consultation activity out of ad targeting and inferred health profiles.
 
-### Phase 5 — Bounded agents and continuous improvement
+**Exit:** Returning users see useful updates from things they intentionally follow or join, and can easily control or stop those updates.
 
-- Expose only approved read models and workflow actions to agents.
-- Use the event/outbox system for operational feedback, not unrestricted personal data collection.
-- Introduce opt-in standard-domain preferences only where evidence shows meaningful user benefit.
-- Keep kill switches, cost limits, deterministic fallbacks and audit trails.
+### Phase 5 — Evidence-led commerce deepening
 
-**Exit:** agents cannot bypass policy or inspect private health/consultation data; discovery remains useful when every AI provider is unavailable.
+- Revisit canonical product and variant identity when multi-vendor supply creates a real duplicate/comparison problem.
+- Add typed category attributes and product-claim evidence incrementally, beginning with categories where product differences or claims materially affect safe selection.
+- Add separate lot tracking only for categories and fulfilment models that require traceability.
+- Improve discovery only after genuine supply and outcome data exist; start with deterministic matching and transparent filters.
+- Keep agent capabilities on approved public information and already-authorised user actions.
+
+**Exit:** Commerce improvements solve observed catalogue and fulfilment problems without adding unnecessary seller friction or using sensitive personal behaviour.
+
+### Cross-phase release rule
+
+No phase is complete because tables, endpoints or screens exist. Verify complete user journeys, tenant isolation, data minimisation, clear error states, accessible controls, operational recovery and truthful product/service presentation. A control should block only the product, service or action to which it applies; it should not unnecessarily disable a person's other legitimate participation.
 
 ## 13. What we explicitly do not copy from Mudaala
 
@@ -673,3 +685,79 @@ Patterns reviewed from Mudaala on 17 December 2026:
 Those three pull requests were open and not merged/deployed at the time of review. They are design and implementation evidence, not proof of production capability. Hygienic should independently test the patterns against its own domain and privacy model.
 
 **Sections 2.1–2.8 form the product and domain intelligence constitution.** Their purpose is proportionate safeguards and useful participation, not a universal compliance wall. Every future implementation must identify the user benefit, the applicable risk, the minimum necessary evidence, the responsible decision-maker and the privacy boundary before adding a new gate or data field.\n\n**This document is an architecture decision proposal, not a migration specification.** Before authorising DDL, verify the exact production catalogue, role grants, RLS policies, function security, migration history and application call paths. No production tables were changed during this review.
+
+
+## 15. Domain-to-database audit — 18 December 2026
+
+This section records a read-only comparison of the repository, the live Supabase schema/migration history, key Rust handlers, the Next.js routes and the Axum/Askama server-rendered routes. It is a point-in-time audit, not a statement that every listed flow has been production-journey tested.
+
+### 15.1 Production baseline observed
+
+- Supabase project is healthy on PostgreSQL 17.12 in `eu-west-2`.
+- The live database has 38 recorded migrations; the latest is `20261208190144_part5_lock_down_public_app_tables`.
+- The `app` schema has 50 relations (tables and views), with 18 hygiene domains and 25 categories.
+- At the time of this audit, production contained one profile and zero vendors, vendor memberships, products, variants, specialists, specialist-category mappings, consultation services, availability rules/exceptions, bookings, consultation messages/reviews, notifications, outbox events or dead-letter events.
+- These are point-in-time counts. They mean there is currently no meaningful production seller/provider/booking history from which to calibrate ranking, retention or recommendation models. Start with clear deterministic discovery, not a purportedly intelligent recommender trained on nonexistent activity.
+
+### 15.2 Domain coverage map
+
+| Experience domain | What already exists | What is missing or only partial | Direction |
+|---|---|---|---|
+| Marketplace | Profiles, vendors, vendor memberships, taxonomy, products, variants, images, carts, quotes, checkout, orders, stock movements, payments, deliveries, payouts and buyer reviews. | No global canonical product/variant identity; attributes are open JSONB; no full claim/evidence lifecycle; one batch/expiry pair on a variant cannot model multiple stock lots; no complete recall-to-order/recipient workflow. | Preserve all existing commerce records. Add canonical identity, typed facts and lot traceability only when actual catalogue/supply requirements justify them. |
+| Seller participation | Vendor registration, owner/manager/stock/order-handler membership, product drafts, stock and order operations, seller dashboards, vendor moderation. | Current database trigger requires an approved vendor to publish any active product. Vendor-created active status is converted to pending review; manual approval is required. This is a uniform review gate today, not yet a risk-tiered seller experience. | Keep low-risk onboarding lightweight. Ask category-specific questions only when the seller selects a category that needs them. A review of one restricted item should not block unrelated ordinary listings. |
+| Product integrity | Category sensitivity, age scope, product/consultation eligibility, restricted flag and coarse regulatory flag; approved-vendor check; admin product moderation; stock movement history. | Regulatory flag is a category hint, not product approval or evidence. No structured claim-source-review history or independent authenticity record per vendor offer. | Define a compact category rules contract and use evidence only for material claims or product classes that require it. Do not turn ordinary listing into a document-collection exercise. |
+| Specialists and private services | Specialist profiles, a fixed list of professional/educator types, one set of credential/document fields, service listings, weekly availability, date exceptions, private bookings, encrypted consultation reasons/messages/outcomes, booking reviews, audited administrator access. | No yoga/wellbeing coach type or class/programme lifecycle. Credential fields have no separate document/version lifecycle. Registration expiry is stored but is not checked in the current public specialist search or booking path. `specialist_categories` exists but the inspected API path does not apply it to search/booking scope. | Preserve the existing clinical consultation boundary. Introduce provider capabilities by service type; enforce current credential and approved scope for regulated services only. |
+| Knowledge and publishing | Existing account identity, specialist public profiles, object storage, audit and moderation primitives can be reused. | No article/post/content model, authoring endpoint, drafts/revisions, source references, topics/tags, content reports, reader bookmarks/follows or content-usefulness feedback. Existing product reviews require delivered purchases; consultation reviews require completed bookings. Neither is an article rating system. | Create a distinct, small publishing domain. Let ordinary contributors publish ordinary content; connect verified professional authorship where relevant. Moderate claims and risk, not the mere mention of intimate or reproductive topics. |
+| Wellbeing activities | Existing public profiles, services, availability patterns, notifications and outbox can inform the design. | Current `consult_services` and `bookings` model time-bounded one-to-one consultations with private reasons, status and financial settlement. No group class, workshop, programme, enrolment, attendance, coach routine or activity subscription model exists. | Build separate activity/session/programme participation concepts. Do not reuse clinical consultation bookings for group activities. |
+| Continuity and relationships | Profiles, saved cart state, existing notification queue, outbox and SMS/WhatsApp opt-in preferences. | No follow graph, followed topics/creators, article bookmarks, activity enrolments or structured content notification preferences. Current channel preferences are only SMS/WhatsApp booleans; no quiet-hours, content frequency or per-topic controls were observed. | Reuse notifications/outbox. Add only user-chosen follows, saves and reminder preferences; make mute, pause and opt-out easy. |
+| Trust and operations | RLS, separate `hygienic_app`/`hygienic_worker` roles, audit log, sensitive-access log, idempotency, outbox/dead letters, payment/payout observations, worker code, admin moderation APIs and an Axum/Askama admin queue. | The Next.js App Router has no corresponding admin pages. Two web presentation surfaces now coexist: Next.js shopper/seller/specialist pages and Axum/Askama server-rendered pages including admin and legacy flows. | Reuse the operating foundation. Choose one canonical customer-facing surface and explicitly designate the other as admin/compatibility or retire it after route-by-route verification. |
+| Agents | Scoped/revocable agent records, token hashes, catalogue read view, bounded spend and human-confirmation controls. | No publishing, creator or activity actions are defined, and no need has yet been proven for them. | Keep agents out of private clinical data and do not extend their scope until a concrete user workflow justifies it. |
+
+### 15.3 Specialist scope is a real correctness gap
+
+The current specialist design is a good starting point, but its controls are not yet fully joined:
+
+1. Public specialist search filters by approved status, specialist type and consultation mode. It does not check whether a registration has expired.
+2. The inspected booking service checks that the specialist is approved and that the chosen category allows consultation. It does not establish that the specialist is approved for that particular category through `specialist_categories`.
+3. The `specialist_categories` table exists, but no inspected Rust search/booking call path or database function was found using it.
+4. The supported specialist-type constraint does not include yoga instructors or general non-clinical wellbeing coaches.
+5. The current availability generator uses `UNION ALL` for recurring availability and date-specific available exceptions; overlapping windows may therefore generate duplicate candidate slots unless tested and normalised.
+
+These are targeted scope/scheduling fixes, not a reason to subject every educator or coach to clinical licensing. A non-clinical yoga class needs an honest provider description and activity rules; a regulated clinical service needs the applicable professional scope and current credential checks.
+
+### 15.4 Publishing and activity boundaries
+
+Do not create a generic social-media system just to add articles. The first knowledge domain can remain deliberately small: author, content format, title/body or media reference, topics, source links, publication/revision state, report/moderation state and reader usefulness feedback. Connect a professional author's public profile when appropriate; avoid a separate identity and avoid requiring credentials for every low-risk contribution.
+
+Likewise, a yoga class, recurring routine or workshop is not a private consultation. Activity participation needs its own lifecycle (publish, schedule, join/enrol, capacity, cancellation, attendance/completion and optional reminders). A one-to-one clinical booking keeps its encrypted reason, messages and outcome privacy. Coach check-ins must be opt-in and must not give coaches access to a participant's medical or purchase history.
+
+Reader ratings should mean “useful to me” or “my experience with this content”. They must not be presented as proof that a treatment works, that a product is safe or that an author is clinically qualified. Keep article feedback, product purchase reviews and completed-consultation reviews separate.
+
+### 15.5 Important Data API exposure check
+
+The live database currently grants `anon` (and `authenticated`) schema usage and table-level `SELECT` on `app.vendors`, `app.specialists` and `app.products`. Their RLS policies restrict which rows are visible, but table-level `SELECT` does not hide individual columns.
+
+The read-only privilege check found anonymous column access to fields that should not be part of public profiles, including vendor ownership/payout/document references; specialist user IDs, registration identifiers/expiry and credential document references; and product moderation notes/internal fields. The repository's `supabase/config.toml` includes `app` in its local Data API schema list. However, the live PostgREST exposed-schema setting was not independently confirmed in this audit, and no anonymous HTTP read of these fields was performed. There are also currently no vendor, product or specialist rows in production.
+
+This is therefore a **high-priority potential exposure path, not a confirmed data exfiltration incident**. Before enabling populated public profiles or expanding the Data API surface:
+- verify the actual production exposed-schema configuration;
+- test the production anonymous REST boundary with a controlled synthetic record;
+- revoke broad anonymous access to private columns/tables or expose only explicit public projections/views;
+- keep private documents in private storage and preserve public product/profile pages through approved API DTOs or safe views;
+- add regression tests that prove private fields remain unreadable to `anon` and unrelated authenticated users.
+
+The Supabase security advisor also returned a warning that leaked-password protection is disabled. Treat this as an independent Auth hardening setting to review; it does not explain or negate the column-grant finding.
+
+### 15.6 Presentation and participation model
+
+The repository has a Next.js App Router surface for home, discovery, product detail, shopper account, seller portal and specialist discovery/application/dashboard. It does not currently have consumer knowledge, articles, activity/programme or follow/feed pages. The Rust/Axum Askama surface also contains home/discovery, seller and specialist pages plus admin queues and sensitive-access workflows. The presence of both surfaces should be an explicit architecture decision, not an accidental invitation to implement every new domain twice.
+
+The current `profiles.role` is a single role value, while shop membership and specialist identity are modelled through related records. Do not add a static account role for every possible activity such as author, yoga coach, educator or programme host. A person may be a shopper, seller, author and coach at the same time. Model participation as the relevant provider/contributor capability and relationship, with the minimum permissions required for each action.
+
+### 15.7 Audit conclusion
+
+Hygienic does **not** need a wholesale database rebuild. It already has substantial commerce, payments, vendor, private consultation, audit and worker foundations. The genuine new product capability is knowledge publishing and wellbeing activity participation, supported by user-controlled continuity. The most urgent pre-expansion work is verifying the public Data API boundary and joining specialist credentials/scope to discovery and booking.
+
+Do not add canonical catalog tables, a new notification engine, a general AI recommender, a broad social graph or a second identity model simply because the ecosystem has grown. Build the smallest coherent version of each missing experience, reuse the existing transactional and security foundations, and only deepen the data model when a real user journey demonstrates the need.
+
+**Audit scope:** read-only. No production DDL, records, permissions, API routes or deployments were changed during this audit.
