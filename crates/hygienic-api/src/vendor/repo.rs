@@ -528,3 +528,39 @@ pub async fn request_payout_destination(
 
     Ok(())
 }
+
+pub async fn list_products(
+    tx: &mut Transaction<'_, Postgres>,
+    vendor_id: Uuid,
+) -> Result<Vec<VendorProductListItemDto>, ApiError> {
+    let rows = sqlx::query_as::<_, VendorProductListItemDto>(
+        r#"
+        SELECT p.id, p.slug::text AS slug, p.name, p.status::text AS status,
+               p.category_id, p.brand, p.updated_at,
+               COUNT(pv.id) FILTER (WHERE pv.is_active)::bigint AS variant_count,
+               COALESCE(SUM(GREATEST(pv.stock_qty - pv.reserved_qty, 0))
+                   FILTER (WHERE pv.is_active), 0)::bigint AS available_stock,
+               MIN(pv.price_ugx) FILTER (WHERE pv.is_active) AS min_price_ugx,
+               COALESCE(
+                 jsonb_agg(jsonb_build_object(
+                   'id', pv.id, 'sku', pv.sku, 'label', pv.label,
+                   'price_ugx', pv.price_ugx, 'stock_qty', pv.stock_qty,
+                   'reserved_qty', pv.reserved_qty, 'low_stock_threshold', pv.low_stock_threshold,
+                   'is_active', pv.is_active
+                 ) ORDER BY pv.created_at) FILTER (WHERE pv.id IS NOT NULL),
+                 '[]'::jsonb
+               ) AS variants
+        FROM app.products p
+        LEFT JOIN app.product_variants pv
+          ON pv.product_id = p.id AND pv.vendor_id = p.vendor_id
+        WHERE p.vendor_id = $1 AND p.deleted_at IS NULL
+        GROUP BY p.id
+        ORDER BY p.updated_at DESC
+        LIMIT 100
+        "#,
+    )
+    .bind(vendor_id)
+    .fetch_all(&mut **tx)
+    .await?;
+    Ok(rows)
+}

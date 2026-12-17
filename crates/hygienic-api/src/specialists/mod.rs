@@ -86,6 +86,18 @@ pub async fn update_service(
     Ok(Json(ApiOk::new(service)))
 }
 
+pub async fn list_availability(
+    State(state): State<AppState>,
+    Authenticated(ctx): Authenticated,
+) -> Result<Json<ApiOk<Vec<AvailabilityRuleDto>>>, ApiError> {
+    let mut tx = state.pool.begin().await?;
+    let ctx = enrich_user_context(&mut tx, &ctx).await?;
+    let actor = resolve_specialist_actor(&mut tx, &ctx).await?;
+    let rows = repo::list_availability(&mut tx, actor.specialist_id).await?;
+    tx.commit().await?;
+    Ok(Json(ApiOk::new(rows)))
+}
+
 pub async fn replace_availability(
     State(state): State<AppState>,
     Authenticated(ctx): Authenticated,

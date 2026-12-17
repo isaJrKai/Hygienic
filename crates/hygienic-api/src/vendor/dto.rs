@@ -183,3 +183,18 @@ pub struct PayoutDestinationRequest {
     pub phone: String,
     pub network: String,
 }
+
+#[derive(Debug, Serialize, sqlx::FromRow)]
+pub struct VendorProductListItemDto {
+    pub id: Uuid,
+    pub slug: String,
+    pub name: String,
+    pub status: String,
+    pub category_id: Uuid,
+    pub brand: Option<String>,
+    pub variant_count: i64,
+    pub available_stock: i64,
+    pub min_price_ugx: Option<i64>,
+    pub variants: serde_json::Value,
+    pub updated_at: chrono::DateTime<chrono::Utc>,
+}

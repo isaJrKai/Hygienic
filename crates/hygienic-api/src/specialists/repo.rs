@@ -516,3 +516,22 @@ fn map_transition_error(error: sqlx::Error) -> ApiError {
         _ => ApiError::Database(error),
     }
 }
+
+pub async fn list_availability(
+    tx: &mut Transaction<'_, Postgres>,
+    specialist_id: Uuid,
+) -> Result<Vec<AvailabilityRuleDto>, ApiError> {
+    let rows = sqlx::query_as!(
+        AvailabilityRuleDto,
+        r#"
+        SELECT id, weekday, start_minute, end_minute
+        FROM app.availability_rules
+        WHERE specialist_id = $1
+        ORDER BY weekday, start_minute
+        "#,
+        specialist_id
+    )
+    .fetch_all(&mut **tx)
+    .await?;
+    Ok(rows)
+}
