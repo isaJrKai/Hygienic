@@ -40,6 +40,64 @@ But Hygienic must not copy Mudaala's general-commerce assumptions. Hygiene, pers
 9. High-impact moderation, credential and safety decisions remain attributable to authorised human reviewers, with evidence and an appeal path.
 10. Build incrementally. Preserve working records and APIs; prefer additive mappings and backfills over destructive rewrites.
 
+## 2.1 Hygienic quality constitution — non-negotiable
+
+Hygienic is a first-class hygiene and care marketplace. The standard is not "anything that can be listed". Every product, seller, professional service, transaction and customer interaction must meet a deliberately high bar for safety, authenticity, cleanliness, truthfulness, dignity and service quality.
+
+**The premium promise is earned by control and consistency, not by price, expensive branding or visual polish.** An affordable product may qualify when it is authentic, safe for its intended use, correctly represented, lawfully marketable and properly handled. A famous or expensive brand does not receive an automatic pass.
+
+The following are hard release and operating rules.
+
+### Product admission
+
+1. **No unknown product class.** Before publication, classify the item under the applicable product category and determine which legal, regulatory, labelling, registration, age, storage and professional controls apply in the markets where it is offered. Do not assume every hygiene product has the same regulator or approval pathway.
+2. **No counterfeit, diverted, tampered, recalled, expired or knowingly misrepresented stock.** Any credible authenticity or safety concern triggers quarantine and review; it must not remain purchasable while a review is pending.
+3. **No evidence-free claims.** Medical, therapeutic, antimicrobial, disinfectant, protective, hypoallergenic, dermatological, fertility, intimate-care or other material efficacy/safety claims require a source appropriate to the claim and category, followed by authorised review. AI-generated copy is not evidence.
+4. **No invented product facts.** Manufacturer, brand, ingredients, active ingredients, formulation, strength, concentration, size, pack count, materials, instructions, warnings, origin, registration identifiers, batch and expiry must come from an appropriate source. Unknown stays unknown; it is never filled with a plausible guess.
+5. **No false equivalence.** Products with different ingredients, formulation, concentration, intended use, material, size, fit, pack configuration or regulatory class are not interchangeable simply because their titles look similar.
+6. **Category-specific completeness.** A product cannot be published until it has the mandatory facts defined for its category. Optional attributes may remain absent; safety-critical attributes may not.
+7. **Authenticity evidence is distinct from vendor approval.** An approved vendor does not automatically make every item authentic. A genuine canonical product record does not prove that a particular vendor's stock is genuine.
+8. **Product evidence has provenance and a lifecycle.** Store who asserted a fact, where it came from, who reviewed it, what was approved, when that evidence expires or must be refreshed, and how a correction or withdrawal is recorded.
+
+### Seller and professional admission
+
+1. Vendor identity, contact control, ownership, operating details and any category-specific authorisation must be checked proportionately before the vendor can publish in that category.
+2. Where a product class requires a licence, registration, import/distribution authority or other permission, validate the relevant evidence and expiry. Do not apply a blanket "verified" badge to evidence that was never checked.
+3. Specialists must have the credentials, current registration and clearly defined professional scope required for the service they advertise. A profile, certificate upload or self-declared title is not by itself proof of current authority to practise.
+4. Evidence must have explicit states such as `not_submitted`, `submitted`, `under_review`, `verified`, `rejected`, `expired` and `revoked`. Only an authorised workflow may move it into or out of a verified state.
+5. Review decisions must include the reviewer, time, reason, evidence reference and applicable policy/rule version. Material rejection or suspension needs a correction or appeal path except for immediate protective quarantine.
+
+### Stock, storage and fulfilment
+
+1. **Traceability where required.** Where the product class needs batch/lot or serial traceability, it must be recorded at receipt and tied to the exact vendor variant and stock movement. A single batch field on a product variant must not stand in for multiple lots.
+2. **Expiry and recall are operational controls.** Expired, recalled, damaged, contaminated, tampered, quarantined or otherwise ineligible stock must not be reserved, quoted, sold or dispatched. Apply earliest-expiry-first allocation for categories where expiry is relevant.
+3. **Storage and transport conditions must be category-aware.** If a product requires temperature, moisture, light, cleanliness or handling controls, the seller and fulfilment workflow must capture and enforce those conditions. Do not claim a controlled cold chain or hygienic handling unless it is evidenced.
+4. **Packaging and customer privacy matter.** Packaging must protect product integrity and preserve discretion where the category requires it. Delivery communications must not unnecessarily reveal sensitive product details.
+5. **Returns and complaints must preserve safety.** Intake, resale eligibility, seal integrity, tampering, contamination and disposal rules must be category-specific. Never return a product to sellable stock merely because a return was received.
+6. **Recall readiness is mandatory.** The platform must be able to identify affected vendor offers, lots, orders and recipients; suspend affected stock; record the action; and support an authorised customer notification without exposing sensitive buyer information.
+
+### Customer experience and integrity
+
+1. Product pages must distinguish manufacturer/canonical facts from the vendor's offer, evidence status, price, availability and fulfilment terms.
+2. A "verified", "approved", "authentic", "tested", "clinical", "safe" or similar label may only appear when its exact meaning, evidence and issuing authority are defined. Do not use vague badges.
+3. Show exact matches and alternatives honestly. Explain material differences; never call an alternative equivalent without evidence and appropriate authority.
+4. Provide accurate instructions and warnings from approved sources where relevant. The interface must not turn product listings into diagnosis or treatment advice.
+5. The marketplace must make reporting, correction, complaints, returns and recall communication reachable. Repeated quality failures affect eligibility before they affect ranking.
+6. Do not use ratings or testimonials as proof of efficacy, safety, authenticity or professional competence. Review eligibility and moderation must be evidence-based and protect customer privacy.
+
+### Quality gates are enforced, not decorative
+
+- Publication is blocked when mandatory category facts or required evidence are missing, expired, rejected or under review.
+- Checkout/quote and stock reservation re-check current eligibility; a product that was eligible yesterday may be blocked today.
+- Picking/dispatch re-checks lot, expiry, recall, quarantine and handling state where relevant.
+- High-impact exceptions require an authorised human and an immutable reasoned audit record.
+- AI may extract candidate facts, detect inconsistencies, summarise evidence or route a case for review. It cannot approve products, validate a licence, establish authenticity, decide medical suitability or override a hard gate.
+- A failed verification, policy, recall or inventory-integrity dependency fails closed for the affected item. It must not quietly fall back to "approved".
+
+**Release rule:** no customer-facing launch is acceptable while a mandatory product-safety, seller-verification, traceability, privacy, complaint, recall or fulfilment control is represented only by a mock, a frontend label, a manual promise or an unconnected API.
+
+---
+
 ## 3. Verified current foundation
 
 The repository and the connected production database were inspected on 17 December 2026.
@@ -367,7 +425,7 @@ A human confirmation should remain required by default for financial commitment.
 - Threat-model sensitive-category analytics and specialist-data separation.
 - Preserve the current production behaviour.
 
-**Exit:** written product/variant identity contract, validated attribute dictionary, and a verified migration baseline.
+**Exit:** written product/variant identity contract, validated attribute dictionary, category quality gates, evidence-state contract, and a verified migration baseline.
 
 ### Phase 1 — Canonical catalogue foundation
 
@@ -377,7 +435,7 @@ A human confirmation should remain required by default for financial commitment.
 - Add deterministic identity enforcement and reviewer-controlled correction.
 - Add cross-vendor RLS and no-direct-public-write tests.
 
-**Exit:** a vendor's exact variant maps to one canonical variant without merging seller offers or commercial history.
+**Exit:** a vendor's exact variant maps to one canonical variant without merging seller offers or commercial history; incomplete or unverified products remain unpublished.
 
 ### Phase 2 — Offer and inventory integrity
 
@@ -386,7 +444,7 @@ A human confirmation should remain required by default for financial commitment.
 - Add provenance and product-claim evidence workflows.
 - Make product detail pages compare real offers without confusing product facts and seller facts.
 
-**Exit:** price, stock, batch, expiry, authenticity and delivery remain correctly attributed to each vendor.
+**Exit:** price, stock, batch, expiry, authenticity and delivery remain correctly attributed to each vendor; expired, recalled, quarantined or mishandled stock cannot be sold.
 
 ### Phase 3 — Explainable discovery
 
@@ -404,7 +462,7 @@ A human confirmation should remain required by default for financial commitment.
 - Connect specialist credential renewal, service scope, availability, booking and verified outcomes.
 - Give administrators evidence queues, review reasons, appeals and immutable decisions.
 
-**Exit:** complete end-to-end shopper, vendor, specialist and admin journeys with tenant-isolation and abuse tests.
+**Exit:** complete end-to-end shopper, vendor, specialist and admin journeys with tenant-isolation, quality-gate, complaint, recall and abuse tests.
 
 ### Phase 5 — Bounded agents and continuous improvement
 
@@ -436,4 +494,4 @@ Patterns reviewed from Mudaala on 17 December 2026:
 
 Those three pull requests were open and not merged/deployed at the time of review. They are design and implementation evidence, not proof of production capability. Hygienic should independently test the patterns against its own domain and privacy model.
 
-**This document is an architecture decision proposal, not a migration specification.** Before authorising DDL, verify the exact production catalogue, role grants, RLS policies, function security, migration history and application call paths. No production tables were changed during this review.
+**The quality constitution in Section 2.1 is a non-negotiable product standard for all future implementation and release decisions.**\n\n**This document is an architecture decision proposal, not a migration specification.** Before authorising DDL, verify the exact production catalogue, role grants, RLS policies, function security, migration history and application call paths. No production tables were changed during this review.
