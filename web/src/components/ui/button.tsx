@@ -53,7 +53,7 @@ export function Button({
     className={classes(variant,size,className)}
   >
     {pending?<LoaderCircle className="button-spinner" aria-hidden="true"/>:startIcon}
-    <span className="button-label">{pending?(loadingLabel??children):children}</span>
+    <span className="button-label">{pending?(loadingLabel!==undefined?loadingLabel:children):children}</span>
     {!pending&&endIcon}
   </BaseButton>;
 }
