@@ -1,9 +1,11 @@
 import Link from "next/link";
-function BrandMark(){return <svg viewBox="0 0 36 36" fill="none" aria-hidden="true"><rect x="4.5" y="3.5" width="27" height="29" rx="5.5" stroke="currentColor" strokeWidth="1.8"/><path d="M5.5 11.5h25" stroke="currentColor" strokeWidth="1.6"/><circle cx="10" cy="7.5" r="1.2" fill="currentColor"/><circle cx="25" cy="7.5" r="1.2" fill="currentColor"/><circle cx="18" cy="22" r="7.4" stroke="currentColor" strokeWidth="1.8"/><path d="M13.6 23.7c1.5-1.9 3-2.2 4.5-.9 1.5 1.2 2.9 1 4.3-.7" stroke="#246B89" strokeWidth="1.5" strokeLinecap="round"/></svg>;}
+import {ShoppingBag} from "lucide-react";
+import {ButtonLink} from "@/components/ui/button";
+import {WasherMark} from "@/components/washer-mark";
 export function SiteHeader(){return <header className="site-header"><div className="shell header-inner">
- <Link href="/" className="brand" aria-label="Hygienic home"><span className="brand-mark"><BrandMark/></span><span>hygienic<span className="brand-dot">.</span></span></Link>
+ <Link href="/" className="brand" aria-label="Hygienic home"><span className="brand-mark"><WasherMark/></span><span>hygienic<span className="brand-dot">.</span></span></Link>
  <nav className="desktop-nav" aria-label="Main navigation"><Link href="/discover">Shop</Link><Link href="/discover?domain=skin-body">Skin & body</Link><Link href="/specialists">Specialists</Link><Link href="/shop">For businesses</Link></nav>
- <div className="header-actions"><Link className="header-link account-link" href="/account">Account</Link><Link className="bag-link" href="/cart"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 8.5h14l-1 12H6l-1-12Z"/><path d="M9 9V6a3 3 0 0 1 6 0v3"/></svg><span>Bag</span></Link><Link className="header-signin" href="/sign-in">Sign in</Link></div>
+ <div className="header-actions"><Link className="header-link account-link" href="/account">Account</Link><Link className="bag-link" href="/cart"><ShoppingBag aria-hidden="true" size={19} strokeWidth={1.8}/><span>Bag</span></Link><ButtonLink className="header-signin" href="/sign-in" variant="outline" size="sm">Sign in</ButtonLink></div>
  </div></header>;}
 export function SiteFooter(){return <footer className="site-footer"><div className="shell footer-top">
  <div className="footer-brand-block"><Link href="/" className="brand brand-light"><span className="brand-mark"><BrandMark/></span><span>hygienic<span className="brand-dot">.</span></span></Link><p>Good care begins with the right things, made easier to find.</p><span className="footer-location">Made for everyday life in Kampala.</span></div>
