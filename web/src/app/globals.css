@@ -422,3 +422,6 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
  .form-button-group{width:100%;align-items:stretch}
 }
 
+
+.add-icon-button.button-quiet{background:var(--ice-soft);border:1px solid var(--line);color:var(--navy)}
+.add-icon-button.button-quiet:hover{background:var(--navy);border-color:var(--navy);color:#fff}
