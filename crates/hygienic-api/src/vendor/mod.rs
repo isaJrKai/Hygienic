@@ -233,3 +233,15 @@ pub async fn request_payout_destination(
         "message": "An administrator must approve this change before the next payout."
     }))))
 }
+
+
+pub async fn list_products(
+    State(state): State<AppState>,
+    Authenticated(ctx): Authenticated,
+    VendorSelection(selected): VendorSelection,
+) -> Result<Json<ApiOk<Vec<VendorProductListItemDto>>>, ApiError> {
+    let (mut tx, actor) = vendor_tx!(state, ctx, selected);
+    let products = repo::list_products(&mut tx, actor.vendor_id).await?;
+    tx.commit().await?;
+    Ok(Json(ApiOk::new(products)))
+}
