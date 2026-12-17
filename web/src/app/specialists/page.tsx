@@ -1,4 +1,5 @@
 import type {Metadata} from "next";
+import Link from "next/link";
 import {getSpecialists} from "@/lib/api";
 export const metadata:Metadata={title:"Specialist care"};
 export default async function SpecialistsPage(){
