@@ -1,0 +1,17 @@
+import {NextRequest,NextResponse} from "next/server";
+import {createClient} from "@/lib/supabase/server";
+export const dynamic="force-dynamic";
+const API_BASE=(process.env.HYG_API_BASE_URL||"https://hygienic-marketplace.onrender.com").replace(/\/$/,"");
+const ALLOWED=["v1/catalogue/","v1/products/","v1/cart","v1/cart/","v1/quotes","v1/quotes/","v1/checkout","v1/orders","v1/orders/","v1/specialists","v1/specialists/","v1/bookings","v1/bookings/","v1/vendors/register","v1/vendor","v1/vendor/"];
+async function forward(request:NextRequest,context:{params:Promise<{path:string[]}>}){
+ const {path}=await context.params;const joined=path.join("/");
+ if(!ALLOWED.some(prefix=>joined===prefix.replace(/\/$/,"")||joined.startsWith(prefix)))return NextResponse.json({error:{code:"not_found",message:"This route is not available."}},{status:404});
+ if(!["GET","POST","PUT","PATCH","DELETE"].includes(request.method))return NextResponse.json({error:{code:"method_not_allowed",message:"This method is not supported."}},{status:405});
+ const incoming=new URL(request.url);const headers=new Headers({accept:"application/json"});const contentType=request.headers.get("content-type");if(contentType)headers.set("content-type",contentType);
+ const vendorId=request.headers.get("x-hygienic-vendor-id");if(vendorId&&/^[0-9a-f-]{36}$/i.test(vendorId))headers.set("x-hygienic-vendor-id",vendorId);
+ try{const supabase=await createClient();const {data:claims}=await supabase.auth.getClaims();if(claims?.claims){const {data:session}=await supabase.auth.getSession();if(session.session?.access_token)headers.set("authorization","Bearer "+session.session.access_token);}}catch{/* Public requests remain public; the Rust API still enforces private access. */}
+ const body=["GET","HEAD"].includes(request.method)?undefined:await request.arrayBuffer();
+ try{const upstream=await fetch(API_BASE+"/"+joined+incoming.search,{method:request.method,headers,body,cache:"no-store",redirect:"manual"});const out=new NextResponse(await upstream.arrayBuffer(),{status:upstream.status});const type=upstream.headers.get("content-type");if(type)out.headers.set("content-type",type);out.headers.set("cache-control","private, no-store");return out;}
+ catch{return NextResponse.json({error:{code:"upstream_unavailable",message:"The Hygienic service is temporarily unavailable. Please try again."}},{status:503});}
+}
+export const GET=forward;export const POST=forward;export const PUT=forward;export const PATCH=forward;export const DELETE=forward;

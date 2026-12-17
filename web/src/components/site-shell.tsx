@@ -1,0 +1,12 @@
+import Link from "next/link";
+export function SiteHeader(){return <header className="site-header"><div className="shell header-inner">
+ <Link href="/" className="brand" aria-label="Hygienic home"><span className="brand-mark"><svg viewBox="0 0 36 36" fill="none" aria-hidden="true"><path d="M27.8 7.5C17.6 7.4 9.1 11.1 8 19.2c-.7 5.2 3.4 9.2 8.4 8.1 8.2-1.8 11-11 11.4-19.8Z" fill="currentColor"/><path d="M7 29c4.7-7.1 10-11.8 17.7-15.4" stroke="#F6FBF7" strokeWidth="1.8" strokeLinecap="round"/></svg></span><span>hygienic<span className="brand-dot">.</span></span></Link>
+ <nav className="desktop-nav" aria-label="Main navigation"><Link href="/discover">Shop</Link><Link href="/discover?domain=skin-body">Skin & body</Link><Link href="/specialists">Specialists</Link><Link href="/shop">For businesses</Link></nav>
+ <div className="header-actions"><Link className="header-link account-link" href="/account">Account</Link><Link className="bag-link" href="/cart"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 8.5h14l-1 12H6l-1-12Z"/><path d="M9 9V6a3 3 0 0 1 6 0v3"/></svg><span>Bag</span></Link><Link className="header-signin" href="/sign-in">Sign in</Link></div>
+ </div></header>;}
+export function SiteFooter(){return <footer className="site-footer"><div className="shell footer-top">
+ <div className="footer-brand-block"><Link href="/" className="brand brand-light"><span className="brand-mark">✳</span><span>hygienic<span className="brand-dot">.</span></span></Link><p>Good care begins with the right things, made easier to find.</p><span className="footer-location">Made for everyday life in Kampala.</span></div>
+ <div className="footer-column"><h3>Explore</h3><Link href="/discover">Shop all</Link><Link href="/discover?domain=skin-body">Skin & body</Link><Link href="/specialists">Specialist care</Link></div>
+ <div className="footer-column"><h3>Your account</h3><Link href="/sign-in">Sign in</Link><Link href="/account">Orders</Link><Link href="/cart">Shopping bag</Link></div>
+ <div className="footer-column"><h3>Work with us</h3><Link href="/shop">Sell on Hygienic</Link><Link href="/specialists">Specialist network</Link></div>
+ </div><div className="shell footer-bottom"><span>© {new Date().getFullYear()} Hygienic</span><span>Carefully chosen. Clearly considered.</span></div></footer>;}

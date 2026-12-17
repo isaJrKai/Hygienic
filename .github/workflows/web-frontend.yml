@@ -1,0 +1,33 @@
+name: Next.js storefront
+on:
+  pull_request:
+    paths: ["web/**", ".github/workflows/web-frontend.yml"]
+  push:
+    branches: [main]
+    paths: ["web/**", ".github/workflows/web-frontend.yml"]
+permissions:
+  contents: read
+jobs:
+  web:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: web/package.json
+      - name: Install exact dependencies
+        run: npm install --no-audit --no-fund
+      - name: Type check
+        run: npm run typecheck
+      - name: Production build
+        run: npm run build
+        env:
+          NEXT_PUBLIC_SUPABASE_URL: https://rdivhgghjmrgvbyqxlff.supabase.co
+          NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: sb_publishable_16SIQIUC0zbuq3bocFtMeA_Sb8pEsMD
+          HYG_API_BASE_URL: https://hygienic-marketplace.onrender.com
+          NEXT_PUBLIC_SITE_URL: https://hygienic-web.vercel.app
