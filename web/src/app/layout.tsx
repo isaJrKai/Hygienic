@@ -11,5 +11,5 @@ export const metadata:Metadata={
  openGraph:{title:"Hygienic — everyday care, thoughtfully found",description:"Everyday care, thoughtfully found in Kampala.",siteName:"Hygienic",type:"website"}
 };
 export default function RootLayout({children}:{children:React.ReactNode}){
- return <html lang="en"><body className={inter.className}><a className="skip-link" href="#main-content">Skip to content</a><SiteHeader/><main id="main-content">{children}</main><SiteFooter/></body></html>;
+ return <html lang="en"><body className={`${inter.className} ${inter.variable}`}><a className="skip-link" href="#main-content">Skip to content</a><SiteHeader/><main id="main-content">{children}</main><SiteFooter/></body></html>;
 }
