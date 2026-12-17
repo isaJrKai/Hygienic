@@ -1,4 +1,6 @@
 "use client";
+
+import Link from "next/link";
 import {useState} from "react";
 import {useRouter} from "next/navigation";
 const types=["dentist","dental_hygienist","gynaecologist","midwife","nurse","dermatologist","optometrist","audiologist","ent_nurse","pharmacist","nutritionist","physiotherapist","occupational_therapist","trichologist","menstrual_health_educator","sexual_health_educator","wellbeing_counsellor","hygiene_advisor","continence_advisor"];
