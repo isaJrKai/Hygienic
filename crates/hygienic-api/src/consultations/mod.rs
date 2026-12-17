@@ -149,3 +149,13 @@ pub async fn review(
     tx.commit().await?;
     Ok(Json(ApiOk::new(serde_json::json!({ "id": id }))))
 }
+
+
+pub async fn list_services(
+    State(state): State<AppState>,
+    Path(specialist_id): Path<Uuid>,
+) -> Result<Json<ApiOk<Vec<PublicServiceDto>>>, ApiError> {
+    Ok(Json(ApiOk::new(
+        service::list_public_services(&state.pool, specialist_id).await?,
+    )))
+}
