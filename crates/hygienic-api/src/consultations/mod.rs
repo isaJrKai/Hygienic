@@ -150,7 +150,6 @@ pub async fn review(
     Ok(Json(ApiOk::new(serde_json::json!({ "id": id }))))
 }
 
-
 pub async fn list_services(
     State(state): State<AppState>,
     Path(specialist_id): Path<Uuid>,

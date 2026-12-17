@@ -184,7 +184,6 @@ pub struct PayoutDestinationRequest {
     pub network: String,
 }
 
-
 #[derive(Debug, Serialize, sqlx::FromRow)]
 pub struct VendorProductListItemDto {
     pub id: Uuid,

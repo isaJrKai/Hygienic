@@ -234,7 +234,6 @@ pub async fn request_payout_destination(
     }))))
 }
 
-
 pub async fn list_products(
     State(state): State<AppState>,
     Authenticated(ctx): Authenticated,

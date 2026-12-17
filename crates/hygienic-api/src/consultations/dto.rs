@@ -116,7 +116,6 @@ pub struct ConsultReviewRequest {
     pub body: Option<String>,
 }
 
-
 #[derive(Debug, Serialize, sqlx::FromRow)]
 pub struct PublicServiceDto {
     pub id: Uuid,

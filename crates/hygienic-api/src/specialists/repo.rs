@@ -517,7 +517,6 @@ fn map_transition_error(error: sqlx::Error) -> ApiError {
     }
 }
 
-
 pub async fn list_availability(
     tx: &mut Transaction<'_, Postgres>,
     specialist_id: Uuid,

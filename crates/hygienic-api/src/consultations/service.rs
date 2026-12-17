@@ -549,7 +549,6 @@ pub async fn review(
     Ok(row.id)
 }
 
-
 pub async fn list_public_services(
     pool: &sqlx::PgPool,
     specialist_id: Uuid,

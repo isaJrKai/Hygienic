@@ -529,7 +529,6 @@ pub async fn request_payout_destination(
     Ok(())
 }
 
-
 pub async fn list_products(
     tx: &mut Transaction<'_, Postgres>,
     vendor_id: Uuid,

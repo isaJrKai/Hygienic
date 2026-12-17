@@ -59,9 +59,14 @@ pub async fn create_address(
     let recipient = payload.recipient_name.trim();
     let landmark = payload.landmark.trim();
     if label.is_empty() || recipient.is_empty() || landmark.len() < 3 {
-        return Err(ApiError::Validation("Check the address fields and try again.".into()));
+        return Err(ApiError::Validation(
+            "Check the address fields and try again.".into(),
+        ));
     }
-    let street = payload.street_detail.as_deref().map(str::trim)
+    let street = payload
+        .street_detail
+        .as_deref()
+        .map(str::trim)
         .filter(|value| !value.is_empty());
     let phone = phone::normalise_ug(&payload.phone)?;
     let mut tx = state.pool.begin().await?;
@@ -75,14 +80,15 @@ pub async fn create_address(
     .fetch_one(&mut *tx)
     .await?;
     if !zone_exists {
-        return Err(ApiError::Validation("Choose an active delivery area.".into()));
+        return Err(ApiError::Validation(
+            "Choose an active delivery area.".into(),
+        ));
     }
-    let has_address: bool = sqlx::query_scalar(
-        "SELECT EXISTS(SELECT 1 FROM app.addresses WHERE user_id = $1)",
-    )
-    .bind(user_id)
-    .fetch_one(&mut *tx)
-    .await?;
+    let has_address: bool =
+        sqlx::query_scalar("SELECT EXISTS(SELECT 1 FROM app.addresses WHERE user_id = $1)")
+            .bind(user_id)
+            .fetch_one(&mut *tx)
+            .await?;
     let row = sqlx::query_as::<_, AddressDto>(
         "WITH inserted AS (
            INSERT INTO app.addresses
