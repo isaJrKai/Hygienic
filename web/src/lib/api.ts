@@ -16,3 +16,8 @@ export async function searchProducts(input:{q?:string;category?:string;domain?:s
 }
 export async function getProduct(id:string):Promise<ProductDetail|null>{return api<ProductDetail>("/v1/products/"+encodeURIComponent(id));}
 export async function getSpecialists():Promise<Specialist[]>{return (await api<Specialist[]>("/v1/specialists?limit=12"))??[];}
+
+export type PublicService={id:string;title:string;mode:string;duration_min:number;price_ugx:number;is_free:boolean;description?:string|null};
+export async function getSpecialistServices(specialistId:string):Promise<PublicService[]>{
+ return (await api<PublicService[]>("/v1/specialists/"+encodeURIComponent(specialistId)+"/services"))??[];
+}
