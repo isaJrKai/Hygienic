@@ -196,5 +196,6 @@ pub struct VendorProductListItemDto {
     pub variant_count: i64,
     pub available_stock: i64,
     pub min_price_ugx: Option<i64>,
+    pub variants: serde_json::Value,
     pub updated_at: chrono::DateTime<chrono::Utc>,
 }
