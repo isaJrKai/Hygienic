@@ -2,6 +2,7 @@
 import {useEffect,useMemo,useState} from "react";
 import {useRouter} from "next/navigation";
 import type {PublicService} from "@/lib/api";
+import {Button} from "@/components/ui/button";
 type Slot={slot_start:string;slot_end:string};
 function localDate(){const d=new Date();return [d.getFullYear(),String(d.getMonth()+1).padStart(2,"0"),String(d.getDate()).padStart(2,"0")].join("-");}
 function slotLabel(value:string){return new Intl.DateTimeFormat("en-UG",{weekday:"short",day:"numeric",month:"short",hour:"numeric",minute:"2-digit",timeZone:"Africa/Kampala"}).format(new Date(value));}
@@ -12,10 +13,10 @@ export function BookConsultation({specialistId,service}:{specialistId:string;ser
  async function book(){setBusy(true);setError("");setDone("");try{if(!selected)throw new Error("Choose an available appointment time.");if(reason.trim().length<5)throw new Error("Please share a short reason for your appointment.");const r=await fetch("/api/backend/v1/bookings",{method:"POST",headers:{"content-type":"application/json","idempotency-key":crypto.randomUUID()},body:JSON.stringify({specialist_id:specialistId,service_id:service.id,category_id:null,scheduled_start:selected,payment_method:"free",reason:reason.trim(),age_confirmed:ageConfirmed,guardian_user_id:null,payer_phone:null})});const b=await r.json().catch(()=>null);if(r.status===401){router.push("/sign-in?next="+encodeURIComponent("/specialists"));return;}if(!r.ok)throw new Error(b?.error?.message||"We couldn't place that booking.");setDone("Your appointment is confirmed. Booking "+b.data.booking_number+".");setSlots([]);setSelected("");}catch(e){setError(e instanceof Error?e.message:"Please try again.");}finally{setBusy(false);}}
  const today=localDate();
  return <div className="booking-panel"><p className="eyebrow">BOOK THIS FREE CONSULTATION</p><label className="booking-label">Choose a date<input type="date" min={today} value={date} onChange={e=>setDate(e.target.value)}/></label>
- {loading?<p className="care-muted">Checking available times…</p>:slots.length?<div className="slot-grid">{slots.map(slot=><button key={slot.slot_start} type="button" className={selected===slot.slot_start?"slot-choice selected":"slot-choice"} onClick={()=>setSelected(slot.slot_start)}>{slotLabel(slot.slot_start)}</button>)}</div>:<p className="care-muted">{error?"We could not load availability.": "No available times for this date. Try another day."}</p>}
+ {loading?<p className="care-muted">Checking available times…</p>:slots.length?<div className="slot-grid">{slots.map(slot=><Button key={slot.slot_start} type="button" variant="outline" className={"slot-choice"+(selected===slot.slot_start?" selected":"")} aria-pressed={selected===slot.slot_start} onClick={()=>setSelected(slot.slot_start)}>{slotLabel(slot.slot_start)}</Button>)}</div>:<p className="care-muted">{error?"We could not load availability.": "No available times for this date. Try another day."}</p>}
  <label className="booking-label">What would you like support with?<textarea rows={3} minLength={5} maxLength={3000} value={reason} onChange={e=>setReason(e.target.value)} placeholder="Share a little context for the specialist. Keep it relevant to this appointment."/></label>
  <label className="age-confirm"><input type="checkbox" checked={ageConfirmed} onChange={e=>setAgeConfirmed(e.target.checked)}/><span>I confirm that I am 18 or older, or will provide appropriate guardian details where required.</span></label>
  {error&&<p className="form-error" role="alert">{error}</p>}{done&&<p className="form-notice" role="status">{done}</p>}
- <button type="button" className="button button-primary button-wide" disabled={busy||loading||!selected||reason.trim().length<5} onClick={book}>{busy?"Confirming…":"Confirm free appointment"}</button>
+ <Button type="button" className="button-wide" loading={busy} loadingLabel="Confirming appointment" disabled={loading||!selected||reason.trim().length<5} onClick={book}>Confirm free appointment</Button>
  </div>;
 }

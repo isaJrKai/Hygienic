@@ -1,5 +1,7 @@
 "use client";
 import {useState} from "react";
+import {Clock3,Plus,Trash2} from "lucide-react";
+import {Button,IconButton} from "@/components/ui/button";
 type Rule={id:string;weekday:number;start_minute:number;end_minute:number};
 type Draft={weekday:number;start:string;end:string};
 const days=["Monday","Tuesday","Wednesday","Thursday","Friday","Saturday","Sunday"];
@@ -19,8 +21,8 @@ export function AvailabilityForm({initialRules}:{initialRules:Rule[]}){
   setRules((b.data as Rule[]).map(v=>({weekday:v.weekday,start:timeValue(v.start_minute),end:timeValue(v.end_minute)})));
   setNotice("Your weekly availability has been saved.");
  }catch(e){setError(e instanceof Error?e.message:"Please try again.");}finally{setBusy(false);}}
- return <section className="availability-panel"><div className="section-heading"><div><p className="eyebrow">WEEKLY SCHEDULE</p><h2>Your available hours.</h2><p className="section-intro">Manage when clients can request appointments.</p></div><button type="button" className="button button-outline" onClick={add}>＋ Add hours</button></div>
- {!rules.length?<div className="soft-empty"><span>◷</span><div><strong>No weekly availability has been set.</strong><p>Appointments will not be offered until you add your available hours.</p></div></div>:<div className="availability-rule-list">{rules.map((r,i)=><div className="availability-rule" key={i}><label><span>Day</span><select value={r.weekday} onChange={e=>update(i,"weekday",Number(e.target.value))}>{days.map((d,n)=><option value={n} key={d}>{d}</option>)}</select></label><label><span>From</span><input type="time" value={r.start} onChange={e=>update(i,"start",e.target.value)}/></label><label><span>Until</span><input type="time" value={r.end} onChange={e=>update(i,"end",e.target.value)}/></label><button type="button" className="remove-item" onClick={()=>remove(i)} aria-label="Remove availability rule">Remove</button></div>)}</div>}
- <div className="availability-footer"><p>Saving replaces your current weekly rules with the rows shown here. Existing date-specific exceptions are kept.</p><button type="button" className="button button-primary" disabled={busy} onClick={save}>{busy?"Saving…":"Save weekly availability"}</button></div>
+ return <section className="availability-panel"><div className="section-heading"><div><p className="eyebrow">WEEKLY SCHEDULE</p><h2>Your available hours.</h2><p className="section-intro">Manage when clients can request appointments.</p></div><Button type="button" variant="outline" startIcon={<Plus size={16}/>} onClick={add}>Add hours</Button></div>
+ {!rules.length?<div className="soft-empty"><span><Clock3 size={20}/></span><div><strong>No weekly availability has been set.</strong><p>Appointments will not be offered until you add your available hours.</p></div></div>:<div className="availability-rule-list">{rules.map((r,i)=><div className="availability-rule" key={i}><label><span>Day</span><select value={r.weekday} onChange={e=>update(i,"weekday",Number(e.target.value))}>{days.map((d,n)=><option value={n} key={d}>{d}</option>)}</select></label><label><span>From</span><input type="time" value={r.start} onChange={e=>update(i,"start",e.target.value)}/></label><label><span>Until</span><input type="time" value={r.end} onChange={e=>update(i,"end",e.target.value)}/></label><IconButton type="button" variant="quiet" label="Remove availability rule" icon={<Trash2 size={16}/>} onClick={()=>remove(i)}/></div>)}</div>}
+ <div className="availability-footer"><p>Saving replaces your current weekly rules with the rows shown here. Existing date-specific exceptions are kept.</p><Button type="button" loading={busy} loadingLabel="Saving availability" onClick={save}>Save weekly availability</Button></div>
  {error&&<p className="form-error" role="alert">{error}</p>}{notice&&<p className="form-notice" role="status">{notice}</p>}</section>;
 }

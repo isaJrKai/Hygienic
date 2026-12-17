@@ -3,6 +3,7 @@ import {useState} from "react";
 import {useRouter} from "next/navigation";
 import {slugify} from "@/lib/format";
 import {createClient} from "@/lib/supabase/client";
+import {Button} from "@/components/ui/button";
 type Category={id:string;name:string};
 type CreatedProduct={id:string};
 async function prepareProductImage(file:File):Promise<{blob:Blob;width:number;height:number}>{
@@ -74,6 +75,6 @@ export function VendorProductForm({categories,vendorId}:{categories:Category[];v
  <div className="image-upload-field"><label htmlFor="product-photo">Product photo (optional)</label><input id="product-photo" type="file" accept="image/jpeg,image/png,image/webp" disabled={Boolean(created)} onChange={e=>setImage(e.target.files?.[0]||null)}/><small>JPEG, PNG or WebP. Images are resized and compressed to WebP before upload. Maximum 2 MB.</small>{image&&<span>{image.name} · {(image.size/1024).toFixed(0)} KB</span>}</div>
  {created&&<p className="form-notice" role="status">Your product and first variant are saved as a draft. Retry the photo upload or submit without a photo. This will not create a duplicate product.</p>}
  <div className="form-review-note"><strong>Before publication</strong><p>Your listing goes through review. It is not visible in the public marketplace until approved by Hygienic.</p></div>
- {error&&<p className="form-error" role="alert">{error}</p>}<div className="partner-form-submit"><p>Prices, stock and image ownership are checked by the Rust API and Supabase policies.</p><div className="form-button-group"><button className="button button-primary" disabled={busy||categories.length===0}>{busy?(created?"Submitting…":"Creating product…"):created?"Retry and submit product":"Create and submit for review"}</button>{created&&<button className="button button-outline" type="button" disabled={busy} onClick={submitWithoutImage}>Submit without photo</button>}</div></div>
+ {error&&<p className="form-error" role="alert">{error}</p>}<div className="partner-form-submit"><p>Prices, stock and image ownership are checked by the Rust API and Supabase policies.</p><div className="form-button-group"><Button loading={busy} loadingLabel={created?"Submitting product":"Creating product"} disabled={categories.length===0}>{created?"Retry and submit product":"Create and submit for review"}</Button>{created&&<Button variant="outline" type="button" disabled={busy} loading={busy} loadingLabel="Submitting product" onClick={submitWithoutImage}>Submit without photo</Button>}</div></div>
  </form>;
 }

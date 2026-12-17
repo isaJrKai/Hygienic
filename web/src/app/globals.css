@@ -348,3 +348,80 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 .stock-flag,.safety-note{border-color:var(--line)}
 /* Color is reserved for the brand, actions, surfaces and meaningful states. */
 
+
+
+/* Shared interface primitives */
+.button{
+  min-height:42px;
+  padding:0 16px;
+  border:1px solid transparent;
+  border-radius:9px;
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  gap:8px;
+  font:inherit;
+  font-size:13px;
+  font-weight:650;
+  line-height:1;
+  text-decoration:none;
+  white-space:nowrap;
+  cursor:pointer;
+  box-shadow:none;
+  transition:background-color .15s ease,border-color .15s ease,color .15s ease;
+}
+.button svg{width:16px;height:16px;flex:0 0 auto;stroke-width:1.8}
+.button-primary{background:var(--navy);border-color:var(--navy);color:#F8FAF9}
+.button-primary:hover{background:var(--water);border-color:var(--water);color:#fff}
+.button-outline{background:var(--surface);border-color:var(--control-line);color:var(--navy)}
+.button-outline:hover{background:var(--ice);border-color:var(--glacier);color:var(--navy)}
+.button-quiet{background:transparent;border-color:transparent;color:var(--water)}
+.button-quiet:hover{background:var(--ice-soft);color:var(--navy)}
+.button-light{background:var(--ice);border-color:var(--ice);color:var(--navy)}
+.button-light:hover{background:#DDEAF0;border-color:#DDEAF0}
+.button-danger{background:#fff;border-color:#C98D8D;color:#9A3737}
+.button-danger:hover{background:#FBEEEE;border-color:#B66E6E}
+.button-sm{min-height:34px;padding-inline:11px;font-size:12px;border-radius:8px}
+.button-md{min-height:42px;padding-inline:16px}
+.button-lg{min-height:48px;padding-inline:20px;font-size:14px}
+.button-icon{width:38px;height:38px;min-height:38px;padding:0;border-radius:9px}
+.button:disabled,.button[aria-disabled="true"]{opacity:.52;cursor:not-allowed}
+.button:focus-visible,[data-slot="button-link"]:focus-visible{outline:3px solid rgba(36,107,137,.34);outline-offset:3px}
+.button-spinner{animation:hygienic-spin .85s linear infinite}
+@keyframes hygienic-spin{to{transform:rotate(360deg)}}
+.button-label{display:inline-flex;align-items:center;justify-content:center;min-width:0}
+.button-wide{width:100%}
+.add-icon-button.button{width:34px;height:34px;min-height:34px;padding:0;border-radius:8px}
+.header-signin.button{min-height:34px;padding-inline:13px}
+.form-button-group{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.search-form button.button{min-height:40px;padding-inline:18px;font-size:12px}
+.slot-choice.button{min-height:40px;padding-inline:12px;font-size:12px}
+.slot-choice.button.selected{background:var(--ice);border-color:#7EAFC4;color:var(--navy);box-shadow:inset 0 0 0 1px #7EAFC4}
+.tile-arrow{position:absolute;right:17px;top:18px;color:var(--water)}
+.category-symbol svg{width:21px;height:21px;stroke-width:1.7}
+.promise-icon svg,.soft-empty>span svg,.payment-choice-mark svg{width:18px;height:18px;stroke-width:1.8}
+.auth-emblem svg{width:30px;height:30px}
+.care-circle svg{width:68px;height:68px;stroke-width:1.4}
+.water-note>svg{color:var(--water);flex:0 0 auto}
+.specialist-points span{display:inline-flex;align-items:center;gap:7px}
+.specialist-points svg{color:var(--water);flex:0 0 auto}
+.specialist-flower{display:grid;place-items:center}
+.specialist-flower svg{width:52px;height:52px;stroke-width:1.3;color:var(--water)}
+.empty-state-icon{width:112px;height:112px;flex:0 0 112px;border-radius:50%;background:var(--ice-soft);border:1px solid var(--line);display:grid;place-items:center;color:var(--water)}
+.empty-state-icon svg{width:30px;height:30px;stroke-width:1.6}
+.empty-state-copy h2{color:var(--navy);font-family:inherit;font-size:25px;letter-spacing:-.035em;font-weight:700;margin:0 0 8px}
+.empty-state-copy p{color:var(--muted);font-size:13px;line-height:1.55;max-width:490px;margin:0 0 14px}
+.empty-state-copy .button{margin-top:3px}
+.empty-state.compact-empty{justify-content:flex-start}
+.empty-state.compact-empty .empty-state-icon{width:80px;height:80px;flex-basis:80px}
+.empty-state.compact-empty .empty-state-copy h2{font-size:21px}
+@media(max-width:720px){
+ .empty-state{flex-direction:column;align-items:flex-start;padding:30px 22px;gap:20px}
+ .empty-state-icon{width:80px;height:80px;flex-basis:80px}
+ .empty-state-copy h2{font-size:21px}
+ .form-button-group{width:100%;align-items:stretch}
+}
+
+
+.add-icon-button.button-quiet{background:var(--ice-soft);border:1px solid var(--line);color:var(--navy)}
+.add-icon-button.button-quiet:hover{background:var(--navy);border-color:var(--navy);color:#fff}

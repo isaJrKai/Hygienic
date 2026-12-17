@@ -1,5 +1,6 @@
 "use client";
 import {useState} from "react";
+import {Button} from "@/components/ui/button";
 export function PayoutDestinationForm(){
  const [phone,setPhone]=useState("");const [network,setNetwork]=useState("mtn");const [busy,setBusy]=useState(false);const [error,setError]=useState("");const [notice,setNotice]=useState("");
  async function submit(e:React.FormEvent<HTMLFormElement>){e.preventDefault();setBusy(true);setError("");setNotice("");try{
@@ -11,5 +12,5 @@ export function PayoutDestinationForm(){
  <div className="form-grid"><label>Mobile money network<select value={network} onChange={e=>setNetwork(e.target.value)}><option value="mtn">MTN Mobile Money</option><option value="airtel">Airtel Money</option></select></label><label>Registered mobile number<input type="tel" required minLength={7} maxLength={24} value={phone} onChange={e=>setPhone(e.target.value)} placeholder="+256 7…"/></label></div>
  <div className="form-review-note"><strong>Security note</strong><p>This submits a request only. The existing destination stays in place until an authorised second reviewer approves the change. Never share your mobile money PIN or one-time code.</p></div>
  {error&&<p className="form-error" role="alert">{error}</p>}{notice&&<p className="form-notice" role="status">{notice}</p>}
- <div className="partner-form-submit"><p>Hygienic will record and audit the request.</p><button className="button button-primary" disabled={busy}>{busy?"Submitting…":"Request review"}</button></div></form>;
+ <div className="partner-form-submit"><p>Hygienic will record and audit the request.</p><Button loading={busy} loadingLabel="Submitting request">Request review</Button></div></form>;
 }

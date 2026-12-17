@@ -1,5 +1,7 @@
 "use client";
 import {useState} from "react";
+import {MapPin} from "lucide-react";
+import {Button} from "@/components/ui/button";
 type Zone={id:string;name:string;division:string;fee_ugx:number;cod_allowed:boolean};
 type Address={id:string;zone_id:string;label:string;recipient_name:string;recipient_phone_e164:string;landmark:string;street_detail?:string|null;is_default:boolean;zone_name:string;division:string;fee_ugx:number;cod_allowed:boolean};
 export function AddressForm({zones,onCreated}:{zones:Zone[];onCreated:(address:Address)=>void}){
@@ -18,7 +20,7 @@ export function AddressForm({zones,onCreated}:{zones:Zone[];onCreated:(address:A
   }catch(e){setError(e instanceof Error?e.message:"Please check your address details.");}
   finally{setBusy(false);}
  }
- if(!zones.length)return <div className="soft-empty"><span>⌂</span><div><strong>Delivery areas aren't active yet.</strong><p>Hygienic will accept delivery addresses after local delivery zones and fees have been configured.</p></div></div>;
+ if(!zones.length)return <div className="soft-empty"><span><MapPin size={20}/></span><div><strong>Delivery areas aren't active yet.</strong><p>Hygienic will accept delivery addresses after local delivery zones and fees have been configured.</p></div></div>;
  return <form className="address-form" onSubmit={submit}>
   <div className="form-grid">
    <label>Address label<input required maxLength={40} value={form.label} onChange={e=>update("label",e.target.value)} placeholder="Home, work…"/></label>
@@ -29,6 +31,6 @@ export function AddressForm({zones,onCreated}:{zones:Zone[];onCreated:(address:A
    <label className="span-two">Street / building detail (optional)<textarea maxLength={300} rows={2} value={form.street_detail} onChange={e=>update("street_detail",e.target.value)} placeholder="Apartment, floor, unit or additional detail"/></label>
   </div>
   {error&&<p className="form-error" role="alert">{error}</p>}
-  <button className="button button-primary" disabled={busy||!form.zone_id}>{busy?"Saving address…":"Save delivery address"}</button>
+  <Button loading={busy} loadingLabel="Saving address" disabled={!form.zone_id}>Save delivery address</Button>
  </form>;
 }
