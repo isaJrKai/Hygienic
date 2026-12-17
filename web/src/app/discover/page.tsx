@@ -1,7 +1,8 @@
 import type {Metadata} from "next";
 import Link from "next/link";
-import {ArrowUpRight,PackageOpen,Search} from "lucide-react";
+import {PackageOpen,Search} from "lucide-react";
 import {Button} from "@/components/ui/button";
+import {EmptyState} from "@/components/ui/empty-state";
 import {getCategories,getDomains,searchProducts} from "@/lib/api";
 import {ProductCard} from "@/components/product-card";
 export const metadata:Metadata={title:"Shop everyday care"};
@@ -15,5 +16,5 @@ export default async function DiscoverPage({searchParams}:Props){
  <form className="search-form" action="/discover" role="search"><Search size={18} aria-hidden="true"/><label className="sr-only" htmlFor="shop-search">Search products</label><input id="shop-search" name="q" defaultValue={params.q} placeholder="Search products, brands and care…"/><Button type="submit">Search</Button></form>
  <div className="discover-layout"><aside className="filter-sidebar"><h2>Explore</h2><Link className={!params.domain?"filter-active":""} href="/discover">All care</Link>{domains.map(d=><Link key={d.id} className={params.domain===d.slug?"filter-active":""} href={"/discover?domain="+d.slug}>{d.name}</Link>)}{categories.length>0&&<><div className="filter-divider"/><h2>Categories</h2>{categories.map(c=><Link key={c.id} className={params.category===c.slug?"filter-active":""} href={"/discover?domain="+(params.domain||"")+"&category="+c.slug}>{c.name}</Link>)}</>}</aside>
  <div className="discover-results">{params.q&&<p className="search-summary">Showing results for <strong>“{params.q}”</strong></p>}
- {products.length?<div className="product-grid">{products.map(item=><ProductCard key={item.product_id} product={item}/>)}</div>:<div className="catalogue-empty compact-empty"><div className="empty-orbit"><PackageOpen size={28}/></div><div><p className="eyebrow">NOTHING ON THE SHELF JUST YET</p><h3>{params.q?"No matches this time.":"We're making space for good things."}</h3><p>{params.q?"Try another search or explore a different care category.":"Approved local shops will appear here as they publish their real products and stock."}</p><Link className="button button-outline" href="/shop">Join as a shop partner</Link></div></div>}</div></div></div>;
+ {products.length?<div className="product-grid">{products.map(item=><ProductCard key={item.product_id} product={item}/>)}</div>:<EmptyState className="catalogue-empty compact-empty" icon={<PackageOpen size={28}/>} title={params.q?"No matches this time.":"We are making space for good things."} description={params.q?"Try another search or browse all care categories.":"Approved local shops will appear here as they publish their real products and stock."} action={{label:params.q?"Browse all care":"Join as a shop partner",href:params.q?"/discover":"/shop",variant:"outline"}}/>}</div></div></div>;
 }
