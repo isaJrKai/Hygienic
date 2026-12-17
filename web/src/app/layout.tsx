@@ -1,6 +1,8 @@
 import type {Metadata} from "next";
+import {Inter} from "next/font/google";
 import "./globals.css";
 import {SiteHeader,SiteFooter} from "@/components/site-shell";
+const inter=Inter({subsets:["latin"],display:"swap",variable:"--font-inter"});
 export const metadata:Metadata={
  title:{default:"Hygienic — everyday care, thoughtfully found",template:"%s · Hygienic"},
  description:"A considered marketplace for hygiene, personal care and trusted specialist support in Kampala.",
@@ -9,5 +11,5 @@ export const metadata:Metadata={
  openGraph:{title:"Hygienic — everyday care, thoughtfully found",description:"Everyday care, thoughtfully found in Kampala.",siteName:"Hygienic",type:"website"}
 };
 export default function RootLayout({children}:{children:React.ReactNode}){
- return <html lang="en"><body><a className="skip-link" href="#main-content">Skip to content</a><SiteHeader/><main id="main-content">{children}</main><SiteFooter/></body></html>;
+ return <html lang="en"><body className={inter.className}><a className="skip-link" href="#main-content">Skip to content</a><SiteHeader/><main id="main-content">{children}</main><SiteFooter/></body></html>;
 }
