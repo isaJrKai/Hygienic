@@ -425,3 +425,31 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 
 .add-icon-button.button-quiet{background:var(--ice-soft);border:1px solid var(--line);color:var(--navy)}
 .add-icon-button.button-quiet:hover{background:var(--navy);border-color:var(--navy);color:#fff}
+
+
+/* Small-screen navigation: keep the main actions visible and put the full route set behind one menu. */
+.mobile-nav{display:none;position:relative;flex:0 0 auto}
+.mobile-nav>summary{list-style:none;display:flex;align-items:center;justify-content:center;gap:6px;min-height:38px;padding:0 10px;border:1px solid var(--control-line);border-radius:9px;background:var(--surface);color:var(--navy);font-size:12px;font-weight:650;cursor:pointer}
+.mobile-nav>summary::-webkit-details-marker{display:none}
+.mobile-nav>summary::marker{content:""}
+.mobile-nav[open]>summary{background:var(--ice);border-color:var(--glacier)}
+.mobile-nav-panel{position:absolute;top:calc(100% + 9px);right:0;z-index:60;display:grid;gap:2px;width:min(248px,calc(100vw - 32px));padding:7px;background:var(--surface);border:1px solid var(--line);border-radius:11px}
+.mobile-nav-panel a{display:block;padding:11px 12px;border-radius:7px;color:var(--navy);font-size:13px;font-weight:650}
+.mobile-nav-panel a:hover,.mobile-nav-panel a:focus-visible{background:var(--ice-soft)}
+@media(max-width:720px){
+ .desktop-nav{display:none}
+ .mobile-nav{display:block}
+ .header-actions{margin-left:auto;gap:9px}
+}
+/* Editorial care photography is deliberately separate from real seller-owned product images. */
+.care-panel-art{position:relative;isolation:isolate;display:block;min-height:310px;padding:28px 30px 48px;background:var(--ice);background-image:none}
+.care-panel-art:before,.care-panel-art:after{content:none}
+.care-photo-stack{position:absolute;inset:28px 30px 50px;display:grid;grid-template-columns:minmax(0,1.22fr) minmax(0,.82fr);grid-template-rows:repeat(2,minmax(0,1fr));gap:10px}
+.care-photo{min-width:0;min-height:0;margin:0;overflow:hidden;border:1px solid rgba(255,255,255,.78);border-radius:11px;background:var(--surface)}
+.care-photo-main{grid-row:1 / span 2}
+.care-photo img{display:block;width:100%;height:100%;object-fit:cover}
+.care-photo-stamp{position:absolute;z-index:2;top:18px;right:18px;display:grid;place-items:center;width:42px;height:42px;border:1px solid var(--line);border-radius:11px;background:rgba(251,252,251,.96);color:var(--water)}
+.care-photo-stamp svg{width:30px;height:30px}
+.care-art-caption{left:0;right:0;bottom:15px;text-align:center}
+@media(max-width:720px){.care-panel-art{min-height:286px}}
+@media(max-width:480px){.header-actions{gap:7px}.brand{font-size:19px;gap:7px}.header-signin{padding-inline:10px}.mobile-nav>summary{padding-inline:9px}.care-panel-art{min-height:270px;padding-inline:18px}.care-photo-stack{inset:22px 18px 46px;gap:8px}.care-photo{border-radius:9px}}
