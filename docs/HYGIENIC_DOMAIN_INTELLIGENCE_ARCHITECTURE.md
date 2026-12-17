@@ -42,11 +42,11 @@ But Hygienic must not copy Mudaala's general-commerce assumptions. Hygiene, pers
 
 ## 2.1 Hygienic quality constitution — non-negotiable
 
-Hygienic is a first-class hygiene and care marketplace. The standard is not "anything that can be listed". Every product, seller, professional service, transaction and customer interaction must meet a deliberately high bar for safety, authenticity, cleanliness, truthfulness, dignity and service quality.
+Hygienic is a consumer hygiene, health-information and wellbeing ecosystem. Its promise is to make useful participation easy while applying proportionate safeguards where a product, service, claim or interaction creates a meaningful risk.
 
-**The premium promise is earned by control and consistency, not by price, expensive branding or visual polish.** An affordable product may qualify when it is authentic, safe for its intended use, correctly represented, lawfully marketable and properly handled. A famous or expensive brand does not receive an automatic pass.
+**The premium promise is earned by care, clarity, reliability and dignity — not by price, expensive branding, excessive onboarding or visual polish.** Affordable products and informal small sellers should be able to participate when the applicable requirements are met. A famous or expensive brand does not receive an automatic pass.
 
-The following are hard release and operating rules.
+The following principles govern the platform. They are not a universal checklist that every seller or contributor must complete before participating. Requirements are selected by product class, service type, professional scope, jurisdiction and risk.
 
 ### Product admission
 
@@ -87,16 +87,194 @@ The following are hard release and operating rules.
 
 ### Quality gates are enforced, not decorative
 
-- Publication is blocked when mandatory category facts or required evidence are missing, expired, rejected or under review.
-- Checkout/quote and stock reservation re-check current eligibility; a product that was eligible yesterday may be blocked today.
-- Picking/dispatch re-checks lot, expiry, recall, quarantine and handling state where relevant.
-- High-impact exceptions require an authorised human and an immutable reasoned audit record.
-- AI may extract candidate facts, detect inconsistencies, summarise evidence or route a case for review. It cannot approve products, validate a licence, establish authenticity, decide medical suitability or override a hard gate.
-- A failed verification, policy, recall or inventory-integrity dependency fails closed for the affected item. It must not quietly fall back to "approved".
+- Ask only for the information needed for the selected product class and seller activity. Do not make unrelated credentials or documents prerequisites for ordinary low-risk listings.
+- Publication is blocked only when a requirement that actually applies to that category is missing, expired, rejected or under review.
+- Checkout/quote and stock reservation re-check applicable eligibility; picking/dispatch re-check lot, expiry, recall, quarantine and handling state where relevant.
+- High-impact exceptions require an authorised human and an auditable reason. Low-risk cases should use clear self-service correction rather than manual queues.
+- AI may extract candidate facts, detect inconsistencies, summarise evidence or route a case for review. It cannot approve a regulated product, validate a licence, establish authenticity, decide medical suitability or override a hard gate.
+- A failed verification, policy, recall or inventory-integrity dependency blocks only the affected product, offer, service or action. It must not quietly fall back to "approved", and must not unnecessarily disable unrelated seller activity.
 
 **Release rule:** no customer-facing launch is acceptable while a mandatory product-safety, seller-verification, traceability, privacy, complaint, recall or fulfilment control is represented only by a mock, a frontend label, a manual promise or an unconnected API.
 
 ---
+
+
+## 2.2 The product is an ecosystem, not a catalogue
+
+Hygienic should be designed around the reasons people return to it, not only around the transaction they complete. Commerce is essential, but it is one of several connected experiences.
+
+The platform has five first-class experience domains:
+
+1. **Marketplace:** discover, compare, buy and sell hygiene, personal-care and eligible wellbeing products.
+2. **Knowledge and publishing:** read, write, save, discuss and share useful educational material from qualified professionals and credible contributors.
+3. **Specialist services:** discover professionals, understand their scope, enquire, book and attend private services where supported.
+4. **Wellbeing activities and programmes:** discover and participate in activities such as yoga, movement, guided routines, coaching, workshops, habit programmes and group sessions.
+5. **Personal experience and relationships:** follow creators or specialists, manage interests, save useful material, control reminders and receive relevant updates.
+
+These experiences should feel like one coherent application, not five disconnected mini-apps. A person's identity and preferences can connect their experience, but permissions and private data remain bounded by domain.
+
+The platform must not equate "keeping people around" with maximising screen time. Healthy retention comes from usefulness, continuity, trust, relationships and user-chosen routines. No dark patterns, manufactured urgency, shame-based health messaging, compulsive streaks or notification pressure.
+
+### Consumer journeys to support
+
+- A shopper finds a product, buys it, later reads a related educational article and chooses to follow its author.
+- A reader discovers a reproductive-health article, saves it and follows the verified professional who wrote it.
+- A person discovers a yoga coach, views the coach's public programme and voluntarily joins a class or routine.
+- A member receives a reminder they explicitly opted into for a scheduled class or coaching check-in.
+- A person privately seeks a mental-health specialist and communicates through a confidential service workflow without that activity appearing in public feeds or advertising.
+- A small seller joins, lists permitted everyday products and grows without needing to become a clinic, registered company or professional practice unless the law or category actually requires it.
+
+### One platform, separate capability boundaries
+
+A yoga coach may publish general movement education and offer non-clinical coaching without being represented as a doctor. A licensed physiotherapist offering clinical treatment is a different service and needs the relevant professional controls. A doctor publishing general education is not automatically providing a consultation. A private mental-health consultation is not a public discussion thread.
+
+The product model must express these distinctions instead of using a generic "expert" role for everyone.
+
+## 2.3 Knowledge, publishing and creator intelligence
+
+The knowledge layer should support articles and other educational formats as a first-class publishing system.
+
+Content types may include:
+- educational articles and explainers;
+- short tips and structured guides;
+- audio and video lessons;
+- professional Q&A or moderated discussions;
+- programmes, class descriptions and workshop material;
+- references and reading lists.
+
+A content record should distinguish author, contributor role, topic, format, publication state, intended audience, sources, review state, revision history and any relevant disclosures. It should support drafts, previews, edits, publication, correction, withdrawal and appeals.
+
+### Contributor identity and review
+
+Do not force every contributor through the same professional verification process.
+
+- General community contributors may publish within ordinary community rules.
+- Wellness coaches may describe non-clinical services and credentials truthfully.
+- Regulated professionals must have the applicable identity and current credential/scope checks before being presented as verified professionals or offering regulated services.
+- A professional's credential status should be displayed with precise meaning and date/context, not a generic platform endorsement.
+- Editorial review should be proportional to the content's claims and potential harm.
+
+### Content integrity
+
+Use a graduated moderation model:
+- ordinary low-risk educational content: community standards, reporting and sampled review;
+- health claims, product efficacy claims or advice that could materially affect care decisions: source requirements and appropriately qualified review;
+- dangerous instructions, fraudulent credentials, harmful misinformation or imminent-risk content: prompt restriction and escalation.
+
+Do not suppress responsible discussion merely because it mentions menstruation, reproductive health, mental health or intimate care. The platform should be welcoming and respectful. It should intervene based on the actual content and risk, not topic stigma.
+
+Ratings and reactions should measure reader usefulness or experience, not certify medical accuracy. Keep distinct:
+- content usefulness feedback;
+- author reputation and verified professional status;
+- clinical evidence and editorial review;
+- service reviews tied to completed bookings.
+
+A popular article is not necessarily accurate. A highly rated coach is not automatically clinically qualified.
+
+## 2.4 Specialist, coach and activity intelligence
+
+The platform should model several provider types explicitly rather than treating every provider as a clinician.
+
+Potential provider/service classes:
+- regulated healthcare professional;
+- mental-health professional;
+- reproductive-health professional or educator;
+- allied health professional;
+- non-clinical wellbeing coach;
+- yoga, movement or fitness instructor;
+- workshop, class or programme organiser;
+- other approved education or wellbeing contributor.
+
+Each provider profile should state what they offer, who it is for, delivery format, location or online availability, languages, pricing where applicable, qualifications or experience, scope limitations and how a person can participate.
+
+### Service and activity lifecycle
+
+A class, coaching programme, workshop, educational event and private consultation are not the same object. Model their differences explicitly.
+
+A common service lifecycle may include draft, published, scheduled, booking/open, full, completed, cancelled and archived states, with service-specific transitions. Participation may be free, paid, invitation-based or open without booking.
+
+For recurring routines and coaching:
+- users choose whether to follow, enrol or receive reminders;
+- coaches can publish schedules and materials within their permitted scope;
+- reminders are opt-in, configurable and easy to stop;
+- progress tracking is private by default;
+- no health outcome or adherence claim is inferred from attendance;
+- no coach receives sensitive health or purchase history merely because a user follows them.
+
+### Clinical and non-clinical boundary
+
+A non-clinical yoga coach can guide a general movement routine, but must not diagnose an injury or prescribe treatment outside their qualifications. A mental-health professional's private service requires stricter credential, confidentiality and safeguarding controls than a public wellbeing article. The platform should route risk to the appropriate workflow and must not pretend that a general coach is a clinician.
+
+## 2.5 Personalisation, continuity and healthy retention
+
+Personalisation should be useful, explainable and user-controlled.
+
+Potential signals, subject to consent and privacy classification:
+- topics a person explicitly follows;
+- creators or specialists they choose to follow;
+- programmes or classes they enrol in;
+- content they save;
+- reminder settings they configure;
+- public categories and non-sensitive product preferences they explicitly select.
+
+Do not silently convert sensitive product browsing, purchases, consultation activity, mental-health interests or reproductive-health reading into a persistent health profile. Do not use private consultation or booking data to target products, creators or advertisements.
+
+The home experience can combine:
+- relevant new articles from followed contributors;
+- upcoming classes or programmes the person joined;
+- opted-in coaching reminders;
+- useful updates from followed specialists;
+- product discovery based on the current need and explicit preferences;
+- editorial collections and broadly useful education.
+
+Keep the feed understandable. Explain why something appears when useful. Provide controls to unfollow, mute, dismiss, reset or disable personalisation. Do not make a user follow a professional to access ordinary product information or essential health guidance.
+
+Notifications must be event- and preference-driven, not engagement-driven. Separate transactional updates (booking changes, order status) from optional content notifications. Set sensible frequency limits, quiet hours, category controls and one-step unsubscribe. Never put sensitive product names, consultation details or mental-health information in lock-screen previews by default.
+
+## 2.6 Trust as a shared service, not a participation wall
+
+Trust and safety should support all experience domains through reusable primitives:
+- identity and contact verification;
+- role and scope declarations;
+- evidence records with provenance and expiry;
+- category/service-specific rules;
+- content reports and moderation decisions;
+- complaints, appeals and corrections;
+- privacy classifications and access logs;
+- incident response and recall workflows.
+
+The same primitive can support different levels of assurance. For example, contact verification may be sufficient for an ordinary seller account, while a regulated service requires current professional registration and scope review.
+
+Do not require all sellers, coaches, writers and clinicians to submit the same documents. Ask for evidence at the point where it becomes relevant, explain why it is needed, save progress, and let people participate in other permitted areas while one category or service is under review.
+
+## 2.7 Intelligence architecture: shared foundation, bounded domain engines
+
+The intelligence layer should be a set of cooperating domain engines, not one giant AI assistant or one opaque user score.
+
+- **Catalogue intelligence:** category taxonomy, canonical identity, attributes, offers, availability and comparability.
+- **Safety and evidence intelligence:** applicable rules, claims, provenance, credentials, recalls and review states.
+- **Discovery intelligence:** current need, product eligibility, offer serviceability and explainable ordering.
+- **Knowledge intelligence:** topics, content formats, sources, editorial states, moderation and reader usefulness.
+- **Provider intelligence:** professional or coach type, scope, services, schedules, programmes and participation.
+- **Continuity intelligence:** followed topics/providers, enrolments, saved content and user-controlled reminders.
+- **Trust and operations intelligence:** complaints, abuse reports, appeals, incidents, audit, outbox and operational health.
+- **Measurement intelligence:** privacy-safe aggregates that distinguish exposure, engagement, booking, purchase and completed outcomes.
+
+AI can assist search understanding, content organisation, accessibility, translation, summarisation and reviewer triage. It must not silently invent health facts, certify a professional, diagnose a person, prescribe treatment, determine product suitability in place of required controls, or make irreversible high-impact moderation decisions.
+
+Start with deterministic rules and straightforward user controls. Add models only where they demonstrably improve a real workflow, and preserve useful fallbacks when AI providers are unavailable.
+
+## 2.8 What "easy to participate in" means operationally
+
+- A low-risk seller can create an account and publish an eligible listing with a short, guided flow.
+- Category-specific questions appear only when relevant to the selected product.
+- A person can publish ordinary educational content without pretending to be a licensed professional.
+- A professional can submit credentials once, see their review state and understand what remains outstanding.
+- A coach can publish a non-clinical class or programme without being forced into a clinical workflow.
+- A person can browse public content and products without an account where privacy and law permit.
+- Rejections explain the exact issue and how to correct it.
+- A restriction on one product or service does not automatically suspend unrelated legitimate activity.
+- No user is pressured to disclose a diagnosis or intimate personal detail to use ordinary marketplace features.
 
 ## 3. Verified current foundation
 
@@ -494,4 +672,4 @@ Patterns reviewed from Mudaala on 17 December 2026:
 
 Those three pull requests were open and not merged/deployed at the time of review. They are design and implementation evidence, not proof of production capability. Hygienic should independently test the patterns against its own domain and privacy model.
 
-**The quality constitution in Section 2.1 is a non-negotiable product standard for all future implementation and release decisions.**\n\n**This document is an architecture decision proposal, not a migration specification.** Before authorising DDL, verify the exact production catalogue, role grants, RLS policies, function security, migration history and application call paths. No production tables were changed during this review.
+**Sections 2.1–2.8 form the product and domain intelligence constitution.** Their purpose is proportionate safeguards and useful participation, not a universal compliance wall. Every future implementation must identify the user benefit, the applicable risk, the minimum necessary evidence, the responsible decision-maker and the privacy boundary before adding a new gate or data field.\n\n**This document is an architecture decision proposal, not a migration specification.** Before authorising DDL, verify the exact production catalogue, role grants, RLS policies, function security, migration history and application call paths. No production tables were changed during this review.
