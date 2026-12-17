@@ -115,3 +115,15 @@ pub struct ConsultReviewRequest {
     #[validate(length(max = 1000))]
     pub body: Option<String>,
 }
+
+
+#[derive(Debug, Serialize, sqlx::FromRow)]
+pub struct PublicServiceDto {
+    pub id: Uuid,
+    pub title: String,
+    pub mode: String,
+    pub duration_min: i32,
+    pub price_ugx: i64,
+    pub is_free: bool,
+    pub description: Option<String>,
+}
