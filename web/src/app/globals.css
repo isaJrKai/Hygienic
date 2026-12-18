@@ -637,3 +637,8 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 @layer hygienic.components{
  .auth-aside-copy{max-width:360px;margin:0 0 22px;color:#E1E8F2;font-size:15px;line-height:1.7}
 }
+
+@layer hygienic.components{
+ .site-header{height:72px;background:#FFFFFF;border-bottom:1px solid var(--line);backdrop-filter:none;box-shadow:none}
+ @media(max-width:720px){.site-header{height:70px}}
+}
