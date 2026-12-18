@@ -12,5 +12,5 @@ type Zone={id:string;name:string;division:string;fee_ugx:number;cod_allowed:bool
 export default async function AddressesPage(){
  const supabase=await createClient();const {data}=await supabase.auth.getClaims();if(!data?.claims)redirect("/sign-in?next=%2Faccount%2Faddresses");
  const [addresses,zones]=await Promise.all([privateApi<Address[]>("/v1/addresses"),privateApi<Zone[]>("/v1/delivery-zones")]);
- return <div className="shell page-shell"><div className="breadcrumbs"><Link href="/account">Account</Link><span>/</span><span>Saved addresses</span></div><div className="discover-heading"><div><p className="eyebrow">DELIVERY DETAILS</p><h1>Delivery addresses.</h1><p>Keep your delivery locations accurate and private.</p></div></div><AddressManager initialAddresses={addresses||[]} zones={zones||[]}/></div>;
+ return <div className="shell page-shell"><div className="breadcrumbs"><Link href="/account">Account</Link><span>/</span><span>Saved addresses</span></div><div className="page-heading"><div><p className="eyebrow">DELIVERY DETAILS</p><h1>Delivery addresses.</h1><p>Keep your delivery locations accurate and private.</p></div></div><AddressManager initialAddresses={addresses||[]} zones={zones||[]}/></div>;
 }
