@@ -45,9 +45,9 @@ This record maps the reported A–E findings to the implementation changes. It i
 
 ## D. CSS architecture
 
-The stylesheet now declares explicit `legacy`, `hygienic.tokens` and `hygienic.components` cascade layers. The three blues and neutral surfaces are defined as semantic tokens. Shared button, search, wordmark and header-sign-in styles have one canonical component definition. Confirmed-dead washer-hero rules, unused decorative art and the audited obsolete selectors were removed. The desktop/mobile header height is now defined in the component layer.
+The CSS entry point now declares explicit `legacy`, `hygienic.tokens` and `hygienic.components` cascade layers. Preserved page-layout rules are isolated in `web/src/app/legacy.css`, while `globals.css` is the token/component entry point. The three blues and neutral surfaces are defined as semantic tokens. Shared button, search, wordmark and header-sign-in styles have one canonical component definition. Confirmed-dead washer-hero rules, unused decorative art and the audited obsolete selectors were removed. The desktop/mobile header height is now defined in the component layer.
 
-Existing page-specific layout rules remain isolated in the legacy layer to avoid an unverified wholesale layout rewrite. The migration boundary is explicit: new design-system styles belong in `hygienic.components`, not in the legacy layer.
+Existing page-specific layout rules remain isolated in the legacy layer to avoid an unverified wholesale layout rewrite. The migration boundary is explicit: new design-system styles belong in `globals.css` under `hygienic.components`, not in `legacy.css`.
 
 ## E. Frontend/source boundaries
 
