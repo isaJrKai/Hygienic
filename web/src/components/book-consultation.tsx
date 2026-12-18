@@ -8,6 +8,7 @@ import {Button} from "@/components/ui/button";
 type Slot={slot_start:string;slot_end:string};
 type Props={
  specialistId:string;
+ specialistSlug:string;
  service:PublicService;
  specialistScope:string;
  categories:SpecialistCareCategory[];
@@ -23,7 +24,7 @@ function slotLabel(value:string){
  }).format(new Date(value));
 }
 
-export function BookConsultation({specialistId,service,specialistScope,categories}:Props){
+export function BookConsultation({specialistId,specialistSlug,service,specialistScope,categories}:Props){
  const router=useRouter();
  const requiresCategory=specialistScope==="clinical";
  const [date,setDate]=useState(localDate);
@@ -100,7 +101,8 @@ export function BookConsultation({specialistId,service,specialistScope,categorie
    });
    const body=await response.json().catch(()=>null);
    if(response.status===401){
-    router.push("/sign-in?next="+encodeURIComponent("/specialists"));
+    const nextPath="/specialists/"+encodeURIComponent(specialistSlug)+"?service="+encodeURIComponent(service.id)+"#service-"+encodeURIComponent(service.id);
+    router.push("/sign-in?next="+encodeURIComponent(nextPath));
     return;
    }
    if(!response.ok)throw new Error(body?.error?.message||"We couldn't place that booking.");
@@ -134,11 +136,10 @@ export function BookConsultation({specialistId,service,specialistScope,categorie
   </label>
   {loading?<p className="care-muted">Checking available times…</p>:slots.length?(
    <div className="slot-grid">
-    {slots.map(slot=><Button key={slot.slot_start} type="button" variant="outline"
-     className={"slot-choice"+(selected===slot.slot_start?" selected":"")}
+    {slots.map(slot=><button key={slot.slot_start} type="button" className="appointment-slot"
      aria-pressed={selected===slot.slot_start} onClick={()=>setSelected(slot.slot_start)}>
      {slotLabel(slot.slot_start)}
-    </Button>)}
+    </button>)}
    </div>
   ):<p className="care-muted">{error?"We could not load availability.":requiresCategory&&!categoryId?"Choose a care area to see relevant appointment times.":"No available times for this date. Try another day."}</p>}
   <label className="booking-label">
