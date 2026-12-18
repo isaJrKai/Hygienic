@@ -4,6 +4,8 @@ import {redirect} from "next/navigation";
 import {createClient} from "@/lib/supabase/server";
 import {privateApi} from "@/lib/private-api";
 import {CheckoutClient} from "@/components/checkout-client";
+import {EmptyState} from "@/components/ui/empty-state";
+import {ShoppingBag} from "lucide-react";
 export const metadata:Metadata={title:"Delivery and checkout"};
 export const dynamic="force-dynamic";
 type Cart={cart_id:string;subtotal_ugx:number;items:{variant_id:string;product_id:string;product_name:string;variant_label:string;price_ugx:number;qty:number;line_total_ugx:number;available_qty:number}[]};
@@ -12,6 +14,6 @@ type Zone={id:string;name:string;division:string;fee_ugx:number;cod_allowed:bool
 export default async function CheckoutPage(){
  const supabase=await createClient();const {data}=await supabase.auth.getClaims();if(!data?.claims)redirect("/sign-in?next=%2Fcheckout");
  const [cart,addresses,zones]=await Promise.all([privateApi<Cart>("/v1/cart"),privateApi<Address[]>("/v1/addresses"),privateApi<Zone[]>("/v1/delivery-zones")]);
- if(!cart?.items?.length)return <div className="shell page-shell"><div className="catalogue-empty"><div className="empty-orbit">♡</div><div><h2>Your shopping bag is empty.</h2><p>Add a product before checking out.</p><Link className="button button-primary" href="/discover">Explore the marketplace</Link></div></div></div>;
- return <div className="shell page-shell"><div className="breadcrumbs"><Link href="/cart">Your bag</Link><span>/</span><span>Delivery and checkout</span></div><div className="discover-heading"><div><p className="eyebrow">A CLEARER WAY TO CHECK OUT</p><h1>Delivery, then done.</h1><p>Choose an address, review the real delivery costs, and confirm your order.</p></div></div><CheckoutClient initialCart={cart} initialAddresses={addresses||[]} zones={zones||[]}/></div>;
+ if(!cart?.items?.length)return <div className="shell page-shell"><EmptyState className="catalogue-empty" icon={<ShoppingBag size={28}/>} title="Your bag is empty." description="Add something to your bag before you continue to delivery." action={{label:"Explore the marketplace",href:"/discover"}}/></div>;
+ return <div className="shell page-shell"><div className="breadcrumbs"><Link href="/cart">Your bag</Link><span>/</span><span>Delivery and checkout</span></div><div className="discover-heading"><div><p className="eyebrow">DELIVERY DETAILS</p><h1>Review your order.</h1><p>Choose where your order should go and check the full cost before confirming.</p></div></div><CheckoutClient initialCart={cart} initialAddresses={addresses||[]} zones={zones||[]}/></div>;
 }
