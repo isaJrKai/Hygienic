@@ -417,11 +417,6 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
   .hero-description,.section-intro{color:var(--muted)}
   .hero-assurance{font-size:13px;color:#536278}
   .hero-assurance svg{color:var(--royal-blue)}
-  .hero-art:before{background:#EAF0F7}
-  .washer-unit{background:#FFFFFF;border:1px solid var(--line);box-shadow:none}
-  .washer-door-glass{background:var(--deep-matte-blue)}
-  .washer-cycle strong,.washer-top,.washer-brand{color:var(--midnight-navy)}
-  .water-note{background:#FFFFFF;border-color:var(--line);box-shadow:none;color:var(--deep-matte-blue)}
   .category-tile,.category-tile[class*="tone-"]{background:#FFFFFF;background-image:none;border-color:#E0E5EC;box-shadow:none;backdrop-filter:none}
   .category-tile:hover{background:#FAFBFD;border-color:#AABAD0;box-shadow:none}
   .category-symbol,.tone-ice .category-symbol,.tone-water .category-symbol,.tone-glacier .category-symbol,.tone-cloud .category-symbol,.tone-frost .category-symbol,.tone-tide .category-symbol{background:#EDF2F8;color:var(--royal-blue);box-shadow:none}
