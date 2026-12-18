@@ -633,3 +633,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
   .cart-client{align-items:flex-start;grid-column:2 / -1}
  }
 }
+
+@layer hygienic.components{
+ .auth-aside-copy{max-width:360px;margin:0 0 22px;color:#E1E8F2;font-size:15px;line-height:1.7}
+}
