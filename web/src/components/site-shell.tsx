@@ -1,5 +1,5 @@
 import Link from "next/link";
-import {ShoppingBag} from "lucide-react";
+import {Menu,ShoppingBag} from "lucide-react";
 import {ButtonLink} from "@/components/ui/button";
 import {WasherMark} from "@/components/washer-mark";
 import {getDomains} from "@/lib/api";
@@ -23,7 +23,7 @@ export async function SiteHeader(){
    <ButtonLink className="header-signin" href="/sign-in" variant="outline" size="sm">Sign in</ButtonLink>
   </div>
   <details className="mobile-nav">
-   <summary><span>Menu</span><span aria-hidden="true">☰</span></summary>
+   <summary><span>Menu</span><Menu aria-hidden="true" size={17} strokeWidth={1.8}/></summary>
    <nav className="mobile-nav-panel" aria-label="Mobile navigation">
     <Link href="/discover">Shop</Link>{featuredCategory}<Link href="/account">Account</Link>
     <Link href="/specialists">Specialists</Link><Link href="/shop">For shops &amp; specialists</Link>
