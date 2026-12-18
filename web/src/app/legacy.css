@@ -370,4 +370,3 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 @media(max-width:600px){.workspace-layout{width:calc(100% - 32px);gap:16px}.workspace-nav-heading strong{font-size:14px}.workspace-nav-link{min-width:130px}}
 
 }
-}
