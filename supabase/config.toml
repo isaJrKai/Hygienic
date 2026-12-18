@@ -32,6 +32,14 @@ enable_refresh_token_rotation = true
 refresh_token_reuse_interval = 10
 enable_signup = true
 
+[auth.email.template.magic_link]
+subject = "Your Hygienic sign-in code"
+content_path = "./supabase/templates/magic_link.html"
+
+[auth.email.template.confirmation]
+subject = "Verify your Hygienic email"
+content_path = "./supabase/templates/confirmation.html"
+
 [auth.sms]
 enabled = true
 enable_confirmations = true
