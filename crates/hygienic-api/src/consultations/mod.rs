@@ -31,6 +31,15 @@ pub async fn search(
     )))
 }
 
+pub async fn list_specialist_categories(
+    State(state): State<AppState>,
+    Path(specialist_id): Path<Uuid>,
+) -> Result<Json<ApiOk<Vec<SpecialistCategoryDto>>>, ApiError> {
+    Ok(Json(ApiOk::new(
+        service::list_specialist_categories(&state.pool, specialist_id).await?,
+    )))
+}
+
 pub async fn slots(
     State(state): State<AppState>,
     Path(specialist_id): Path<Uuid>,

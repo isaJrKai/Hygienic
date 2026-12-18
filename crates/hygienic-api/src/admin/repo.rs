@@ -98,7 +98,17 @@ pub async fn moderate_specialist(
         payload.note
     )
     .execute(&mut **tx)
-    .await?;
+    .await
+    .map_err(|error| match &error {
+        sqlx::Error::Database(database)
+            if database.code().as_deref() == Some("23514") =>
+        {
+            ApiError::Conflict(
+                "A clinical specialist needs current registration evidence and at least one approved care category before approval.".to_string(),
+            )
+        }
+        _ => ApiError::Database(error),
+    })?;
 
     audit_decision(
         tx,
@@ -281,6 +291,105 @@ pub async fn decide_payout_destination(
         .await?;
 
     Ok(())
+}
+
+pub async fn set_specialist_categories(
+    tx: &mut Transaction<'_, Postgres>,
+    actor: &AdminActor,
+    specialist_id: Uuid,
+    payload: SpecialistCategoryAssignmentRequest,
+) -> Result<(), ApiError> {
+    let mut category_ids = payload.category_ids;
+    category_ids.sort_unstable();
+    category_ids.dedup();
+
+    let specialist = sqlx::query!(
+        r#"
+        SELECT scope_flag
+        FROM app.specialists
+        WHERE id = $1 AND deleted_at IS NULL
+        FOR UPDATE
+        "#,
+        specialist_id
+    )
+    .fetch_optional(&mut **tx)
+    .await?
+    .ok_or(ApiError::NotFound)?;
+
+    if specialist.scope_flag != "clinical" {
+        return Err(ApiError::Validation(
+            "approved care categories are assigned only to clinical specialists".to_string(),
+        ));
+    }
+
+    let valid_count = sqlx::query_scalar::<_, i64>(
+        r#"
+        SELECT count(*)::bigint
+        FROM app.categories
+        WHERE id = ANY($1::uuid[])
+          AND is_active
+          AND allows_consultation
+        "#,
+    )
+    .bind(&category_ids)
+    .fetch_one(&mut **tx)
+    .await?;
+
+    if valid_count != category_ids.len() as i64 {
+        return Err(ApiError::Validation(
+            "every selected category must be active and allow consultations".to_string(),
+        ));
+    }
+
+    let before = sqlx::query_scalar::<_, String>(
+        r#"
+        SELECT COALESCE(
+          jsonb_agg(category_id ORDER BY category_id)::text,
+          '[]'
+        )
+        FROM app.specialist_categories
+        WHERE specialist_id = $1 AND approved_by IS NOT NULL
+        "#,
+    )
+    .bind(specialist_id)
+    .fetch_one(&mut **tx)
+    .await?;
+
+    sqlx::query!(
+        "DELETE FROM app.specialist_categories WHERE specialist_id = $1",
+        specialist_id
+    )
+    .execute(&mut **tx)
+    .await?;
+
+    let reviewer_id = actor.ctx.user_id().ok_or(ApiError::Unauthorized)?;
+    for category_id in &category_ids {
+        sqlx::query!(
+            r#"
+            INSERT INTO app.specialist_categories (specialist_id, category_id, approved_by)
+            VALUES ($1, $2, $3)
+            "#,
+            specialist_id,
+            category_id,
+            reviewer_id
+        )
+        .execute(&mut **tx)
+        .await?;
+    }
+
+    let after = serde_json::to_string(&category_ids)
+        .map_err(|error| ApiError::Internal(anyhow::anyhow!(error)))?;
+
+    audit_decision(
+        tx,
+        "specialist.categories_updated",
+        "specialist",
+        specialist_id,
+        &before,
+        &after,
+        &payload.note,
+    )
+    .await
 }
 
 async fn audit_decision(

@@ -4,6 +4,7 @@
     <form action="/consult/{{ specialist_slug }}/book" method="post" class="booking-form">
       <input type="hidden" name="specialist_id" value="{{ specialist_id }}">
       <input type="hidden" name="service_id" value="{{ service_id }}">
+      {% if category_id != "" %}<input type="hidden" name="category_id" value="{{ category_id }}">{% endif %}
       <input type="hidden" name="idempotency_key" value="{{ idempotency_key }}">
       <fieldset class="slot-choice-list"><legend>Choose an appointment time</legend>
         {% for slot in slots %}

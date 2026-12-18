@@ -24,6 +24,13 @@
             {% for service in services %}<option value="{{ service.id }}">{{ service.title }} — {{ service.price }}</option>{% endfor %}
           </select>
         </label>
+        {% if specialist.scope_label == "Clinical" %}
+        <label>Care category
+          <select name="category_id" required>
+            {% for category in categories %}<option value="{{ category.id }}">{{ category.name }}</option>{% endfor %}
+          </select>
+        </label>
+        {% endif %}
         <label>From <input type="date" name="from" required></label>
         <label>To <input type="date" name="to" required></label>
         <button class="button" type="submit">Check availability</button>

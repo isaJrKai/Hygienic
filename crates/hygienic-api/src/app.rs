@@ -162,6 +162,10 @@ pub fn build_router(settings: Settings, pool: PgPool) -> Router {
             get(consultations::list_services),
         )
         .route(
+            "/v1/specialists/:specialist_id/categories",
+            get(consultations::list_specialist_categories),
+        )
+        .route(
             "/v1/specialists/:specialist_id/slots",
             get(consultations::slots),
         )
@@ -196,6 +200,10 @@ pub fn build_router(settings: Settings, pool: PgPool) -> Router {
         .route(
             "/v1/admin/specialists/:specialist_id/moderate",
             post(admin::moderate_specialist),
+        )
+        .route(
+            "/v1/admin/specialists/:specialist_id/categories",
+            put(admin::set_specialist_categories),
         )
         .route(
             "/v1/admin/products/:product_id/moderate",

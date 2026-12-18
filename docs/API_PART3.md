@@ -45,7 +45,8 @@ Vendor verification, product restrictions, commission settings and ownership are
 
 - `POST /v1/specialists/apply` — submit a specialist application.
 - `GET /v1/specialists` — public specialist discovery.
-- `GET /v1/specialists/{specialist_id}/slots` — view available slots.
+- `GET /v1/specialists/{specialist_id}/categories` — view consultation categories specifically approved for this specialist. Clinical specialists return only active consultation-enabled categories assigned by an administrator.
+- `GET /v1/specialists/{specialist_id}/slots?service_id={service_id}&from=YYYY-MM-DD&to=YYYY-MM-DD&category_id={category_id}` — view available slots. Clinical availability requires a selected, approved care category; overlapping recurring/date-specific windows are merged so the same appointment time is emitted only once.
 - `GET/PATCH /v1/specialist` — read or update the caller's specialist profile.
 - `POST /v1/specialist/services`, `PUT /v1/specialist/services/{service_id}` — manage services.
 - `PUT /v1/specialist/availability`, `POST /v1/specialist/availability/exceptions` — manage availability.
@@ -70,7 +71,8 @@ Human confirmation is required by default. Autonomous checkout is allowed only w
 ## Administration
 
 - `POST /v1/admin/vendors/{vendor_id}/moderate` — moderate vendor verification.
-- `POST /v1/admin/specialists/{specialist_id}/moderate` — moderate specialist verification.
+- `POST /v1/admin/specialists/{specialist_id}/moderate` — moderate specialist verification. Clinical approval is rejected until current registration details have been checked and at least one approved care category is present. The reviewer records the authoritative register/source in the decision note; an uploaded licence document is additional evidence where required, not a universal onboarding prerequisite.
+- `PUT /v1/admin/specialists/{specialist_id}/categories` — assign the reviewed clinical care categories, with a required decision note. Assignment changes are audited.
 - `POST /v1/admin/products/{product_id}/moderate` — review restricted-product status.
 - `POST /v1/admin/bookings/{booking_id}/messages` — audited access to sensitive consultation content; requires a reason.
 - `POST /v1/admin/payout-destination-changes/{change_id}` — approve or reject a payout destination change.
@@ -87,3 +89,14 @@ All amounts are integer UGX. `pending_payment` is not paid. API handlers create 
 - Never put real credentials or generated development keys in source control.
 - Keep the Supabase service-role key out of the Rust API.
 - Run all integration checks as `hygienic_app`, not the migration superuser.
+
+
+## Browser data boundary and clinical scope
+
+Browser clients authenticate through Supabase Auth but do not query the `app` schema directly. The Rust API connects with `hygienic_app` and returns explicit public DTOs or authenticated user data. Migration `20261218091500_harden_public_data_and_specialist_scope` removes browser table/view access and direct RPC execution across `app`. Authenticated Storage policies retain only the individual `bookings` and `vendors` columns they need to authorise private attachment/document operations; identity helper functions remain executable for those policies. Application queries must not depend on direct Supabase table access from browser code.
+
+Professional type determines a new specialist application's scope. Clinical types cannot be self-classified as an educator/advisor. Clinical profiles require current registration details verified and recorded by a reviewer, plus at least one administrator-approved active category that allows consultation, before they can be approved or listed. Verification may use an authoritative professional register; a licence upload is requested where the category or evidence path requires it, not from every applicant. The API rechecks that scope when listing services, generating slots and creating bookings. Non-clinical educators/advisors do not inherit clinical registration requirements merely because they participate in the specialist network.
+
+## Server-rendered consultation compatibility
+
+The legacy Axum/Askama consultation journey follows the same clinical category boundary as the JSON API. Clinical specialist profiles show only reviewer-approved consultation categories; the selected category is required for availability lookup and is carried into booking creation. Non-clinical profiles retain category-free availability where the selected service permits it. The server-rendered administration payout queue uses empty category metadata and never presents clinical category controls for payout records.

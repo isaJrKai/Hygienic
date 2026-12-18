@@ -1,0 +1,101 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n        SELECT cs.id, cs.mode::text AS mode, cs.duration_min, cs.price_ugx,\n               cs.is_free, s.commission_bps, s.status::text AS specialist_status,\n               NULLIF(s.scope_flag, '') AS specialist_scope, s.register_name, s.register_number,\n               s.licence_doc_key, s.register_expires_on, s.verified_by, s.verified_at\n        FROM app.consult_services cs\n        JOIN app.specialists s ON s.id = cs.specialist_id\n        WHERE cs.id = $1 AND cs.specialist_id = $2 AND cs.is_active\n        ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid"
+      },
+      {
+        "ordinal": 1,
+        "name": "mode",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 2,
+        "name": "duration_min",
+        "type_info": "Int4"
+      },
+      {
+        "ordinal": 3,
+        "name": "price_ugx",
+        "type_info": "Int8"
+      },
+      {
+        "ordinal": 4,
+        "name": "is_free",
+        "type_info": "Bool"
+      },
+      {
+        "ordinal": 5,
+        "name": "commission_bps",
+        "type_info": "Int4"
+      },
+      {
+        "ordinal": 6,
+        "name": "specialist_status",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 7,
+        "name": "specialist_scope",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 8,
+        "name": "register_name",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 9,
+        "name": "register_number",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 10,
+        "name": "licence_doc_key",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 11,
+        "name": "register_expires_on",
+        "type_info": "Date"
+      },
+      {
+        "ordinal": 12,
+        "name": "verified_by",
+        "type_info": "Uuid"
+      },
+      {
+        "ordinal": 13,
+        "name": "verified_at",
+        "type_info": "Timestamptz"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      null,
+      false,
+      false,
+      false,
+      false,
+      null,
+      null,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true
+    ]
+  },
+  "hash": "95a758c4d413b28b9ba3a4850865d9ffee2b99baa2b04518d1dd7b7d9b1229ab"
+}

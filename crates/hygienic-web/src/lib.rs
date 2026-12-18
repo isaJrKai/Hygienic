@@ -125,6 +125,11 @@ pub struct SpecialistsPage {
     pub specialists: Vec<SpecialistCardView>,
 }
 
+#[derive(Clone)]
+pub struct SpecialistCategoryView {
+    pub id: String,
+    pub name: String,
+}
 #[derive(Template)]
 #[template(path = "pages/specialist_profile.html")]
 pub struct SpecialistProfilePage {
@@ -132,6 +137,7 @@ pub struct SpecialistProfilePage {
     pub description: String,
     pub specialist: SpecialistCardView,
     pub services: Vec<SpecialistServiceView>,
+    pub categories: Vec<SpecialistCategoryView>,
 }
 #[derive(Clone)]
 pub struct SpecialistServiceView {
@@ -329,6 +335,7 @@ pub struct SlotGridPage {
     pub specialist_id: String,
     pub specialist_slug: String,
     pub service_id: String,
+    pub category_id: String,
     pub idempotency_key: String,
 }
 
@@ -542,11 +549,19 @@ pub struct AgentCreatedPage {
 }
 
 #[derive(Clone)]
+pub struct AdminCategoryOption {
+    pub id: String,
+    pub name: String,
+    pub selected: bool,
+}
+#[derive(Clone)]
 pub struct AdminQueueItem {
     pub id: String,
     pub name: String,
     pub status: String,
     pub submitted_at: String,
+    pub categories: Vec<AdminCategoryOption>,
+    pub requires_categories: bool,
 }
 #[derive(Template)]
 #[template(path = "pages/admin_queue.html")]

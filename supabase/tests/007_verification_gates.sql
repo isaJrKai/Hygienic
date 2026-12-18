@@ -46,7 +46,7 @@ BEGIN
     SELECT 1 FROM app.specialists
     WHERE id=v_specialist AND status='pending_review'
       AND verified_by IS NULL AND verified_at IS NULL
-      AND scope_flag='advisor' AND commission_bps=1500
+      AND scope_flag='clinical' AND commission_bps=1500
   ) THEN
     RAISE EXCEPTION 'specialist insert bypassed platform verification defaults';
   END IF;

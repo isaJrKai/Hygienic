@@ -47,23 +47,38 @@ BEGIN
 END $$;
 
 -- 4. Overlapping confirmed bookings for one specialist are rejected by PostgreSQL.
-DO $$
+-- The new category-aware insert policy requires a booking to use the exact
+-- reviewer-approved care category assigned to the clinical professional.
+DO $overlap$
+DECLARE
+  v_category_id uuid;
 BEGIN
+  SELECT category_id INTO v_category_id
+  FROM app.specialist_categories
+  WHERE specialist_id='50000000-0000-0000-0000-00000000000a'
+    AND approved_by IS NOT NULL
+  ORDER BY category_id
+  LIMIT 1;
+
+  IF v_category_id IS NULL THEN
+    RAISE EXCEPTION 'clinical booking fixture has no reviewer-approved category';
+  END IF;
+
   BEGIN
     INSERT INTO app.bookings
-      (booking_number,client_user_id,specialist_id,service_id,mode,status,
+      (booking_number,client_user_id,specialist_id,service_id,mode,status,category_id,
        scheduled_start,scheduled_end,price_ugx,commission_ugx,specialist_net_ugx,
        payment_method,age_confirmed)
     VALUES
       ('CON-KLM234','00000000-0000-0000-0000-00000000000e',
        '50000000-0000-0000-0000-00000000000a','51000000-0000-0000-0000-00000000000a',
-       'chat','confirmed','2027-01-10 10:15:00+03','2027-01-10 10:45:00+03',
+       'chat','confirmed',v_category_id,'2027-01-10 10:15:00+03','2027-01-10 10:45:00+03',
        50000,7500,42500,'mtn_momo',true);
     RAISE EXCEPTION 'overlapping booking was accepted';
   EXCEPTION WHEN exclusion_violation THEN
     NULL;
   END;
-END $$;
+END $overlap$;
 
 -- 5. An illegal order transition is rejected even for the system actor.
 SELECT set_config('app.role','system',true);
