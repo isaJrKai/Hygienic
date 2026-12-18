@@ -24,6 +24,25 @@ pub async fn search_specialists(
         LEFT JOIN app.consult_reviews r ON r.specialist_id = s.id
         WHERE s.status = 'approved'
           AND s.deleted_at IS NULL
+          AND (
+            s.scope_flag <> 'clinical'
+            OR (
+              NULLIF(btrim(s.register_name), '') IS NOT NULL
+              AND NULLIF(btrim(s.register_number), '') IS NOT NULL
+              AND (s.register_expires_on IS NULL OR s.register_expires_on >= CURRENT_DATE)
+              AND s.verified_by IS NOT NULL
+              AND s.verified_at IS NOT NULL
+              AND EXISTS (
+                SELECT 1
+                FROM app.specialist_categories sc
+                JOIN app.categories cat ON cat.id = sc.category_id
+                WHERE sc.specialist_id = s.id
+                  AND sc.approved_by IS NOT NULL
+                  AND cat.is_active
+                  AND cat.allows_consultation
+              )
+            )
+          )
           AND ($1::text IS NULL OR s.specialist_type = $1)
           AND ($2::text IS NULL OR $2::app.consult_mode = ANY(s.consult_modes))
         GROUP BY s.id
@@ -53,6 +72,43 @@ pub async fn search_specialists(
         .collect())
 }
 
+pub async fn list_specialist_categories(
+    pool: &sqlx::PgPool,
+    specialist_id: Uuid,
+) -> Result<Vec<SpecialistCategoryDto>, ApiError> {
+    let rows = sqlx::query_as::<_, SpecialistCategoryDto>(
+        r#"
+        SELECT c.id, c.slug::text AS slug, c.name,
+               c.sensitivity::text AS sensitivity, c.age_scope::text AS age_scope
+        FROM app.specialist_categories sc
+        JOIN app.categories c ON c.id = sc.category_id
+        JOIN app.specialists s ON s.id = sc.specialist_id
+        WHERE sc.specialist_id = $1
+          AND sc.approved_by IS NOT NULL
+          AND c.is_active
+          AND c.allows_consultation
+          AND s.status = 'approved'
+          AND s.deleted_at IS NULL
+          AND (
+            s.scope_flag <> 'clinical'
+            OR (
+              NULLIF(btrim(s.register_name), '') IS NOT NULL
+              AND NULLIF(btrim(s.register_number), '') IS NOT NULL
+              AND (s.register_expires_on IS NULL OR s.register_expires_on >= CURRENT_DATE)
+              AND s.verified_by IS NOT NULL
+              AND s.verified_at IS NOT NULL
+            )
+          )
+        ORDER BY c.name
+        "#,
+    )
+    .bind(specialist_id)
+    .fetch_all(pool)
+    .await?;
+
+    Ok(rows)
+}
+
 pub async fn slots(
     pool: &sqlx::PgPool,
     specialist_id: Uuid,
@@ -68,12 +124,13 @@ pub async fn slots(
         SlotDto,
         r#"
         SELECT slot_start AS "slot_start!", slot_end AS "slot_end!"
-        FROM app.available_slots($1,$2,$3,$4)
+        FROM app.available_slots($1,$2,$3,$4,$5)
         "#,
         specialist_id,
         query.service_id,
         query.from,
-        query.to
+        query.to,
+        query.category_id
     )
     .fetch_all(pool)
     .await?;
@@ -92,7 +149,9 @@ pub async fn create_booking(
     let service = sqlx::query!(
         r#"
         SELECT cs.id, cs.mode::text AS mode, cs.duration_min, cs.price_ugx,
-               cs.is_free, s.commission_bps, s.status::text AS specialist_status
+               cs.is_free, s.commission_bps, s.status::text AS specialist_status,
+               NULLIF(s.scope_flag, '') AS specialist_scope, s.register_name, s.register_number,
+               s.licence_doc_key, s.register_expires_on, s.verified_by, s.verified_at
         FROM app.consult_services cs
         JOIN app.specialists s ON s.id = cs.specialist_id
         WHERE cs.id = $1 AND cs.specialist_id = $2 AND cs.is_active
@@ -110,13 +169,40 @@ pub async fn create_booking(
         ));
     }
 
+    let is_clinical = service.specialist_scope.as_deref() == Some("clinical");
+    let registration_current = service
+        .register_expires_on
+        .map_or(true, |expires| expires >= chrono::Utc::now().date_naive());
+    let clinical_evidence_present = service
+        .register_name
+        .as_deref()
+        .is_some_and(|value| !value.trim().is_empty())
+        && service
+            .register_number
+            .as_deref()
+            .is_some_and(|value| !value.trim().is_empty())
+        && service.verified_by.is_some()
+        && service.verified_at.is_some();
+
+    if is_clinical && (!registration_current || !clinical_evidence_present) {
+        return Err(ApiError::Conflict(
+            "this clinical specialist's registration evidence is missing or out of date"
+                .to_string(),
+        ));
+    }
+    if is_clinical && payload.category_id.is_none() {
+        return Err(ApiError::Validation(
+            "select the care category for this clinical booking".to_string(),
+        ));
+    }
+
     let slot_end = payload.scheduled_start + Duration::minutes(i64::from(service.duration_min));
 
     let slot_exists = sqlx::query!(
         r#"
         SELECT 1 AS present
         FROM app.available_slots(
-          $1, $2, $3::timestamptz::date, $3::timestamptz::date
+          $1, $2, $3::timestamptz::date, $3::timestamptz::date, $5
         )
         WHERE slot_start = $3 AND slot_end = $4
         LIMIT 1
@@ -124,7 +210,8 @@ pub async fn create_booking(
         payload.specialist_id,
         payload.service_id,
         payload.scheduled_start,
-        slot_end
+        slot_end,
+        payload.category_id
     )
     .fetch_optional(&mut **tx)
     .await?;
@@ -151,6 +238,12 @@ pub async fn create_booking(
         None => None,
     };
 
+    if payload.category_id.is_some() && category.is_none() {
+        return Err(ApiError::Validation(
+            "that care category is not available for consultation".to_string(),
+        ));
+    }
+
     if category
         .as_ref()
         .is_some_and(|row| row.age_scope.as_deref() == Some("adult_only") && !payload.age_confirmed)
@@ -158,6 +251,33 @@ pub async fn create_booking(
         return Err(ApiError::Validation(
             "confirm that the client is at least 18 for this consultation".to_string(),
         ));
+    }
+
+    if is_clinical {
+        let category_id = payload.category_id.ok_or_else(|| {
+            ApiError::Validation("select the care category for this clinical booking".to_string())
+        })?;
+        let category_approved = sqlx::query_scalar::<_, bool>(
+            r#"
+            SELECT EXISTS (
+              SELECT 1
+              FROM app.specialist_categories sc
+              WHERE sc.specialist_id = $1
+                AND sc.category_id = $2
+                AND sc.approved_by IS NOT NULL
+            )
+            "#,
+        )
+        .bind(payload.specialist_id)
+        .bind(category_id)
+        .fetch_one(&mut **tx)
+        .await?;
+
+        if !category_approved {
+            return Err(ApiError::Conflict(
+                "this specialist is not approved for the selected care category".to_string(),
+            ));
+        }
     }
 
     let sensitivity = category
@@ -563,6 +683,25 @@ pub async fn list_public_services(
           AND cs.is_active
           AND s.status = 'approved'
           AND s.deleted_at IS NULL
+          AND (
+            s.scope_flag <> 'clinical'
+            OR (
+              NULLIF(btrim(s.register_name), '') IS NOT NULL
+              AND NULLIF(btrim(s.register_number), '') IS NOT NULL
+              AND (s.register_expires_on IS NULL OR s.register_expires_on >= CURRENT_DATE)
+              AND s.verified_by IS NOT NULL
+              AND s.verified_at IS NOT NULL
+              AND EXISTS (
+                SELECT 1
+                FROM app.specialist_categories sc
+                JOIN app.categories cat ON cat.id = sc.category_id
+                WHERE sc.specialist_id = s.id
+                  AND sc.approved_by IS NOT NULL
+                  AND cat.is_active
+                  AND cat.allows_consultation
+              )
+            )
+          )
         ORDER BY cs.price_ugx, cs.duration_min, cs.title
         "#,
     )

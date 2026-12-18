@@ -1,11 +1,28 @@
 {% extends "layout/base.html" %}
 {% block content %}
-<section class="page-intro"><p class="eyebrow">ADMINISTRATION</p><h1>Moderation</h1><p>Review submissions and sensitive account changes.</p></section>
-<nav class="portal-nav" aria-label="Admin queues"><a href="/admin/vendors">Vendors</a><a href="/admin/specialists">Specialists</a><a href="/admin/products">Products</a><a href="/admin/payout-destination-changes">Payout changes</a></nav>
-<section class="vendor-metrics">
-<a href="/admin/vendors"><span>Vendors awaiting review</span><strong>{{ vendors_pending }}</strong></a>
-<a href="/admin/specialists"><span>Specialists awaiting review</span><strong>{{ specialists_pending }}</strong></a>
-<a href="/admin/products"><span>Products awaiting review</span><strong>{{ products_pending }}</strong></a>
-<a href="/admin/payout-destination-changes"><span>Payout changes awaiting review</span><strong>{{ payout_changes_pending }}</strong></a>
+<div class="admin-shell">
+<aside class="admin-rail">
+<a class="admin-brand" href="/admin" aria-label="Hygienic operations home"><strong>hygienic<span>.</span></strong><small>OPERATIONS CONSOLE</small></a>
+<p class="admin-rail-label">WORKSPACE</p>
+<nav class="admin-nav" aria-label="Administration">
+<a class="admin-nav-link is-active" href="/admin" aria-current="page"><span class="admin-nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg></span>Overview</a>
+<a class="admin-nav-link" href="/admin/vendors"><span class="admin-nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M3 21h18M5 21V7l7-4 7 4v14M9 21v-5h6v5"/></svg></span>Vendor reviews</a>
+<a class="admin-nav-link" href="/admin/specialists"><span class="admin-nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><circle cx="9" cy="8" r="3"/><path d="M3 20a6 6 0 0 1 12 0M17 8h4M19 6v4"/></svg></span>Specialist reviews</a>
+<a class="admin-nav-link" href="/admin/products"><span class="admin-nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="m12 3 9 5-9 5-9-5 9-5Z"/><path d="M3 8v9l9 5 9-5V8"/></svg></span>Product reviews</a>
+<a class="admin-nav-link" href="/admin/payout-destination-changes"><span class="admin-nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 10h18M7 15h4"/></svg></span>Payout changes</a>
+</nav>
+<div class="admin-rail-footer"><div class="admin-rail-security"><span class="admin-security-dot"></span>Restricted workspace</div><p>Review decisions require a reason and are recorded in the audit trail.</p><a href="/">Open public storefront</a></div>
+</aside>
+<div class="admin-main">
+<header class="admin-topbar"><div class="admin-breadcrumb">Hygienic <span aria-hidden="true">/</span> <strong>Administration</strong></div><div class="admin-topbar-actions"><span class="admin-topbar-note"><span class="admin-security-dot"></span>Review actions are audited</span><a class="admin-topbar-link" href="/">View storefront ↗</a></div></header>
+<div class="admin-content">
+<section class="admin-page-header"><div><p class="admin-page-kicker">OPERATIONS / OVERVIEW</p><h1>Review overview</h1><p>Keep partner onboarding and catalogue decisions moving with clear, accountable review work.</p></div><span class="admin-audit-state">Restricted administrative access</span></section>
+<section class="admin-stat-grid" aria-label="Pending review queues">
+<a class="admin-stat-card" href="/admin/vendors"><span class="admin-stat-code">VD</span><span class="admin-stat-copy"><span>Vendor applications</span><strong>{{ vendors_pending }}</strong><small>Awaiting an onboarding decision</small></span><span class="admin-stat-arrow" aria-hidden="true">↗</span></a>
+<a class="admin-stat-card" href="/admin/specialists"><span class="admin-stat-code">SP</span><span class="admin-stat-copy"><span>Specialist applications</span><strong>{{ specialists_pending }}</strong><small>Awaiting professional-scope review</small></span><span class="admin-stat-arrow" aria-hidden="true">↗</span></a>
+<a class="admin-stat-card" href="/admin/products"><span class="admin-stat-code">PR</span><span class="admin-stat-copy"><span>Product submissions</span><strong>{{ products_pending }}</strong><small>Awaiting catalogue review</small></span><span class="admin-stat-arrow" aria-hidden="true">↗</span></a>
+<a class="admin-stat-card" href="/admin/payout-destination-changes"><span class="admin-stat-code">PY</span><span class="admin-stat-copy"><span>Payout destination changes</span><strong>{{ payout_changes_pending }}</strong><small>Awaiting independent approval</small></span><span class="admin-stat-arrow" aria-hidden="true">↗</span></a>
 </section>
+<section class="admin-overview-note"><span class="admin-note-mark" aria-hidden="true">i</span><div><strong>Review the evidence, not just the profile.</strong><p>Each decision should reflect the requirements that apply to that vendor, product or professional scope. Add a concise reason before submitting a decision.</p></div></section>
+</div></div></div>
 {% endblock %}

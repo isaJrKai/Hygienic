@@ -1,10 +1,29 @@
 {% extends "layout/base.html" %}
 {% block content %}
-<section class="page-intro"><p class="eyebrow">RESTRICTED ADMIN ACCESS</p><h1>Consultation content</h1><p>Access is recorded immutably with your administrator identity and the reason you provide.</p></section>
-<form action="/admin/bookings/{{ booking_id }}/access" method="post" class="portal-form"><label>Reason for access<textarea name="reason" minlength="10" maxlength="500" rows="3" required></textarea></label><button class="button" type="submit">Request audited access</button></form>
+<div class="admin-shell">
+<aside class="admin-rail"><a class="admin-brand" href="/admin" aria-label="Hygienic operations home"><strong>hygienic<span>.</span></strong><small>OPERATIONS CONSOLE</small></a><p class="admin-rail-label">WORKSPACE</p>
+<nav class="admin-nav" aria-label="Administration">
+<a class="admin-nav-link" href="/admin"><span class="admin-nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg></span>Overview</a>
+<a class="admin-nav-link" href="/admin/vendors"><span class="admin-nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M3 21h18M5 21V7l7-4 7 4v14M9 21v-5h6v5"/></svg></span>Vendor reviews</a>
+<a class="admin-nav-link" href="/admin/specialists"><span class="admin-nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><circle cx="9" cy="8" r="3"/><path d="M3 20a6 6 0 0 1 12 0M17 8h4M19 6v4"/></svg></span>Specialist reviews</a>
+<a class="admin-nav-link" href="/admin/products"><span class="admin-nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="m12 3 9 5-9 5-9-5 9-5Z"/><path d="M3 8v9l9 5 9-5V8"/></svg></span>Product reviews</a>
+<a class="admin-nav-link" href="/admin/payout-destination-changes"><span class="admin-nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 10h18M7 15h4"/></svg></span>Payout changes</a>
+</nav>
+<div class="admin-rail-footer"><div class="admin-rail-security"><span class="admin-security-dot"></span>Restricted workspace</div><p>Sensitive consultation data is separate from ordinary moderation.</p><a href="/">Open public storefront</a></div></aside>
+<div class="admin-main">
+<header class="admin-topbar"><div class="admin-breadcrumb">Hygienic <span aria-hidden="true">/</span> <a href="/admin">Administration</a> <span aria-hidden="true">/</span> <strong>Restricted access</strong></div><div class="admin-topbar-actions"><span class="admin-topbar-note">Access requires a recorded reason</span><a class="admin-topbar-link" href="/admin">Return to overview</a></div></header>
+<div class="admin-content">
+<section class="admin-page-header"><div><p class="admin-page-kicker">OPERATIONS / RESTRICTED DATA</p><h1>Consultation content</h1><p>Private consultation messages are separated from ordinary moderation. Access is recorded with your administrator identity and the reason you provide.</p></div><span class="admin-audit-state">Audited access only</span></section>
+<section class="admin-sensitive-panel"><h2>Request access to this consultation</h2><p>Provide a specific operational reason. The access request is recorded before private message content is decrypted and displayed.</p>
+<div class="admin-sensitive-reference"><small>BOOKING REFERENCE</small><code>{{ booking_id }}</code></div>
+<form action="/admin/bookings/{{ booking_id }}/access" method="post" class="admin-decision-form">
+<label class="admin-field">Reason for access<textarea name="reason" minlength="10" maxlength="500" rows="4" required></textarea></label>
+<div class="admin-form-foot"><span class="admin-required-note">10–500 characters · Required</span><button class="admin-submit-button" type="submit"><span class="admin-submit-mark" aria-hidden="true">↗</span>Record reason and request access</button></div></form>
+</section>
 {% if has_messages %}
-<section class="admin-sensitive-messages"><h2>Decrypted messages</h2><p class="privacy-note">This content was decrypted server-side after the access request was recorded.</p>
+<section class="admin-sensitive-messages"><h2>Decrypted consultation messages</h2><p class="privacy-note">This content was decrypted server-side after the access request was recorded. Keep it within the authorised review purpose.</p>
 {% for message in messages %}<article class="message-item"><div><strong>{{ message.sender_label }}</strong><time>{{ message.sent_at }}</time></div><p>{{ message.body }}</p></article>{% endfor %}
 </section>
 {% endif %}
+</div></div></div>
 {% endblock %}

@@ -23,3 +23,8 @@ export type PublicService={id:string;title:string;mode:string;duration_min:numbe
 export async function getSpecialistServices(specialistId:string):Promise<PublicService[]>{
  return (await api<PublicService[]>("/v1/specialists/"+encodeURIComponent(specialistId)+"/services"))??[];
 }
+
+export type SpecialistCareCategory={id:string;slug:string;name:string;sensitivity:string;age_scope:string};
+export async function getSpecialistCareCategories(specialistId:string):Promise<SpecialistCareCategory[]>{
+ return (await api<SpecialistCareCategory[]>("/v1/specialists/"+encodeURIComponent(specialistId)+"/categories"))??[];
+}

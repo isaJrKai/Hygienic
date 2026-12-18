@@ -33,6 +33,16 @@ pub struct SlotQuery {
     pub service_id: Uuid,
     pub from: chrono::NaiveDate,
     pub to: chrono::NaiveDate,
+    pub category_id: Option<Uuid>,
+}
+
+#[derive(Debug, Serialize, sqlx::FromRow)]
+pub struct SpecialistCategoryDto {
+    pub id: Uuid,
+    pub slug: String,
+    pub name: String,
+    pub sensitivity: String,
+    pub age_scope: String,
 }
 
 #[derive(Debug, Serialize)]

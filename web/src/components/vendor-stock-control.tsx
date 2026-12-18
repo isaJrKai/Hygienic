@@ -23,6 +23,6 @@ export function VendorStockControl({initial}:{initial:Variant[]}){
   <div className="variant-stock-actions"><label>Adjustment<input aria-label={"Stock adjustment for "+v.label} type="number" min="1" max="100000" step="1" value={amount[v.id]??"1"} onChange={e=>setAmount(p=>({...p,[v.id]:e.target.value}))}/></label><label>Reason<select value={reason[v.id]??"restock"} onChange={e=>setReason(p=>({...p,[v.id]:e.target.value}))}><option value="restock">Restock</option><option value="adjustment">Correction</option><option value="damage">Damaged</option><option value="expired">Expired</option><option value="return">Return</option></select></label><Button type="button" variant="outline" startIcon={<Plus size={15}/>} loading={busy===v.id+":add"} disabled={Boolean(busy)&&busy.startsWith(v.id+":")&&busy!==v.id+":add"} onClick={()=>adjust(v,1)}>Add stock</Button><Button type="button" variant="quiet" startIcon={<Minus size={15}/>} loading={busy===v.id+":remove"} disabled={Boolean(busy)&&busy.startsWith(v.id+":")&&busy!==v.id+":remove"} onClick={()=>adjust(v,-1)}>Remove stock</Button></div>
  </article>)}
  {error&&<p className="form-error" role="alert">{error}</p>}{notice&&<p className="form-notice" role="status">{notice}</p>}
- <p className="privacy-note">Reserved stock is protected. The server will not let a stock reduction go below units already reserved for customer orders.</p>
+ <p className="privacy-note">Reserved items are protected. Stock adjustments are checked before they are saved.</p>
  </div>;
 }

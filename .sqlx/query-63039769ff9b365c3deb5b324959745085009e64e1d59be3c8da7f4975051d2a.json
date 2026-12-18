@@ -1,0 +1,26 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n        SELECT 1 AS present\n        FROM app.available_slots(\n          $1, $2, $3::timestamptz::date, $3::timestamptz::date, $5\n        )\n        WHERE slot_start = $3 AND slot_end = $4\n        LIMIT 1\n        ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "present",
+        "type_info": "Int4"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Timestamptz",
+        "Timestamptz",
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      null
+    ]
+  },
+  "hash": "63039769ff9b365c3deb5b324959745085009e64e1d59be3c8da7f4975051d2a"
+}

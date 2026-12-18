@@ -10,20 +10,20 @@ use axum::{
     Router,
 };
 use hygienic_web::{
-    AccountPage, AddressPage, AddressView, AdminDashboardPage, AdminQueueItem, AdminQueuePage,
-    AdminSensitivePage, AgentCreatedPage, AgentSummaryView, AgentsPage, AvailabilityRuleView,
-    BookingStatusFragment, BookingView, BookingsPage, CartItemView, CartPage, CategoryView,
-    ConsultMessageView, ConsultRoomPage, DeliveryZoneView, DiscoverPage, DomainView, HelpPage,
-    HomePage, MessageItemFragment, MessageListFragment, MessagePage, OrderDetailPage,
+    AccountPage, AddressPage, AddressView, AdminCategoryOption, AdminDashboardPage, AdminQueueItem,
+    AdminQueuePage, AdminSensitivePage, AgentCreatedPage, AgentSummaryView, AgentsPage,
+    AvailabilityRuleView, BookingStatusFragment, BookingView, BookingsPage, CartItemView, CartPage,
+    CategoryView, ConsultMessageView, ConsultRoomPage, DeliveryZoneView, DiscoverPage, DomainView,
+    HelpPage, HomePage, MessageItemFragment, MessageListFragment, MessagePage, OrderDetailPage,
     OrderItemView, OrderView, OrdersPage, PaymentPendingPage, PaymentStatusFragment,
     PendingOrderView, ProductCard, ProductPage, ReviewLineView, ReviewPage, ReviewVendorView,
     SearchResultsFragment, ShopPage, ShopPortalPage, SignInPage, SlotGridPage, SlotView,
     SpecialistAvailabilityPage, SpecialistBookingRow, SpecialistBookingsPage, SpecialistCardView,
-    SpecialistDashboardPage, SpecialistProfilePage, SpecialistServiceView, SpecialistServicesPage,
-    SpecialistsPage, VariantView, VendorCategoryView, VendorDashboardPage, VendorInventoryPage,
-    VendorInventoryRow, VendorOrderRow, VendorOrdersPage, VendorProductFormPage, VendorProductRow,
-    VendorProductsPage, VendorRegistrationPage, VendorSummaryView, VendorVariantRow,
-    VendorVariantsPage, VerifyPage,
+    SpecialistCategoryView, SpecialistDashboardPage, SpecialistProfilePage, SpecialistServiceView,
+    SpecialistServicesPage, SpecialistsPage, VariantView, VendorCategoryView, VendorDashboardPage,
+    VendorInventoryPage, VendorInventoryRow, VendorOrderRow, VendorOrdersPage,
+    VendorProductFormPage, VendorProductRow, VendorProductsPage, VendorRegistrationPage,
+    VendorSummaryView, VendorVariantRow, VendorVariantsPage, VerifyPage,
 };
 use rand::RngCore;
 use serde::Deserialize;
@@ -95,6 +95,10 @@ pub fn router(state: AppState) -> Router<AppState> {
         .route(
             "/admin/specialists/:entity_id/decision",
             post(admin_specialist_decision),
+        )
+        .route(
+            "/admin/specialists/:entity_id/categories",
+            post(admin_specialist_categories),
         )
         .route(
             "/admin/products/:entity_id/decision",
@@ -1037,17 +1041,39 @@ async fn specialist_profile(
             }
         })
         .collect();
+    let category_rows = sqlx::query(
+        "SELECT c.id::text AS id, c.name
+         FROM app.specialist_categories sc
+         JOIN app.categories c ON c.id = sc.category_id
+         WHERE sc.specialist_id = $1
+           AND sc.approved_by IS NOT NULL
+           AND c.is_active
+           AND c.allows_consultation
+         ORDER BY c.name",
+    )
+    .bind(item.id)
+    .fetch_all(&state.pool)
+    .await?;
+    let categories = category_rows
+        .into_iter()
+        .map(|row| SpecialistCategoryView {
+            id: row.get("id"),
+            name: row.get("name"),
+        })
+        .collect();
     render(SpecialistProfilePage {
         title: specialist.display_name.clone(),
         description: "Specialist profile on Hygienic.".into(),
         specialist,
         services,
+        categories,
     })
 }
 
 #[derive(Debug, Deserialize)]
 struct SlotBrowseQuery {
     service_id: uuid::Uuid,
+    category_id: Option<uuid::Uuid>,
     from: chrono::NaiveDate,
     to: chrono::NaiveDate,
 }
@@ -1062,6 +1088,7 @@ async fn specialist_slots(
         specialist_id,
         crate::consultations::dto::SlotQuery {
             service_id: query.service_id,
+            category_id: query.category_id,
             from: query.from,
             to: query.to,
         },
@@ -1086,6 +1113,10 @@ async fn specialist_slots(
         specialist_id: specialist_id.to_string(),
         specialist_slug,
         service_id: query.service_id.to_string(),
+        category_id: query
+            .category_id
+            .map(|id| id.to_string())
+            .unwrap_or_default(),
         idempotency_key: uuid::Uuid::new_v4().to_string(),
     })
 }
@@ -1255,6 +1286,7 @@ async fn account(
 struct BookingForm {
     specialist_id: uuid::Uuid,
     service_id: uuid::Uuid,
+    category_id: Option<uuid::Uuid>,
     scheduled_start: chrono::DateTime<chrono::Utc>,
     payment_method: String,
     reason: String,
@@ -1295,7 +1327,7 @@ async fn create_booking(
     let payload = crate::consultations::dto::CreateBookingRequest {
         specialist_id: form.specialist_id,
         service_id: form.service_id,
-        category_id: None,
+        category_id: form.category_id,
         scheduled_start: form.scheduled_start,
         payment_method: form.payment_method,
         reason: form.reason,
@@ -2966,18 +2998,40 @@ async fn admin_queue(
     let ctx = crate::db::rls::enrich_user_context(&mut tx, &ctx).await?;
     crate::db::rls::resolve_admin_actor(&mut tx, &ctx).await?;
     let sql = match entity_type {
-        "vendor" => "SELECT id::text AS id, name, status::text AS status, created_at FROM app.vendors WHERE status = 'pending_review' ORDER BY created_at LIMIT 100",
-        "specialist" => "SELECT id::text AS id, display_name AS name, status::text AS status, created_at FROM app.specialists WHERE status = 'pending_review' ORDER BY created_at LIMIT 100",
-        "product" => "SELECT id::text AS id, name, status::text AS status, created_at FROM app.products WHERE status = 'pending_review' ORDER BY created_at LIMIT 100",
+        "vendor" => "SELECT id::text AS id, name, status::text AS status, created_at, ARRAY[]::text[] AS category_ids, false AS requires_categories FROM app.vendors WHERE status = 'pending_review' ORDER BY created_at LIMIT 100",
+        "specialist" => "SELECT s.id::text AS id, s.display_name AS name, s.status::text AS status, s.created_at, COALESCE((SELECT array_agg(sc.category_id::text ORDER BY sc.category_id) FROM app.specialist_categories sc WHERE sc.specialist_id = s.id AND sc.approved_by IS NOT NULL), ARRAY[]::text[]) AS category_ids, (s.scope_flag = 'clinical') AS requires_categories FROM app.specialists s WHERE s.status = 'pending_review' ORDER BY s.created_at LIMIT 100",
+        "product" => "SELECT id::text AS id, name, status::text AS status, created_at, ARRAY[]::text[] AS category_ids, false AS requires_categories FROM app.products WHERE status = 'pending_review' ORDER BY created_at LIMIT 100",
         _ => return Err(ApiError::Validation("unknown moderation queue".into())),
     };
     let rows = sqlx::query(sql).fetch_all(&mut *tx).await?;
+    let category_rows = if entity_type == "specialist" {
+        sqlx::query(
+            "SELECT id::text AS id, name FROM app.categories WHERE is_active AND allows_consultation ORDER BY name",
+        )
+        .fetch_all(&mut *tx)
+        .await?
+    } else {
+        Vec::new()
+    };
+    let available_categories: Vec<(String, String)> = category_rows
+        .into_iter()
+        .map(|row| (row.get("id"), row.get("name")))
+        .collect();
     tx.commit().await?;
     let kampala = chrono::FixedOffset::east_opt(3 * 60 * 60).expect("valid Kampala offset");
     let items = rows
         .into_iter()
         .map(|row| {
             let submitted: chrono::DateTime<chrono::Utc> = row.get("created_at");
+            let selected_categories: Vec<String> = row.get("category_ids");
+            let categories = available_categories
+                .iter()
+                .map(|(id, name)| AdminCategoryOption {
+                    id: id.clone(),
+                    name: name.clone(),
+                    selected: selected_categories.iter().any(|selected| selected == id),
+                })
+                .collect();
             AdminQueueItem {
                 id: row.get("id"),
                 name: row.get("name"),
@@ -2986,6 +3040,8 @@ async fn admin_queue(
                     .with_timezone(&kampala)
                     .format("%d %b %Y · %H:%M")
                     .to_string(),
+                categories,
+                requires_categories: row.get("requires_categories"),
             }
         })
         .collect();
@@ -3068,6 +3124,32 @@ async fn admin_specialist_decision(
     Ok(Redirect::to("/admin/specialists").into_response())
 }
 
+#[derive(Debug, Deserialize)]
+struct AdminSpecialistCategoriesForm {
+    #[serde(default)]
+    category_ids: Vec<uuid::Uuid>,
+    note: String,
+}
+
+async fn admin_specialist_categories(
+    State(state): State<AppState>,
+    crate::http::extract::Authenticated(ctx): crate::http::extract::Authenticated,
+    Path(entity_id): Path<uuid::Uuid>,
+    Form(form): Form<AdminSpecialistCategoriesForm>,
+) -> Result<Response, ApiError> {
+    let payload = crate::admin::dto::SpecialistCategoryAssignmentRequest {
+        category_ids: form.category_ids,
+        note: form.note,
+    };
+    payload.validate()?;
+    let mut tx = state.pool.begin().await?;
+    let ctx = crate::db::rls::enrich_user_context(&mut tx, &ctx).await?;
+    let actor = crate::db::rls::resolve_admin_actor(&mut tx, &ctx).await?;
+    crate::admin::repo::set_specialist_categories(&mut tx, &actor, entity_id, payload).await?;
+    tx.commit().await?;
+    Ok(Redirect::to("/admin/specialists").into_response())
+}
+
 async fn admin_product_decision(
     State(state): State<AppState>,
     crate::http::extract::Authenticated(ctx): crate::http::extract::Authenticated,
@@ -3118,6 +3200,8 @@ async fn admin_queue_payout_changes(
                     .with_timezone(&kampala)
                     .format("%d %b %Y · %H:%M")
                     .to_string(),
+                categories: Vec::new(),
+                requires_categories: false,
             }
         })
         .collect();

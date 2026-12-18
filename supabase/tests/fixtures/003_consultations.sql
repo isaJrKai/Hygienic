@@ -1,11 +1,54 @@
 -- Synthetic consultation fixtures. All message bodies are deterministic ciphertext bytes.
+-- Clinical fixtures must model the same review contract as production: attributable
+-- registration evidence plus at least one reviewer-approved consultation category.
 SELECT set_config('app.role','system',false);
 
-INSERT INTO app.specialists(id,user_id,slug,display_name,specialist_type,scope_flag,status)
+INSERT INTO app.specialists(
+  id,user_id,slug,display_name,specialist_type,scope_flag,status,
+  register_name,register_number
+)
 VALUES
- ('50000000-0000-0000-0000-00000000000a','00000000-0000-0000-0000-00000000000c','specialist-a','Fixture Specialist A','dentist','clinical','approved'),
- ('50000000-0000-0000-0000-00000000000b','00000000-0000-0000-0000-00000000000d','specialist-b','Fixture Specialist B','dentist','clinical','approved')
+ (
+  '50000000-0000-0000-0000-00000000000a',
+  '00000000-0000-0000-0000-00000000000c',
+  'specialist-a','Fixture Specialist A','dentist','clinical','pending_review',
+  'Synthetic clinical register','FIXTURE-DENTIST-A'
+ ),
+ (
+  '50000000-0000-0000-0000-00000000000b',
+  '00000000-0000-0000-0000-00000000000d',
+  'specialist-b','Fixture Specialist B','dentist','clinical','pending_review',
+  'Synthetic clinical register','FIXTURE-DENTIST-B'
+ )
 ON CONFLICT (id) DO NOTHING;
+
+-- Assign a deterministic active consultation-enabled category. These mappings
+-- exist only in the disposable test database and are explicitly reviewer-owned.
+INSERT INTO app.specialist_categories (specialist_id,category_id,approved_by)
+SELECT s.id,c.id,'00000000-0000-0000-0000-00000000000a'
+FROM app.specialists s
+CROSS JOIN LATERAL (
+  SELECT id
+  FROM app.categories
+  WHERE is_active AND allows_consultation
+  ORDER BY sort_order,id
+  LIMIT 1
+) c
+WHERE s.id IN (
+  '50000000-0000-0000-0000-00000000000a',
+  '50000000-0000-0000-0000-00000000000b'
+)
+ON CONFLICT DO NOTHING;
+
+-- Approve only after the evidence and reviewer-assigned category are present.
+UPDATE app.specialists
+SET status='approved',
+    verified_by='00000000-0000-0000-0000-00000000000a',
+    verified_at=now()
+WHERE id IN (
+  '50000000-0000-0000-0000-00000000000a',
+  '50000000-0000-0000-0000-00000000000b'
+);
 RESET app.role;
 
 INSERT INTO app.consult_services(id,specialist_id,title,mode,duration_min,price_ugx,is_free)

@@ -46,6 +46,21 @@ pub async fn moderate_specialist(
     Ok(Json(ApiOk::new(serde_json::json!({ "updated": true }))))
 }
 
+pub async fn set_specialist_categories(
+    State(state): State<AppState>,
+    Authenticated(ctx): Authenticated,
+    Path(specialist_id): Path<Uuid>,
+    Json(payload): Json<SpecialistCategoryAssignmentRequest>,
+) -> Result<Json<ApiOk<serde_json::Value>>, ApiError> {
+    payload.validate()?;
+    let mut tx = state.pool.begin().await?;
+    let ctx = enrich_user_context(&mut tx, &ctx).await?;
+    let actor = resolve_admin_actor(&mut tx, &ctx).await?;
+    repo::set_specialist_categories(&mut tx, &actor, specialist_id, payload).await?;
+    tx.commit().await?;
+    Ok(Json(ApiOk::new(serde_json::json!({ "updated": true }))))
+}
+
 pub async fn moderate_product(
     State(state): State<AppState>,
     Authenticated(ctx): Authenticated,

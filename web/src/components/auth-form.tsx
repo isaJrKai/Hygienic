@@ -13,7 +13,7 @@ export function AuthForm(){
  }
  async function verifyCode(event:React.FormEvent<HTMLFormElement>){
   event.preventDefault();setBusy(true);setError("");setNotice("");
-  try{const supabase=createClient();const {error}=await supabase.auth.verifyOtp({email:email.trim(),token:code.trim(),type:"email"});if(error)throw error;const next=params.get("next");router.replace(next&&next.startsWith("/")?next:"/account");router.refresh();}
+  try{const supabase=createClient();const {error}=await supabase.auth.verifyOtp({email:email.trim(),token:code.trim(),type:"email"});if(error)throw error;const next=params.get("next");const safeNext=next&&next.startsWith("/")&&!next.startsWith("//")&&!next.includes("\\")?next:"/account";router.replace(safeNext);router.refresh();}
   catch(err){setError(err instanceof Error?err.message:"That code could not be verified. Request another one.");}finally{setBusy(false);}
  }
  return <div className="auth-card"><div className="auth-emblem"><WasherMark/></div><p className="eyebrow">YOUR HYGIENIC ACCOUNT</p><h1>{step==="email"?"A simpler way to care.":"Check your email."}</h1><p className="auth-copy">{step==="email"?"Sign in or create an account with your email. No password to remember.":"Enter the one-time code we sent to "+email+"."}</p>

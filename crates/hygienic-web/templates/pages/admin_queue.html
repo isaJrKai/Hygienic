@@ -1,20 +1,57 @@
 {% extends "layout/base.html" %}
 {% block content %}
-<section class="page-intro"><p class="eyebrow">ADMINISTRATION</p><h1>{{ queue_title }}</h1><p>Every decision requires a reason and is recorded in the audit trail.</p></section>
-<nav class="portal-nav" aria-label="Admin queues"><a href="/admin">Overview</a><a href="/admin/vendors">Vendors</a><a href="/admin/specialists">Specialists</a><a href="/admin/products">Products</a><a href="/admin/payout-destination-changes">Payout changes</a></nav>
+<div class="admin-shell">
+<aside class="admin-rail">
+<a class="admin-brand" href="/admin" aria-label="Hygienic operations home"><strong>hygienic<span>.</span></strong><small>OPERATIONS CONSOLE</small></a><p class="admin-rail-label">WORKSPACE</p>
+<nav class="admin-nav" aria-label="Administration">
+<a class="admin-nav-link" href="/admin"><span class="admin-nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg></span>Overview</a>
+<a class="admin-nav-link {% if entity_type == "vendor" %}is-active{% endif %}" href="/admin/vendors" {% if entity_type == "vendor" %}aria-current="page"{% endif %}><span class="admin-nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M3 21h18M5 21V7l7-4 7 4v14M9 21v-5h6v5"/></svg></span>Vendor reviews</a>
+<a class="admin-nav-link {% if entity_type == "specialist" %}is-active{% endif %}" href="/admin/specialists" {% if entity_type == "specialist" %}aria-current="page"{% endif %}><span class="admin-nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><circle cx="9" cy="8" r="3"/><path d="M3 20a6 6 0 0 1 12 0M17 8h4M19 6v4"/></svg></span>Specialist reviews</a>
+<a class="admin-nav-link {% if entity_type == "product" %}is-active{% endif %}" href="/admin/products" {% if entity_type == "product" %}aria-current="page"{% endif %}><span class="admin-nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="m12 3 9 5-9 5-9-5 9-5Z"/><path d="M3 8v9l9 5 9-5V8"/></svg></span>Product reviews</a>
+<a class="admin-nav-link {% if entity_type == "payout" %}is-active{% endif %}" href="/admin/payout-destination-changes" {% if entity_type == "payout" %}aria-current="page"{% endif %}><span class="admin-nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 10h18M7 15h4"/></svg></span>Payout changes</a>
+</nav>
+<div class="admin-rail-footer"><div class="admin-rail-security"><span class="admin-security-dot"></span>Restricted workspace</div><p>Review decisions require a reason and are recorded in the audit trail.</p><a href="/">Open public storefront</a></div>
+</aside>
+<div class="admin-main">
+<header class="admin-topbar"><div class="admin-breadcrumb">Hygienic <span aria-hidden="true">/</span> <a href="/admin">Administration</a> <span aria-hidden="true">/</span> <strong>{{ queue_title }}</strong></div><div class="admin-topbar-actions"><span class="admin-topbar-note"><span class="admin-security-dot"></span>Review actions are audited</span><a class="admin-topbar-link" href="/">View storefront ↗</a></div></header>
+<div class="admin-content">
+<section class="admin-page-header"><div><p class="admin-page-kicker">OPERATIONS / REVIEW QUEUE</p><h1>{{ queue_title }}</h1><p>Review the submitted information, make a scoped decision and record the reason for the audit trail.</p></div><span class="admin-audit-state">Reason required for every decision</span></section>
+<section class="admin-queue-summary"><div><strong>{{ queue_title }} awaiting review</strong><p>Open each record to review its current status and submit the appropriate decision.</p></div><div class="admin-queue-total"><strong>{{ items.len() }}</strong><br/>items in this queue</div></section>
 {% if items.len() > 0 %}
-<section class="admin-queue">
+<section class="admin-review-list" aria-label="{{ queue_title }} awaiting review">
 {% for item in items %}
-<article class="admin-queue-item"><div><h2>{{ item.name }}</h2><p>{{ item.status }} · Submitted {{ item.submitted_at }}</p><code>{{ item.id }}</code></div>
-{% if entity_type == "payout" %}
-<form action="/admin/payout-destination-changes/{{ item.id }}/decision" method="post" class="admin-decision-form"><label>Decision<select name="decision" required><option value="approve">Approve</option><option value="reject">Reject</option></select></label><label>Decision note<textarea name="note" minlength="5" maxlength="500" required></textarea></label><button class="button" type="submit">Record decision</button></form>
-{% else %}
-<form action="/admin/{{ entity_type }}s/{{ item.id }}/decision" method="post" class="admin-decision-form"><label>Decision<select name="decision" required>{% if entity_type == "product" %}<option value="approve">Approve</option><option value="reject">Reject</option><option value="archive">Archive</option>{% else %}<option value="approve">Approve</option><option value="reject">Reject</option><option value="suspend">Suspend</option>{% endif %}</select></label><label>Decision note<textarea name="note" minlength="5" maxlength="1000" required></textarea></label><button class="button" type="submit">Record decision</button></form>
+<article class="admin-review-card">
+<header class="admin-review-card-head">
+<div class="admin-review-identity"><span class="admin-review-monogram" aria-hidden="true">{% if entity_type == "payout" %}PY{% else %}{% if entity_type == "product" %}PR{% else %}{% if entity_type == "vendor" %}VD{% else %}SP{% endif %}{% endif %}{% endif %}</span><div><span class="admin-review-kicker">SUBMISSION / {{ entity_type }}</span><h2>{{ item.name }}</h2><div class="admin-review-meta"><span>Submitted {{ item.submitted_at }}</span><span class="admin-status-label">{{ item.status }}</span></div></div></div>
+<div class="admin-record-id"><small>RECORD REFERENCE</small><code>{{ item.id }}</code></div>
+</header>
+<div class="admin-review-body">
+{% if item.requires_categories %}
+<section class="admin-scope-panel"><h3>Approved clinical care categories</h3><p>Assign only the consultation categories supported by the professional registration and evidence reviewed. Save the scope before approving the profile.</p>
+<form action="/admin/specialists/{{ item.id }}/categories" method="post" class="admin-decision-form">
+<div class="admin-category-options">{% for category in item.categories %}<label><input type="checkbox" name="category_ids" value="{{ category.id }}" {% if category.selected %}checked{% endif %}> <span>{{ category.name }}</span></label>{% endfor %}</div>
+<label class="admin-field">Reason for this category scope<textarea name="note" minlength="5" maxlength="500" required></textarea></label>
+<div class="admin-form-foot"><span class="admin-required-note">A reason is required and will be audited.</span><button class="admin-submit-button" type="submit"><span class="admin-submit-mark" aria-hidden="true">✓</span>Save specialist scope</button></div>
+</form></section>
 {% endif %}
-</article>
+<section class="admin-decision-panel"><h3>Review decision</h3><p>Select the outcome that matches the evidence. Add a concise explanation before recording it.</p>
+{% if entity_type == "payout" %}
+<form action="/admin/payout-destination-changes/{{ item.id }}/decision" method="post" class="admin-decision-form">
+<label class="admin-field">Decision<select name="decision" required><option value="approve">Approve change</option><option value="reject">Reject change</option></select></label>
+<label class="admin-field">Decision note<textarea name="note" minlength="5" maxlength="500" required></textarea></label>
+<div class="admin-form-foot"><span class="admin-required-note">5–500 characters · Required</span><button class="admin-submit-button" type="submit"><span class="admin-submit-mark" aria-hidden="true">↗</span>Record payout decision</button></div></form>
+{% else %}
+<form action="/admin/{{ entity_type }}s/{{ item.id }}/decision" method="post" class="admin-decision-form">
+<label class="admin-field">Decision<select name="decision" required>{% if entity_type == "product" %}<option value="approve">Approve product</option><option value="reject">Reject product</option><option value="archive">Archive product</option>{% else %}<option value="approve">Approve</option><option value="reject">Reject</option><option value="suspend">Suspend</option>{% endif %}</select></label>
+<label class="admin-field">Decision note<textarea name="note" minlength="5" maxlength="1000" required></textarea></label>
+<div class="admin-form-foot"><span class="admin-required-note">5–1,000 characters · Required</span><button class="admin-submit-button" type="submit"><span class="admin-submit-mark" aria-hidden="true">✓</span>{% if entity_type == "product" %}Record product decision{% else %}{% if entity_type == "vendor" %}Record vendor decision{% else %}Record specialist decision{% endif %}{% endif %}</button></div></form>
+{% endif %}
+</section>
+</div></article>
 {% endfor %}
 </section>
 {% else %}
-<div class="empty-state"><h2>Queue is clear</h2><p>There are no items waiting in this queue.</p></div>
+<section class="admin-empty-state" role="status"><span class="admin-empty-mark" aria-hidden="true">✓</span><div><h2>This queue is clear.</h2><p>There are no records waiting for review. New submissions will appear here when they enter this queue.</p></div></section>
 {% endif %}
+</div></div></div>
 {% endblock %}
