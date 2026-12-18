@@ -9,7 +9,7 @@ export function SiteHeader(){return <header className="site-header"><div classNa
  </div></header>;}
 export function SiteFooter(){return <footer className="site-footer"><div className="shell footer-top">
  <div className="footer-brand-block"><Link href="/" className="brand brand-light"><span className="brand-mark"><WasherMark/></span><span>Hygienic</span></Link><p>Good care begins with the right things, made easier to find.</p><span className="footer-location">Made for everyday life in Kampala.</span></div>
- <div className="footer-column"><h3>Explore</h3><Link href="/discover">Shop all</Link><Link href="/discover?domain=skin-body">Skin & body</Link><Link href="/specialists">Specialist care</Link></div>
+ <div className="footer-column"><h3>Explore</h3><Link href="/discover">Shop all</Link><Link href="/specialists">Specialist care</Link></div>
  <div className="footer-column"><h3>Your account</h3><Link href="/sign-in">Sign in</Link><Link href="/account">Account &amp; orders</Link><Link href="/cart">Shopping bag</Link></div>
  <div className="footer-column"><h3>For shops &amp; specialists</h3><Link href="/shop">Sell on Hygienic</Link><Link href="/specialists">Specialist network</Link></div>
  </div><div className="shell footer-bottom"><span>© {new Date().getFullYear()} Hygienic</span><span>Carefully chosen. Clearly considered.</span></div></footer>;}
