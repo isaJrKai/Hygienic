@@ -42,7 +42,7 @@ export function VendorProductForm({categories,vendorId}:{categories:Category[];v
   const objectKey="vendors/"+vendorId+"/products/"+productId+"/"+crypto.randomUUID()+".webp";
   const supabase=createClient();
   const {error:storageError}=await supabase.storage.from("product-media").upload(objectKey,prepared.blob,{cacheControl:"3600",contentType:"image/webp",upsert:false});
-  if(storageError)throw new Error("The photo could not be uploaded. Please choose another image or try again.);
+  if(storageError)throw new Error("The photo could not be uploaded. Please choose another image or try again.");
   try{
    await request("v1/vendor/products/"+productId+"/images","POST",{object_key:objectKey,alt_text:(form.name+" product photo").slice(0,200),width_px:prepared.width,height_px:prepared.height,bytes:prepared.blob.size,sort_order:0});
   }catch(err){
