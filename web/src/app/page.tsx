@@ -15,7 +15,7 @@ export default async function HomePage(){
  <p className="eyebrow hero-eyebrow"><span className="eyebrow-dot"/> EVERYDAY CARE, THOUGHTFULLY FOUND</p>
  <h1>Make room for <em>feeling good.</em></h1><p className="hero-description">Hygiene and personal care essentials, from people who care about getting the details right.</p>
  <form className="search-form search-form-large" action="/discover" role="search"><Search size={18} aria-hidden="true"/><label className="sr-only" htmlFor="home-search">Search everyday care</label><input id="home-search" name="q" placeholder="What are you looking for today?"/><Button type="submit" size="md">Search</Button></form>
- <div className="hero-assurance"><span><Check size={13} aria-hidden="true"/> Thoughtful essentials</span><span><Check size={13} aria-hidden="true"/> Care for every routine</span></div></div>
+ <div className="hero-assurance"><span><Check size={13} aria-hidden="true"/> Thoughtful essentials</span></div></div>
  <figure className="hero-photo"><img src="https://images.pexels.com/photos/4308205/pexels-photo-4308205.jpeg?auto=compress&cs=tinysrgb&w=1200" alt="A person washing their hands with soap and water." width={1200} height={800} fetchPriority="high"/></figure></div>
  </section>
  <section className="shell section-block"><div className="section-heading"><div><p className="eyebrow">FIND YOUR EVERYDAY</p><h2>Care starts here.</h2><p className="section-intro">Explore the little things that make a difference.</p></div><Link className="text-link" href="/discover">Explore everything</Link></div>
