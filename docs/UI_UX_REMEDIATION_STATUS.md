@@ -15,7 +15,7 @@ This record maps the reported A–E findings to the implementation changes. It i
 | A2 — Mobile navigation absent | Added a responsive mobile menu with Shop, Account, Specialists and For shops & specialists destinations. |
 | A3 — Shop settings link incorrect | Shop dashboard now links to `/shop/settings`; settings is also present in the seller workspace navigation. |
 | A4 — Workspaces/settings hard to find | Seller and specialist workspace navigation is persistent within those workspaces. Account now reveals seller/professional workspaces only when the corresponding private profile exists. |
-| A5 — Hard-coded category URL | Removed the `skin-body` shortcut from shared header/footer navigation. Category URLs are generated from API taxonomy data. |
+| A5 — Hard-coded category URL | Removed the hard-coded `skin-body` slug from shared navigation. The promoted Skin & body item is rendered only when that domain exists in the live API taxonomy, and the link uses its current returned slug; the same dynamic item appears in the mobile menu. |
 | A6 — Booking loses specialist context | The sign-in return path now preserves the selected specialist, service query and service anchor. The sign-in callback validates the return path as a same-site path. |
 | A7 — Empty domain parameter | Category links use `URLSearchParams` and only include a domain when one is selected. |
 
