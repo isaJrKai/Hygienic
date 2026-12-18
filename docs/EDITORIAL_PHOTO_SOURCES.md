@@ -1,6 +1,6 @@
 # Hygienic editorial photography and image sources
 
-This is the approved source record for editorial photography used on the public website. These images support the care-guidance panel only. They are **not** product listing images and must never imply that Hygienic or a vendor stocks the items depicted.
+This is the approved source record for editorial photography used on the public website. These images support the homepage hand-hygiene hero and the care-guidance panel. They are editorial context only. They are **not** product listing images and must never imply that Hygienic or a vendor stocks the items depicted.
 
 ## Current editorial set
 
