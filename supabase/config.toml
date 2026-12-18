@@ -25,20 +25,16 @@ port = 54323
 
 [auth]
 enabled = true
-site_url = "http://localhost:3000"
-additional_redirect_urls = ["http://localhost:3000/auth/callback"]
+site_url = "https://hygienic-web.vercel.app"
+additional_redirect_urls = [
+  "http://localhost:3000/**",
+  "https://hygienic-web.vercel.app/**",
+  "https://*-elastico.vercel.app/**"
+]
 jwt_expiry = 3600
 enable_refresh_token_rotation = true
 refresh_token_reuse_interval = 10
 enable_signup = true
-
-[auth.email.template.magic_link]
-subject = "Your Hygienic sign-in code"
-content_path = "./supabase/templates/magic_link.html"
-
-[auth.email.template.confirmation]
-subject = "Verify your Hygienic email"
-content_path = "./supabase/templates/confirmation.html"
 
 [auth.sms]
 enabled = true
