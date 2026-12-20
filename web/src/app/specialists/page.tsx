@@ -2,7 +2,7 @@ import type {Metadata} from "next";
 import Link from "next/link";
 import Image from "next/image";
 import {getSpecialists} from "@/lib/api";
-import {LockKeyhole,ShieldCheck,Star,Stethoscope} from "lucide-react";
+import {Star,Stethoscope} from "lucide-react";
 import {EmptyState} from "@/components/ui/empty-state";
 import {ButtonLink} from "@/components/ui/button";
 export const metadata:Metadata={title:"Specialist care"};

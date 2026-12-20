@@ -1,5 +1,6 @@
 import Link from "next/link";
 import Image from "next/image";
+import {WasherMark} from "@/components/washer-mark";
 import {ArrowUpRight,PackageOpen,Search} from "lucide-react";
 import {Button,ButtonLink} from "@/components/ui/button";
 import {EmptyState} from "@/components/ui/empty-state";
