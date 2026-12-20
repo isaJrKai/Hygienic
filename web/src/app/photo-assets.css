@@ -57,3 +57,31 @@
     aspect-ratio:1.5 / 1;
   }
 }
+
+/* Editorial photo treatments: consistent curves, distinct from generic square tiles. */
+.hero-photo{border-radius:168px 14px 58px 14px}
+.hero-photo img{object-position:50% 44%}
+.photo-category-tile .category-photo{aspect-ratio:1.28 / 1;border-radius:54px 10px 10px 10px}
+.photo-category-tile:nth-child(even) .category-photo{border-radius:10px 54px 10px 10px}
+.photo-category-tile:nth-child(4n+3) .category-photo{border-radius:10px 10px 10px 54px}
+.specialist-photo-art{height:300px;border:0;border-radius:146px 12px 64px 12px}
+.specialist-photo-art img{object-position:50% 23%}
+.specialist-photo-caption{left:12px;bottom:12px;border-radius:20px;padding:6px 10px;font-size:8px}
+.business-photo-art{overflow:hidden;border-radius:12px 142px 12px 54px;background:var(--ice)}
+.business-photo-art img{object-fit:cover;object-position:50% 42%}
+.business-photo-label{position:absolute;left:12px;bottom:12px;padding:6px 10px;border:1px solid rgba(220,229,232,.85);border-radius:20px;background:rgba(251,252,251,.92);color:var(--navy);font-size:8px;line-height:1.2;font-weight:750;letter-spacing:1px}
+.product-image-wrap{width:calc(100% - 16px);margin:8px 8px 0;aspect-ratio:1.16 / 1;border-radius:44px 9px 9px 9px}
+.product-card:nth-child(even) .product-image-wrap{border-radius:9px 44px 9px 9px}
+.detail-main-image{border-radius:150px 14px 14px 14px}
+@media(max-width:720px){
+ .hero-photo{border-radius:116px 10px 42px 10px}
+ .photo-category-tile .category-photo{aspect-ratio:1.22 / 1;border-radius:38px 8px 8px 8px}
+ .photo-category-tile:nth-child(even) .category-photo{border-radius:8px 38px 8px 8px}
+ .photo-category-tile:nth-child(4n+3) .category-photo{border-radius:8px 8px 8px 38px}
+ .specialist-photo-art{height:265px;border-radius:126px 10px 46px 10px}
+ .business-photo-art{border-radius:10px 116px 10px 42px}
+ .product-image-wrap{border-radius:32px 8px 8px 8px}
+ .product-card:nth-child(even) .product-image-wrap{border-radius:8px 32px 8px 8px}
+ .detail-main-image{border-radius:112px 10px 10px 10px}
+}
+@media(prefers-reduced-motion:reduce){.hero-photo img,.product-image{transition:none}}
