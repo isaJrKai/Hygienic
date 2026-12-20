@@ -85,3 +85,7 @@
  .detail-main-image{border-radius:112px 10px 10px 10px}
 }
 @media(prefers-reduced-motion:reduce){.hero-photo img,.product-image{transition:none}}
+
+/* Keep the business photo treatment clear of the former icon illustration. */
+.business-art.business-photo-art:before{content:none}
+.business-art.business-photo-art>span{left:12px;right:auto;top:auto;bottom:12px;width:auto}
