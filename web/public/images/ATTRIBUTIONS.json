@@ -100,6 +100,36 @@
       "sizeBytes": 15958
     },
     {
+      "file": "/images/categories/eye-optic.webp",
+      "purpose": "Eye and optical-care category",
+      "photographer": "Antoni Shkraba",
+      "sourceUrl": "https://www.pexels.com/photo/a-man-having-an-eye-examination-6749697/",
+      "pexelsPhotoId": 6749697,
+      "sourceDimensions": "5485x3657",
+      "output": "WebP, 1000x720",
+      "sizeBytes": 49850
+    },
+    {
+      "file": "/images/categories/ear-hearing.webp",
+      "purpose": "Ear and hearing-care category",
+      "photographer": "kaboompics",
+      "sourceUrl": "https://www.pexels.com/photo/a-patient-having-ear-examination-5206951/",
+      "pexelsPhotoId": 5206951,
+      "sourceDimensions": "6720x4480",
+      "output": "WebP, 1000x720",
+      "sizeBytes": 47038
+    },
+    {
+      "file": "/images/categories/nose-respiratory.webp",
+      "purpose": "Nose and respiratory-hygiene category",
+      "photographer": "Katie Harp",
+      "sourceUrl": "https://www.pexels.com/photo/white-plastic-bottle-and-face-mask-4998554/",
+      "pexelsPhotoId": 4998554,
+      "sourceDimensions": "4000x2667",
+      "output": "WebP, 1000x720",
+      "sizeBytes": 12774
+    },
+    {
       "file": "/images/categories/baby-child.webp",
       "purpose": "Baby and child care category",
       "photographer": "RDNE Stock project",
