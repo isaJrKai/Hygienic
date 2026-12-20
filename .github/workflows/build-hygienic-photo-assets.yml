@@ -1,0 +1,42 @@
+name: Build Hygienic photo assets
+
+on:
+  push:
+    branches:
+      - photo-led-categories
+    paths:
+      - scripts/build-hygienic-photo-assets.cjs
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  optimise:
+    name: Download and optimise licensed photography
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out the branch that requested the build
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref_name }}
+          persist-credentials: true
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install temporary image tooling
+        run: npm install --prefix /tmp/hygienic-image-tools --no-save sharp@0.33.5
+      - name: Download and convert Pexels assets
+        run: NODE_PATH=/tmp/hygienic-image-tools/node_modules node scripts/build-hygienic-photo-assets.cjs
+      - name: Commit the optimised local assets
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add web/public/images
+          if git diff --cached --quiet; then
+            echo "No photo asset changes to commit."
+            exit 0
+          fi
+          git commit -m "Add optimised Hygienic photo assets"
+          git push origin "HEAD:${{ github.ref_name }}"
