@@ -16,10 +16,10 @@ jobs:
     name: Download and optimise licensed photography
     runs-on: ubuntu-latest
     steps:
-      - name: Check out the photo-led branch
+      - name: Check out the branch that requested the build
         uses: actions/checkout@v4
         with:
-          ref: photo-led-categories
+          ref: ${{ github.ref_name }}
           persist-credentials: true
       - name: Set up Node
         uses: actions/setup-node@v4
@@ -39,4 +39,4 @@ jobs:
             exit 0
           fi
           git commit -m "Add optimised Hygienic photo assets"
-          git push origin HEAD:photo-led-categories
+          git push origin "HEAD:${{ github.ref_name }}"
