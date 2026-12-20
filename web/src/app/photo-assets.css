@@ -18,3 +18,42 @@
  .photo-category-tile .tile-arrow{right:10px;bottom:14px}
 }
 @media(prefers-reduced-motion:reduce){.photo-category-tile .category-photo img{transition:none}}
+
+/* Specialist introduction: licensed clinician photography. */
+.specialist-photo-art{
+  height:270px;
+  position:relative;
+  display:block;
+  overflow:hidden;
+  border:1px solid var(--line);
+  border-radius:14px;
+  background:var(--ice);
+}
+.specialist-photo-art:before{content:none;display:none}
+.specialist-photo-art img{
+  object-fit:cover;
+  object-position:50% 24%;
+}
+.specialist-photo-caption{
+  position:absolute;
+  left:10px;
+  bottom:10px;
+  padding:5px 8px;
+  border:1px solid rgba(220,229,232,.85);
+  border-radius:5px;
+  background:rgba(251,252,251,.92);
+  color:var(--navy);
+  font-size:8px;
+  line-height:1.2;
+  font-weight:750;
+  letter-spacing:1px;
+}
+@media(max-width:720px){
+  .specialist-photo-art{
+    width:100%;
+    max-width:420px;
+    height:245px;
+    margin-inline:auto;
+    aspect-ratio:1.5 / 1;
+  }
+}

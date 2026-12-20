@@ -6,6 +6,8 @@ on:
       - photo-led-categories
     paths:
       - web/src/app/page.tsx
+      - web/src/app/specialists/page.tsx
+      - scripts/build-hygienic-photo-assets.cjs
   workflow_dispatch:
 
 permissions:

@@ -19,7 +19,8 @@ const photos = [
   {key:"eye-optic",file:"/images/categories/eye-optic.webp",purpose:"Eye and optical-care category",photographer:"Antoni Shkraba",photoId:6749697,sourceUrl:"https://www.pexels.com/photo/a-man-having-an-eye-examination-6749697/",sourceDimensions:"5485x3657",width:1000,height:720,quality:80},
   {key:"ear-hearing",file:"/images/categories/ear-hearing.webp",purpose:"Ear and hearing-care category",photographer:"kaboompics",photoId:5206951,sourceUrl:"https://www.pexels.com/photo/a-patient-having-ear-examination-5206951/",sourceDimensions:"6720x4480",width:1000,height:720,quality:80},
   {key:"nose-respiratory",file:"/images/categories/nose-respiratory.webp",purpose:"Nose and respiratory-hygiene category",photographer:"Katie Harp",photoId:4998554,sourceUrl:"https://www.pexels.com/photo/white-plastic-bottle-and-face-mask-4998554/",sourceDimensions:"4000x2667",width:1000,height:720,quality:80},
-  {key:"baby-child",file:"/images/categories/baby-child.webp",purpose:"Baby and child care category",photographer:"RDNE Stock project",photoId:6849414,sourceUrl:"https://www.pexels.com/photo/a-person-bathing-a-baby-in-baby-tub-6849414/",sourceDimensions:"5971x3981",width:1000,height:720,quality:80}
+  {key:"baby-child",file:"/images/categories/baby-child.webp",purpose:"Baby and child care category",photographer:"RDNE Stock project",photoId:6849414,sourceUrl:"https://www.pexels.com/photo/a-person-bathing-a-baby-in-baby-tub-6849414/",sourceDimensions:"5971x3981",width:1000,height:720,quality:80},
+  {key:"specialist-doctor",file:"/images/specialist-doctor.webp",purpose:"Specialist page introduction: illustrative image of a Black woman medical professional",photographer:"cottonbro studio",photoId:7578811,sourceUrl:"https://www.pexels.com/photo/smiling-doctor-by-table-7578811/",sourceDimensions:"4480x6720",width:1200,height:960,quality:82}
 ];
 async function main() {
   fs.mkdirSync(categoryDir, {recursive:true});
@@ -29,7 +30,7 @@ async function main() {
     const response = await fetch(source, {headers:{"User-Agent":"Hygienic-Photo-Asset-Build/1.0"}});
     if (!response.ok) throw new Error("Pexels download failed for " + photo.photoId + ": HTTP " + response.status);
     const original = Buffer.from(await response.arrayBuffer());
-    const output = photo.key === "hero" ? path.join(publicDir,"laundry-hero.webp") : path.join(categoryDir,photo.key+".webp");
+    const output = photo.key === "hero" ? path.join(publicDir,"laundry-hero.webp") : photo.key === "specialist-doctor" ? path.join(publicDir,"specialist-doctor.webp") : path.join(categoryDir,photo.key+".webp");
     await sharp(original).rotate().toColourspace("srgb").resize({width:photo.width,height:photo.height,fit:"cover",position:"attention",withoutEnlargement:true}).webp({quality:photo.quality,effort:6,smartSubsample:true}).toFile(output);
     const metadata = await sharp(output).metadata();
     const size = fs.statSync(output).size;

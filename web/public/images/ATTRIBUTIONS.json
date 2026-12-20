@@ -1,6 +1,6 @@
 {
   "collection": "Hygienic application photography",
-  "generatedAt": "2026-12-20",
+  "generatedAt": "2026-12-21",
   "sourcePlatform": "Pexels",
   "license": {
     "name": "Pexels License",
@@ -138,6 +138,16 @@
       "sourceDimensions": "5971x3981",
       "output": "WebP, 1000x720",
       "sizeBytes": 36554
+    },
+    {
+      "file": "/images/specialist-doctor.webp",
+      "purpose": "Specialist page introduction: illustrative image of a Black woman medical professional",
+      "photographer": "cottonbro studio",
+      "sourceUrl": "https://www.pexels.com/photo/smiling-doctor-by-table-7578811/",
+      "pexelsPhotoId": 7578811,
+      "sourceDimensions": "4480x6720",
+      "output": "WebP, 1200x960",
+      "sizeBytes": 42238
     }
   ]
 }
