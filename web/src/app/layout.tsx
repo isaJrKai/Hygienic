@@ -1,6 +1,7 @@
 import type {Metadata} from "next";
 import {Inter} from "next/font/google";
 import "./globals.css";
+import "./photo-assets.css";
 import {SiteHeader,SiteFooter} from "@/components/site-shell";
 const inter=Inter({subsets:["latin"],display:"swap",variable:"--font-inter"});
 export const metadata:Metadata={
