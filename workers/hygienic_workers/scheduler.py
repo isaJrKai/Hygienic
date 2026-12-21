@@ -14,6 +14,7 @@ async def enqueue_scheduled_work(settings: Settings) -> None:
     async with connect(settings.database_url) as conn:
         async with conn.transaction():
             await set_system_context(conn)
+            await conn.execute("SELECT app.prune_api_rate_limit_windows(1000)")
             await conn.execute("SELECT app.enqueue_service_appointment_reminders()")
             if settings.payment_provider_enabled:
                 await conn.execute(
