@@ -91,13 +91,50 @@ async def serve(settings: Settings) -> None:
         log.info("worker stopped name=%s", settings.worker_name)
 
 
+async def process_batch(settings: Settings, max_jobs: int | None = None) -> int:
+    """Run scheduled maintenance and a finite outbox batch for hosted schedulers."""
+    from .scheduler import enqueue_scheduled_work
+
+    await enqueue_scheduled_work(settings)
+    worker = build_worker(settings)
+    processed = await worker.run_batch(max_jobs=max_jobs)
+    log.info(
+        "worker batch complete name=%s processed=%s limit=%s",
+        settings.worker_name,
+        processed,
+        max_jobs or settings.batch_size,
+    )
+    return processed
+
+
 def run() -> None:
+    import argparse
+
+    parser = argparse.ArgumentParser(description="Hygienic background worker")
+    parser.add_argument(
+        "--batch",
+        action="store_true",
+        help="run scheduled maintenance and one bounded outbox batch, then exit",
+    )
+    parser.add_argument(
+        "--max-jobs",
+        type=int,
+        default=None,
+        help="maximum outbox jobs to process in batch mode (1-100)",
+    )
+    args = parser.parse_args()
+    if args.max_jobs is not None and not args.batch:
+        parser.error("--max-jobs can only be used with --batch")
+
     logging.basicConfig(
         level=logging.INFO,
         format="%(asctime)s %(levelname)s %(name)s %(message)s",
     )
     settings = Settings.from_env()
-    asyncio.run(serve(settings))
+    if args.batch:
+        asyncio.run(process_batch(settings, max_jobs=args.max_jobs))
+    else:
+        asyncio.run(serve(settings))
 
 
 if __name__ == "__main__":
