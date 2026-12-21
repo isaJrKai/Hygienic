@@ -6,7 +6,7 @@ use uuid::Uuid;
 
 use crate::{
     app::AppState,
-    appointments::{dto::*, repo},
+    appointments::dto::*,
     auth::context::RequestContext,
     db::{
         idempotency,
