@@ -1,6 +1,6 @@
 /* Hygienic sign-in brand refresh. Hero photograph: Pexels / Atlantic Ambience, pexels.com/photo/kid-washing-hands-on-sink-12932509/. */
 .auth-page{width:min(1180px,calc(100% - 48px));min-height:680px;margin:34px auto 76px;display:grid;grid-template-columns:minmax(0,1.02fr) minmax(0,.98fr);overflow:hidden;border:1px solid #D9E8F2;border-radius:24px;background:#fff;box-shadow:0 18px 54px rgba(12,48,79,.08)}
-.auth-aside{position:relative;min-height:680px;overflow:hidden;isolation:isolate;background-color:#0A4C86;background-image:linear-gradient(180deg,rgba(5,36,72,.04),rgba(5,36,72,.04)),url("https://images.pexels.com/photos/12932509/pexels-photo-12932509.jpeg?auto=compress&dpr=1&h=750&w=1260");background-repeat:no-repeat;background-size:cover;background-position:70% center}
+.auth-aside{position:relative;min-height:680px;overflow:hidden;isolation:isolate;background-color:#0A4C86}
 .auth-aside:after{content:"";position:absolute;inset:0;z-index:-1;width:auto;height:auto;border:0;border-radius:0;box-shadow:none;pointer-events:none;background:linear-gradient(90deg,rgba(3,27,58,.08),transparent 45%,rgba(4,37,76,.08))}
 .auth-aside-accessible{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
 .auth-form-side{display:grid;place-items:center;min-width:0;padding:58px clamp(30px,5.1vw,70px);background:#FCFEFF}
@@ -37,3 +37,10 @@
 @media(max-width:900px){.auth-page{width:min(calc(100% - 36px),760px);grid-template-columns:minmax(0,.88fr) minmax(0,1fr);min-height:620px}.auth-aside{min-height:620px;background-position:70% center}.auth-form-side{padding:42px 30px}.auth-brand-copy strong{font-size:33px}.auth-brand-promise{margin:24px 0 32px;gap:7px;font-size:9px;letter-spacing:1.6px}}
 @media(max-width:680px){.auth-page{width:calc(100% - 28px);margin:18px auto 48px;grid-template-columns:1fr;min-height:0;border-radius:19px}.auth-aside{min-height:320px;background-position:67% center;background-size:cover}.auth-form-side{padding:37px 24px 40px}.auth-card{max-width:440px}.auth-brand-icon{width:54px;height:54px;flex-basis:54px}.auth-brand-icon svg{width:53px;height:53px}.auth-brand-copy strong{font-size:31px}.auth-brand-copy small{font-size:11px}.auth-brand-promise{margin:20px 0 29px}.auth-card h1{font-size:30px}}
 @media(max-width:380px){.auth-aside{min-height:270px}.auth-form-side{padding:32px 18px 34px}.auth-brand{gap:10px}.auth-brand-icon{width:48px;height:48px;flex-basis:48px}.auth-brand-icon svg{width:48px;height:48px}.auth-brand-copy strong{font-size:28px}.auth-brand-copy small{font-size:10px}.auth-brand-promise{font-size:8px;letter-spacing:1.1px}}
+
+.auth-hero-photo{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity .72s ease;will-change:opacity}
+.auth-hero-photo.is-active{opacity:1}
+.auth-photo-credit{position:absolute;z-index:2;left:18px;right:18px;bottom:16px;width:max-content;max-width:calc(100% - 36px);padding:8px 11px;border:1px solid rgba(255,255,255,.22);border-radius:8px;background:rgba(4,28,55,.58);backdrop-filter:blur(10px);color:rgba(255,255,255,.88);font-size:10px;line-height:1.45}
+.auth-photo-credit a{color:#fff;text-decoration:underline;text-underline-offset:2px}
+.auth-photo-credit a:hover{color:#BDE7FF}
+@media(prefers-reduced-motion:reduce){.auth-hero-photo{transition:none}}
