@@ -31,3 +31,15 @@ jobs:
           NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: sb_publishable_16SIQIUC0zbuq3bocFtMeA_Sb8pEsMD
           HYG_API_BASE_URL: https://hygienic-marketplace.onrender.com
           NEXT_PUBLIC_SITE_URL: https://hygienic-web.vercel.app
+      - name: Smoke-test production storefront routes and headers
+        env:
+          NEXT_PUBLIC_SUPABASE_URL: https://rdivhgghjmrgvbyqxlff.supabase.co
+          NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: ${{ secrets.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY || 'sb_publishable_16SIQIUC0zbuq3bocFtMeA_Sb8pEsMD' }}
+          HYG_API_BASE_URL: https://hygienic-marketplace.onrender.com
+          NEXT_PUBLIC_SITE_URL: https://hygienic-web.vercel.app
+          SMOKE_BASE_URL: http://127.0.0.1:3030
+        run: |
+          npm run start -- --hostname 127.0.0.1 --port 3030 > /tmp/hygienic-web.log 2>&1 &
+          server_pid=$!
+          trap 'kill "$server_pid" 2>/dev/null || true; cat /tmp/hygienic-web.log' EXIT
+          npm run test:smoke
