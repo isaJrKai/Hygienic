@@ -561,7 +561,7 @@ CREATE TRIGGER service_offerings_publication_guard
 
 -- Protect provider ownership and review outcomes from self-service changes.
 CREATE OR REPLACE FUNCTION app.protect_service_provider_control_fields() RETURNS trigger
-LANGUAGE plpgsql SET search_path = pg_catalog, app, pg_temp AS $
+LANGUAGE plpgsql SET search_path = pg_catalog, app, pg_temp AS $$
 BEGIN
   IF NOT (app.is_admin() OR app.is_system()) THEN
     IF NEW.owner_user_id IS DISTINCT FROM OLD.owner_user_id THEN
