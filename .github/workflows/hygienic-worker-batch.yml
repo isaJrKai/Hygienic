@@ -15,7 +15,27 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  check-worker-secret:
+    runs-on: ubuntu-24.04
+    outputs:
+      configured: ${{ steps.check.outputs.configured }}
+    steps:
+      - name: Check whether the restricted worker DSN is configured
+        id: check
+        shell: bash
+        env:
+          WORKER_DSN: ${{ secrets.HYGIENIC_WORKER_DATABASE_URL }}
+        run: |
+          if [[ -n "${WORKER_DSN:-}" ]]; then
+            echo "configured=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "configured=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::Worker batch skipped. Add HYGIENIC_WORKER_DATABASE_URL to repository Actions secrets to enable it."
+          fi
+
   process-outbox:
+    needs: check-worker-secret
+    if: needs.check-worker-secret.outputs.configured == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 4
     env:
@@ -31,14 +51,6 @@ jobs:
       NOTIFICATION_PROVIDER_ENABLED: "false"
 
     steps:
-      - name: Check restricted worker DSN is configured
-        shell: bash
-        run: |
-          if [[ -z "${DATABASE_URL:-}" ]]; then
-            echo "::error::Add HYGIENIC_WORKER_DATABASE_URL as a repository Actions secret."
-            exit 1
-          fi
-
       - name: Check out source
         uses: actions/checkout@v4
 
