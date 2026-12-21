@@ -77,6 +77,26 @@ async fn consume(
     Ok(())
 }
 
+fn verify_client_ip_attestation(
+    key: &str,
+    ip: &str,
+    timestamp: i64,
+    signature: &str,
+    now: i64,
+) -> bool {
+    if ip.parse::<IpAddr>().is_err() || (now - timestamp).abs() > 120 {
+        return false;
+    }
+    let Ok(signature) = URL_SAFE_NO_PAD.decode(signature) else {
+        return false;
+    };
+    let Ok(mut mac) = RateLimitMac::new_from_slice(key.as_bytes()) else {
+        return false;
+    };
+    mac.update(format!("{ip}:{timestamp}").as_bytes());
+    mac.verify_slice(&signature).is_ok()
+}
+
 fn attested_client_ip(request: &Request<Body>, state: &AppState) -> Option<String> {
     let key = state.settings.security.proxy_signing_key.as_ref()?;
     let ip = request.headers().get("x-hygienic-client-ip")?.to_str().ok()?.trim();
@@ -96,11 +116,14 @@ fn attested_client_ip(request: &Request<Body>, state: &AppState) -> Option<Strin
         .get("x-hygienic-client-signature")?
         .to_str()
         .ok()?;
-    let signature = URL_SAFE_NO_PAD.decode(signature).ok()?;
-    let mut mac = RateLimitMac::new_from_slice(key.expose_secret().as_bytes()).ok()?;
-    mac.update(format!("{ip}:{timestamp}").as_bytes());
-    mac.verify_slice(&signature).ok()?;
-    Some(ip.to_string())
+    verify_client_ip_attestation(
+        key.expose_secret(),
+        ip,
+        timestamp,
+        signature,
+        Utc::now().timestamp(),
+    )
+    .then(|| ip.to_string())
 }
 
 fn trusted_client_ip(request: &Request<Body>, state: &AppState) -> String {
@@ -265,6 +288,29 @@ mod tests {
             authenticated_route_policy(&Method::POST, "/v1/addresses"),
             ("account-write", 40)
         );
+    }
+
+    #[test]
+    fn signed_client_ip_requires_a_valid_recent_attestation() {
+        let key = "0123456789abcdef".repeat(4);
+        let ip = "203.0.113.42";
+        let timestamp = 1_800_000_000_i64;
+        let mut mac = RateLimitMac::new_from_slice(key.as_bytes()).unwrap();
+        mac.update(format!("{ip}:{timestamp}").as_bytes());
+        let signature = URL_SAFE_NO_PAD.encode(mac.finalize().into_bytes());
+
+        assert!(verify_client_ip_attestation(
+            &key, ip, timestamp, &signature, timestamp + 60
+        ));
+        assert!(!verify_client_ip_attestation(
+            &key, ip, timestamp, &signature, timestamp + 121
+        ));
+        assert!(!verify_client_ip_attestation(
+            &key, "not-an-ip", timestamp, &signature, timestamp
+        ));
+        assert!(!verify_client_ip_attestation(
+            &key, "203.0.113.43", timestamp, &signature, timestamp
+        ));
     }
 
     #[test]
