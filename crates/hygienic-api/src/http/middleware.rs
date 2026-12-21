@@ -65,16 +65,6 @@ async fn consume(
     .fetch_one(&state.pool)
     .await?;
 
-    // The first request in a new window opportunistically prunes expired digests.
-    // The expiry index keeps this bounded; cleanup failure never weakens the limit.
-    if count == 1 {
-        let _ = sqlx::query(
-            "DELETE FROM app.api_rate_limit_windows WHERE expires_at < now()",
-        )
-        .execute(&state.pool)
-        .await;
-    }
-
     if count > limit as i32 {
         return Err(ApiError::RateLimited {
             retry_after_seconds: retry_after.max(1) as u64,
