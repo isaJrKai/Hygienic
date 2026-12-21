@@ -31,9 +31,6 @@ CREATE INDEX service_providers_status_idx
   WHERE deleted_at IS NULL;
 CREATE INDEX service_providers_owner_idx
   ON app.service_providers(owner_user_id);
-CREATE UNIQUE INDEX service_providers_one_individual_per_owner
-  ON app.service_providers(owner_user_id)
-  WHERE provider_kind = 'individual' AND deleted_at IS NULL;
 CREATE TRIGGER service_providers_touch
   BEFORE UPDATE ON app.service_providers
   FOR EACH ROW EXECUTE FUNCTION app.touch_updated_at();
@@ -127,7 +124,7 @@ ALTER TABLE app.specialists
   ADD COLUMN provider_id uuid;
 INSERT INTO app.service_providers (
   id, slug, provider_kind, display_name, summary, description,
-  owner_user_id, status, created_at, updated_at
+  owner_user_id, status, created_at, updated_at, deleted_at
 )
 SELECT
   s.id,
@@ -137,17 +134,18 @@ SELECT
   s.headline,
   s.bio,
   s.user_id,
-  CASE s.status
-    WHEN 'approved' THEN 'approved'::app.service_provider_status
+  CASE
+    WHEN s.deleted_at IS NOT NULL THEN 'closed'::app.service_provider_status
+    WHEN s.status = 'approved' THEN 'approved'::app.service_provider_status
     WHEN 'suspended' THEN 'suspended'::app.service_provider_status
     WHEN 'rejected' THEN 'rejected'::app.service_provider_status
     WHEN 'closed' THEN 'closed'::app.service_provider_status
     ELSE 'pending_review'::app.service_provider_status
   END,
   s.created_at,
-  s.updated_at
+  s.updated_at,
+  s.deleted_at
 FROM app.specialists s
-WHERE s.deleted_at IS NULL
 ON CONFLICT (id) DO NOTHING;
 
 UPDATE app.specialists SET provider_id = id WHERE provider_id IS NULL;
@@ -198,14 +196,14 @@ SELECT
   cs.is_free,
   true,
   CASE
-    WHEN cs.is_active AND s.status = 'approved' THEN 'published'::app.service_offering_status
+    WHEN cs.is_active AND s.status = 'approved' AND s.deleted_at IS NULL THEN 'published'::app.service_offering_status
     WHEN cs.is_active THEN 'draft'::app.service_offering_status
     ELSE 'paused'::app.service_offering_status
   END,
   s.user_id,
   cs.created_at,
   cs.created_at,
-  CASE WHEN cs.is_active AND s.status = 'approved' THEN cs.created_at ELSE NULL END
+  CASE WHEN cs.is_active AND s.status = 'approved' AND s.deleted_at IS NULL THEN cs.created_at ELSE NULL END
 FROM app.consult_services cs
 JOIN app.specialists s ON s.id = cs.specialist_id
 ON CONFLICT (source_consult_service_id) DO NOTHING;
@@ -254,8 +252,9 @@ DECLARE
 BEGIN
   IF TG_OP = 'INSERT' THEN
     NEW.provider_id := NEW.id;
-    v_provider_status := CASE NEW.status
-      WHEN 'approved' THEN 'approved'::app.service_provider_status
+    v_provider_status := CASE
+      WHEN NEW.deleted_at IS NOT NULL THEN 'closed'::app.service_provider_status
+      WHEN NEW.status = 'approved' THEN 'approved'::app.service_provider_status
       WHEN 'suspended' THEN 'suspended'::app.service_provider_status
       WHEN 'rejected' THEN 'rejected'::app.service_provider_status
       WHEN 'closed' THEN 'closed'::app.service_provider_status
@@ -291,8 +290,9 @@ BEGIN
         USING ERRCODE = '42501';
     END IF;
 
-    v_provider_status := CASE NEW.status
-      WHEN 'approved' THEN 'approved'::app.service_provider_status
+    v_provider_status := CASE
+      WHEN NEW.deleted_at IS NOT NULL THEN 'closed'::app.service_provider_status
+      WHEN NEW.status = 'approved' THEN 'approved'::app.service_provider_status
       WHEN 'suspended' THEN 'suspended'::app.service_provider_status
       WHEN 'rejected' THEN 'rejected'::app.service_provider_status
       WHEN 'closed' THEN 'closed'::app.service_provider_status
@@ -304,7 +304,8 @@ BEGIN
            display_name = NEW.display_name,
            summary = NEW.headline,
            description = NEW.bio,
-           status = v_provider_status
+           status = v_provider_status,
+           deleted_at = NEW.deleted_at
      WHERE id = NEW.provider_id;
 
     IF NULLIF(trim(NEW.in_person_address), '') IS NOT NULL THEN
@@ -321,12 +322,12 @@ BEGIN
 
     UPDATE app.service_offerings so
        SET publication_status = CASE
-         WHEN cs.is_active AND NEW.status = 'approved' THEN 'published'::app.service_offering_status
+         WHEN cs.is_active AND NEW.status = 'approved' AND NEW.deleted_at IS NULL THEN 'published'::app.service_offering_status
          WHEN cs.is_active THEN 'draft'::app.service_offering_status
          ELSE 'paused'::app.service_offering_status
        END,
        published_at = CASE
-         WHEN cs.is_active AND NEW.status = 'approved' THEN COALESCE(so.published_at, now())
+         WHEN cs.is_active AND NEW.status = 'approved' AND NEW.deleted_at IS NULL THEN COALESCE(so.published_at, now())
          ELSE NULL
        END
       FROM app.consult_services cs
@@ -337,7 +338,7 @@ BEGIN
   RETURN NEW;
 END $$;
 CREATE TRIGGER specialists_service_provider_bind
-  BEFORE INSERT OR UPDATE OF slug, display_name, headline, bio, status, in_person_address, provider_id
+  BEFORE INSERT OR UPDATE OF slug, display_name, headline, bio, status, in_person_address, provider_id, deleted_at
   ON app.specialists
   FOR EACH ROW EXECUTE FUNCTION app.bind_specialist_service_provider();
 
@@ -572,8 +573,11 @@ BEGIN
     RAISE EXCEPTION 'provider ownership membership changes require an administrator'
       USING ERRCODE = '42501';
   END IF;
-  RETURN CASE WHEN TG_OP = 'DELETE' THEN OLD ELSE NEW END;
-END $$;
+  IF TG_OP = 'DELETE' THEN
+    RETURN OLD;
+  END IF;
+  RETURN NEW;
+END $;
 CREATE TRIGGER service_provider_members_protect_owner
   BEFORE UPDATE OR DELETE ON app.service_provider_members
   FOR EACH ROW EXECUTE FUNCTION app.protect_service_provider_owner_membership();
