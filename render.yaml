@@ -1,6 +1,5 @@
-# Hygienic production runtime.
-# Blueprint first sync must be reviewed before approval; it upgrades the API
-# from Free to a continuously running plan and adds the separate worker.
+# Keep the existing Hygienic API on Render Free.
+# The outbox worker runs in short GitHub Actions batches instead of a paid service.
 services:
   - type: web
     name: hygienic-marketplace
@@ -8,41 +7,8 @@ services:
     branch: main
     runtime: rust
     region: frankfurt
-    plan: 0.5c-512mb
+    plan: free
     buildCommand: cargo build --locked --release -p hygienic-api
     startCommand: ./target/release/hygienic-api
     healthCheckPath: /readyz
     autoDeployTrigger: 'off'
-    maxShutdownDelaySeconds: 60
-
-  - type: worker
-    name: hygienic-worker
-    repo: https://github.com/isaJrKai/Hygienic
-    branch: main
-    runtime: python
-    region: frankfurt
-    plan: 0.5c-512mb
-    rootDir: workers
-    buildCommand: pip install .
-    startCommand: hygienic-worker
-    autoDeployTrigger: off
-    maxShutdownDelaySeconds: 300
-    envVars:
-      - key: DATABASE_URL
-        sync: false
-      - key: WORKER_ALLOW_REMOTE_DB
-        value: "true"
-      - key: WORKER_NAME
-        value: hygienic-worker-1
-      - key: WORKER_POLL_SECONDS
-        value: "2"
-      - key: WORKER_LEASE_SECONDS
-        value: "90"
-      - key: WORKER_MAX_ATTEMPTS
-        value: "12"
-      - key: PAYMENT_PROVIDER_ENABLED
-        value: "false"
-      - key: PAYOUT_PROVIDER_ENABLED
-        value: "false"
-      - key: NOTIFICATION_PROVIDER_ENABLED
-        value: "false"
