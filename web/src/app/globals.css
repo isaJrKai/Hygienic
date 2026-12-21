@@ -425,3 +425,5 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 
 .add-icon-button.button-quiet{background:var(--ice-soft);border:1px solid var(--line);color:var(--navy)}
 .add-icon-button.button-quiet:hover{background:var(--navy);border-color:var(--navy);color:#fff}
+
+.hero-specialist-link{display:inline-flex;align-items:center;gap:6px;margin-top:15px;color:var(--water);font-size:12px;font-weight:750;text-underline-offset:4px}.hero-specialist-link:hover{text-decoration:underline}.specialist-card{display:block;color:inherit;text-decoration:none;transition:transform .2s,border-color .2s,box-shadow .2s}.specialist-card:hover{transform:translateY(-2px);border-color:#b8c8d2;box-shadow:0 12px 26px rgba(20,43,60,.07)}.specialist-card-action{display:inline-flex;align-items:center;gap:5px;margin-top:8px;color:var(--water);font-size:10px;font-weight:800}

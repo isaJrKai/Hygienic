@@ -1,4 +1,5 @@
 "use client";
+import Link from "next/link";
 import {useEffect,useMemo,useState} from "react";
 import {useRouter} from "next/navigation";
 import type {PublicService} from "@/lib/api";
@@ -16,7 +17,7 @@ export function BookConsultation({specialistId,service}:{specialistId:string;ser
  {loading?<p className="care-muted">Checking available times…</p>:slots.length?<div className="slot-grid">{slots.map(slot=><Button key={slot.slot_start} type="button" variant="outline" className={"slot-choice"+(selected===slot.slot_start?" selected":"")} aria-pressed={selected===slot.slot_start} onClick={()=>setSelected(slot.slot_start)}>{slotLabel(slot.slot_start)}</Button>)}</div>:<p className="care-muted">{error?"We could not load availability.": "No available times for this date. Try another day."}</p>}
  <label className="booking-label">What would you like support with?<textarea rows={3} minLength={5} maxLength={3000} value={reason} onChange={e=>setReason(e.target.value)} placeholder="Share a little context for the specialist. Keep it relevant to this appointment."/></label>
  <label className="age-confirm"><input type="checkbox" checked={ageConfirmed} onChange={e=>setAgeConfirmed(e.target.checked)}/><span>I confirm that I am 18 or older, or will provide appropriate guardian details where required.</span></label>
- {error&&<p className="form-error" role="alert">{error}</p>}{done&&<p className="form-notice" role="status">{done}</p>}
+ {error&&<p className="form-error" role="alert">{error}</p>}{done&&<><p className="form-notice" role="status">{done}</p><Link className="text-link" href="/account/consultations">View your appointments</Link></>}
  <Button type="button" className="button-wide" loading={busy} loadingLabel="Confirming appointment" disabled={loading||!selected||reason.trim().length<5} onClick={book}>Confirm free appointment</Button>
  </div>;
 }
