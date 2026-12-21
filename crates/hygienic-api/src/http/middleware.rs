@@ -7,6 +7,8 @@ use axum::{
     middleware::Next,
     response::{IntoResponse, Response},
 };
+use base64::{engine::general_purpose::URL_SAFE_NO_PAD, Engine};
+use chrono::Utc;
 use hmac::{Hmac, Mac};
 use secrecy::ExposeSecret;
 use sha2::Sha256;
@@ -75,26 +77,48 @@ async fn consume(
     Ok(())
 }
 
-fn trusted_client_ip(request: &Request<Body>) -> String {
-    // Render terminates public traffic through Cloudflare. Prefer Cloudflare's
-    // client-IP header; only accept syntactically valid IP addresses.
-    if let Some(value) = request
+fn attested_client_ip(request: &Request<Body>, state: &AppState) -> Option<String> {
+    let key = state.settings.security.proxy_signing_key.as_ref()?;
+    let ip = request.headers().get("x-hygienic-client-ip")?.to_str().ok()?.trim();
+    ip.parse::<IpAddr>().ok()?;
+    let timestamp = request
         .headers()
-        .get("cf-connecting-ip")
-        .and_then(|value| value.to_str().ok())
-        .and_then(|value| value.trim().parse::<IpAddr>().ok())
-    {
-        return value.to_string();
+        .get("x-hygienic-client-timestamp")?
+        .to_str()
+        .ok()?
+        .parse::<i64>()
+        .ok()?;
+    if (Utc::now().timestamp() - timestamp).abs() > 120 {
+        return None;
+    }
+    let signature = request
+        .headers()
+        .get("x-hygienic-client-signature")?
+        .to_str()
+        .ok()?;
+    let signature = URL_SAFE_NO_PAD.decode(signature).ok()?;
+    let mut mac = RateLimitMac::new_from_slice(key.expose_secret().as_bytes()).ok()?;
+    mac.update(format!("{ip}:{timestamp}").as_bytes());
+    mac.verify_slice(&signature).ok()?;
+    Some(ip.to_string())
+}
+
+fn trusted_client_ip(request: &Request<Body>, state: &AppState) -> String {
+    if let Some(ip) = attested_client_ip(request, state) {
+        return ip;
     }
 
-    // Render documents the first X-Forwarded-For address as the client address.
-    // Never use the rightmost value: it can be an appended proxy hop.
+    // Render appends the address of the peer connecting to its ingress proxy
+    // to X-Forwarded-For. The right-most syntactically valid address therefore
+    // wins over caller-supplied entries. Browser traffic arriving via Vercel
+    // carries a signed end-user address above; direct API traffic uses this hop.
     request
         .headers()
         .get(header::X_FORWARDED_FOR)
         .and_then(|value| value.to_str().ok())
-        .and_then(|value| value.split(',').next())
-        .and_then(|value| value.trim().parse::<IpAddr>().ok())
+        .and_then(|value| value.split(',').rev().find_map(|candidate| {
+            candidate.trim().parse::<IpAddr>().ok()
+        }))
         .map(|value| value.to_string())
         .unwrap_or_else(|| "unresolved-client".to_string())
 }
@@ -126,7 +150,7 @@ pub async fn anonymous_rate_limit(
         return next.run(request).await;
     }
 
-    let client_ip = trusted_client_ip(&request);
+    let client_ip = trusted_client_ip(&request, &state);
     let (route_bucket, route_limit) =
         anonymous_route_policy(request.method(), path);
 
