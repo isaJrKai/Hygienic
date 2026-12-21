@@ -88,6 +88,14 @@ pub fn build_router(settings: Settings, pool: PgPool) -> Router {
             get(service_providers::my_providers),
         )
         .route(
+            "/v1/service-providers/setup",
+            post(service_providers::create_workspace),
+        )
+        .route(
+            "/v1/service-providers/:provider_id/workspace",
+            get(service_providers::workspace_profile),
+        )
+        .route(
             "/v1/service-providers/by-slug/:slug",
             get(service_providers::public_profile),
         )

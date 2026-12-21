@@ -169,6 +169,17 @@ pub struct ServiceOfferingDto {
 }
 
 #[derive(Debug, Serialize)]
+#[derive(Debug, Deserialize, Validate)]
+pub struct CreateServiceProviderWorkspaceRequest {
+    #[validate(nested)]
+    pub provider: CreateServiceProviderRequest,
+    #[validate(nested)]
+    pub location: CreateServiceProviderLocationRequest,
+    #[validate(nested)]
+    pub offering: CreateServiceOfferingRequest,
+    pub availability: Vec<crate::appointments::dto::AvailabilityRuleInput>,
+}
+
 pub struct ServiceProviderProfileDto {
     pub provider: ServiceProviderDto,
     pub locations: Vec<ServiceProviderLocationDto>,

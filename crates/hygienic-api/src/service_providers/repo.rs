@@ -177,6 +177,60 @@ pub async fn list_my_providers(
     Ok(rows)
 }
 
+pub async fn get_workspace_profile(
+    tx: &mut Transaction<'_, Postgres>,
+    provider_id: Uuid,
+) -> Result<Option<ServiceProviderProfileDto>, ApiError> {
+    let provider = sqlx::query_as::<_, ServiceProviderDto>(&format!(
+        "{} WHERE id = $1 AND deleted_at IS NULL AND app.is_service_provider_member(id)",
+        provider_select()
+    ))
+    .bind(provider_id)
+    .fetch_optional(&mut **tx)
+    .await?;
+
+    let Some(provider) = provider else {
+        return Ok(None);
+    };
+
+    let locations = sqlx::query_as::<_, ServiceProviderLocationDto>(
+        r#"
+        SELECT id, provider_id, slug::text AS slug, name, address_line,
+               area, district, region, country_code, latitude, longitude,
+               public_phone_e164, timezone, is_primary
+          FROM app.service_provider_locations
+         WHERE provider_id = $1 AND is_active
+         ORDER BY is_primary DESC, name
+        "#,
+    )
+    .bind(provider_id)
+    .fetch_all(&mut **tx)
+    .await?;
+
+    let offerings = sqlx::query_as::<_, ServiceOfferingDto>(
+        r#"
+        SELECT id, provider_id, location_id, slug::text AS slug, title,
+               offering_kind::text AS offering_kind, summary, description,
+               delivery_mode::text AS delivery_mode, duration_minutes,
+               price_ugx, is_free, requires_booking, booking_confirmation_mode, capacity,
+               publication_status::text AS publication_status, published_at
+          FROM app.service_offerings
+         WHERE provider_id = $1
+           AND source_consult_service_id IS NULL
+         ORDER BY title
+        "#,
+    )
+    .bind(provider_id)
+    .fetch_all(&mut **tx)
+    .await?;
+
+    Ok(Some(ServiceProviderProfileDto {
+        provider,
+        locations,
+        offerings,
+    }))
+}
+
 pub async fn get_public_profile(
     pool: &sqlx::PgPool,
     slug: &str,

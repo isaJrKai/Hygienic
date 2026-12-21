@@ -30,6 +30,47 @@ pub async fn create_provider(
     Ok(Json(ApiOk::new(provider)))
 }
 
+pub async fn create_workspace(
+    State(state): State<AppState>,
+    Authenticated(ctx): Authenticated,
+    Json(payload): Json<CreateServiceProviderWorkspaceRequest>,
+) -> Result<Json<ApiOk<ServiceProviderProfileDto>>, ApiError> {
+    payload.validate()?;
+    if payload.availability.is_empty() {
+        return Err(ApiError::Validation(
+            "add at least one weekly availability window before submitting".to_string(),
+        ));
+    }
+
+    let mut tx = state.pool.begin().await?;
+    let ctx = enrich_user_context(&mut tx, &ctx).await?;
+    set_request_context(&mut tx, &ctx).await?;
+
+    let provider = repo::create_provider(&mut tx, &ctx, payload.provider).await?;
+    let location = repo::create_location(&mut tx, &ctx, provider.id, payload.location).await?;
+    let mut offering_request = payload.offering;
+    offering_request.location_id = Some(location.id);
+    let offering = repo::create_offering(&mut tx, &ctx, provider.id, offering_request).await?;
+
+    repo::replace_availability(
+        &mut tx,
+        &ctx,
+        offering.id,
+        ReplaceAvailabilityRequest {
+            member_user_id: None,
+            rules: payload.availability,
+        },
+    )
+    .await?;
+
+    tx.commit().await?;
+    Ok(Json(ApiOk::new(ServiceProviderProfileDto {
+        provider,
+        locations: vec![location],
+        offerings: vec![offering],
+    })))
+}
+
 pub async fn my_providers(
     State(state): State<AppState>,
     Authenticated(ctx): Authenticated,
@@ -40,6 +81,21 @@ pub async fn my_providers(
     let providers = repo::list_my_providers(&mut tx, &ctx).await?;
     tx.commit().await?;
     Ok(Json(ApiOk::new(providers)))
+}
+
+pub async fn workspace_profile(
+    State(state): State<AppState>,
+    Authenticated(ctx): Authenticated,
+    Path(provider_id): Path<Uuid>,
+) -> Result<Json<ApiOk<ServiceProviderProfileDto>>, ApiError> {
+    let mut tx = state.pool.begin().await?;
+    let ctx = enrich_user_context(&mut tx, &ctx).await?;
+    set_request_context(&mut tx, &ctx).await?;
+    let profile = repo::get_workspace_profile(&mut tx, provider_id)
+        .await?
+        .ok_or(ApiError::NotFound)?;
+    tx.commit().await?;
+    Ok(Json(ApiOk::new(profile)))
 }
 
 pub async fn public_profile(
