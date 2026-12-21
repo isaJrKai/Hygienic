@@ -11,6 +11,7 @@ from typing import Any
 from .config import Settings
 from .db import connect, set_system_context
 from .errors import PermanentJobError
+from .lifecycle import pause_or_stop
 
 log = logging.getLogger("hygienic.workers.outbox")
 Handler = Callable[[dict[str, Any]], Awaitable[None]]
@@ -143,8 +144,10 @@ class OutboxWorker:
             await self.fail(job, exc)
         return True
 
-    async def run_forever(self) -> None:
-        while True:
+    async def run_forever(self, stop_event: asyncio.Event | None = None) -> None:
+        while stop_event is None or not stop_event.is_set():
             did_work = await self.run_once()
-            if not did_work:
-                await asyncio.sleep(self.settings.poll_seconds)
+            if not did_work and await pause_or_stop(
+                stop_event, self.settings.poll_seconds
+            ):
+                return
