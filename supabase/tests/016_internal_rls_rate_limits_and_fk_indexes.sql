@@ -140,10 +140,10 @@ BEGIN
   )
   SELECT count(*) INTO v_count
     FROM (
-      SELECT tablename, action
+      SELECT tablename, expanded.action
         FROM actions
-        CROSS JOIN LATERAL unnest(commands) AS action
-       GROUP BY tablename, action
+        CROSS JOIN LATERAL unnest(commands) AS expanded(action)
+       GROUP BY tablename, expanded.action
       HAVING count(*) > 1
     ) AS overlapping;
 
