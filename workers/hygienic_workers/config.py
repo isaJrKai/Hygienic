@@ -47,7 +47,7 @@ class Settings:
         parsed = urlparse(database_url)
         if parsed.scheme not in {"postgres", "postgresql"}:
             raise ValueError("DATABASE_URL must be a PostgreSQL URL")
-        worker_user = parsed.username
+        worker_user = parsed.username or ""
         direct_worker_role = worker_user == "hygienic_worker"
         pooled_worker_role = (
             worker_user.startswith("hygienic_worker.")
