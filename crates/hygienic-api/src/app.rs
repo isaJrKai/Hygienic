@@ -278,7 +278,11 @@ pub fn build_router(settings: Settings, pool: PgPool) -> Router {
             "/v1/admin/payout-destination-changes/:change_id",
             post(admin::decide_payout_destination),
         )
-        .with_state(state)
+        .with_state(state.clone())
+        .layer(axum::middleware::from_fn_with_state(
+            state,
+            crate::http::middleware::anonymous_rate_limit,
+        ))
         .layer(CompressionLayer::new())
         .layer(SetSensitiveRequestHeadersLayer::new([
             header::AUTHORIZATION,
