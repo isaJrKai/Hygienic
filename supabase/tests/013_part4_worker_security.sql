@@ -156,6 +156,17 @@ BEGIN
     RAISE EXCEPTION 'worker must not read API rate-limit client buckets';
   END IF;
 
+  IF NOT has_function_privilege(
+       current_user, 'app.prune_api_rate_limit_windows(integer)', 'EXECUTE'
+     ) THEN
+    RAISE EXCEPTION 'worker must be allowed to run bounded rate-limit expiry cleanup';
+  END IF;
+  IF has_function_privilege(
+       'hygienic_app', 'app.prune_api_rate_limit_windows(integer)', 'EXECUTE'
+     ) THEN
+    RAISE EXCEPTION 'request API role must not run worker-only rate-limit cleanup';
+  END IF;
+
   IF (SELECT count(*) FROM app.platform_settings) < 1
      OR (SELECT count(*) FROM app.categories) < 1
      OR (SELECT count(*) FROM app.hygiene_domains) < 1
