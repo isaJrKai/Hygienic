@@ -3,7 +3,7 @@ use crate::{
     cart::dto::{CartDto, CartItemDto},
     error::ApiError,
 };
-use sqlx::{Postgres, Transaction};
+use sqlx::{Postgres, Row, Transaction};
 use uuid::Uuid;
 
 pub async fn get_or_create_cart(
