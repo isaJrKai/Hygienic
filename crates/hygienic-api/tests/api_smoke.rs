@@ -14,9 +14,8 @@ use tower::ServiceExt;
 use url::Url;
 
 fn test_database_url() -> String {
-    std::env::var("DATABASE_URL").unwrap_or_else(|_| {
-        "postgresql://hygienic_app:test@127.0.0.1:54322/postgres".to_owned()
-    })
+    std::env::var("DATABASE_URL")
+        .unwrap_or_else(|_| "postgresql://hygienic_app:test@127.0.0.1:54322/postgres".to_owned())
 }
 
 fn test_settings() -> Settings {
