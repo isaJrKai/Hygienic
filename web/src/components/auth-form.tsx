@@ -2,67 +2,90 @@
 
 import {useState} from "react";
 import Link from "next/link";
-import {useSearchParams} from "next/navigation";
+import {useRouter,useSearchParams} from "next/navigation";
 import {ArrowRight,Mail,ShieldCheck} from "lucide-react";
 import {createClient} from "@/lib/supabase/client";
 import {Button} from "@/components/ui/button";
 import {WasherMark} from "@/components/washer-mark";
 
-const PRODUCTION_SITE_URL="https://hygienic-web.vercel.app";
-
-function getSafeNextPath(next:string|null,siteUrl:string){
+function getSafeNextPath(next:string|null){
  if(!next||!next.startsWith("/")||next.startsWith("//"))return "/account";
  try{
-  const destination=new URL(next,siteUrl);
-  if(destination.origin===new URL(siteUrl).origin){
+  const destination=new URL(next,window.location.origin);
+  if(destination.origin===window.location.origin){
    return destination.pathname+destination.search+destination.hash;
   }
  }catch{/* Fall through to the account page. */}
  return "/account";
 }
 
-function getAuthRedirectUrl(next:string|null){
- const configuredSiteUrl=process.env.NEXT_PUBLIC_SITE_URL?.trim();
- const siteUrl=configuredSiteUrl?.startsWith("https://")
-  ? configuredSiteUrl.replace(/\/+$/, "")
-  : PRODUCTION_SITE_URL;
- const redirect=new URL("/auth/confirm",siteUrl);
- redirect.searchParams.set("next",getSafeNextPath(next,siteUrl));
- return redirect.toString();
+function getFriendlyAuthError(error:unknown,fallback:string){
+ const message=error instanceof Error?error.message:"";
+ if(/rate limit|too many|429/i.test(message)){
+  return "Too many codes have been requested. Please wait a little while before trying again.";
+ }
+ if(/email address not authorized/i.test(message)){
+  return "Email delivery is not configured for this address yet. Please contact Hygienic support.";
+ }
+ if(/otp|token|expired|invalid/i.test(message)){
+  return "That code is incorrect or has expired. Check the latest email or request a new code.";
+ }
+ return message||fallback;
 }
 
 export function AuthForm(){
  const params=useSearchParams();
+ const router=useRouter();
  const [email,setEmail]=useState("");
- const [step,setStep]=useState<"email"|"sent">("email");
+ const [code,setCode]=useState("");
+ const [step,setStep]=useState<"email"|"code">("email");
  const [busy,setBusy]=useState(false);
  const [notice,setNotice]=useState("");
  const [error,setError]=useState(
   params.get("error")==="auth_callback"
-   ? "That sign-in link could not be completed. Please request a fresh link."
+   ? "That sign-in attempt could not be completed. Please request a new code."
    : ""
  );
 
- async function requestLink(event:React.FormEvent<HTMLFormElement>){
-  event.preventDefault();
+ async function sendCode(event?:React.FormEvent<HTMLFormElement>){
+  event?.preventDefault();
+  const normalizedEmail=email.trim();
+  if(!normalizedEmail)return;
   setBusy(true);setError("");setNotice("");
   try{
    const supabase=createClient();
    const {error}=await supabase.auth.signInWithOtp({
-    email:email.trim(),
-    options:{
-     shouldCreateUser:true,
-     emailRedirectTo:getAuthRedirectUrl(params.get("next"))
-    }
+    email:normalizedEmail,
+    options:{shouldCreateUser:true}
    });
    if(error)throw error;
-   setStep("sent");
-   setNotice("We sent a secure sign-in link to "+email.trim()+". Open it on this device to finish signing in.");
+   setCode("");
+   setStep("code");
+   setNotice("We sent a six-digit sign-in code to "+normalizedEmail+". Enter it below to continue.");
   }catch(err){
-   const message=err instanceof Error?err.message:"We couldn't send your sign-in link. Please try again.";
-   setError(/rate limit|429|too many/i.test(message)
-    ?"Too many sign-in emails have been requested. Please wait before trying again."
-    :message);
+   setError(getFriendlyAuthError(err,"We couldn't send your sign-in code. Please try again."));
+  }finally{
+   setBusy(false);
+  }
+ }
+
+ async function verifyCode(event:React.FormEvent<HTMLFormElement>){
+  event.preventDefault();
+  if(code.length!==6||busy)return;
+  setBusy(true);setError("");setNotice("");
+  try{
+   const supabase=createClient();
+   const {data,error}=await supabase.auth.verifyOtp({
+    email:email.trim(),
+    token:code,
+    type:"email"
+   });
+   if(error)throw error;
+   if(!data.session)throw new Error("The sign-in session could not be established. Request a new code.");
+   router.replace(getSafeNextPath(params.get("next")));
+   router.refresh();
+  }catch(err){
+   setError(getFriendlyAuthError(err,"We couldn't verify that code. Please try again."));
   }finally{
    setBusy(false);
   }
@@ -77,31 +100,57 @@ export function AuthForm(){
 
   <div className="auth-heading">
    <p className="eyebrow">YOUR HYGIENIC ACCOUNT</p>
-   <h1>{step==="email"?"Sign in to your account":"Check your email."}</h1>
-   <p className="auth-copy">{step==="email"?"Get started with Hygienic. Sign in or create an account with your email.":"We sent a secure sign-in link to "+email+". Open it on this device to finish signing in."}</p>
+   <h1>{step==="email"?"Sign in to your account":"Enter your sign-in code."}</h1>
+   <p className="auth-copy">{step==="email"
+    ?"Get started with Hygienic. Sign in or create an account with your email."
+    :"Enter the six-digit code we sent to "+email+". No link to open and no password to remember."}</p>
   </div>
 
   {step==="email"
-   ?<form className="form-stack auth-form-stack" onSubmit={requestLink}>
+   ?<form className="form-stack auth-form-stack" onSubmit={sendCode}>
      <label htmlFor="email">Email address</label>
      <div className="auth-input-wrap">
       <Mail size={19} strokeWidth={1.8} aria-hidden="true"/>
       <input id="email" type="email" autoComplete="email" required value={email} onChange={e=>setEmail(e.target.value)} placeholder="Enter your email address"/>
      </div>
-     <Button className="button-wide auth-submit" loading={busy} loadingLabel="Sending sign-in link" endIcon={<ArrowRight size={18} aria-hidden="true"/>}>Send Magic Link</Button>
+     <Button className="button-wide auth-submit" type="submit" loading={busy} loadingLabel="Sending code" endIcon={<ArrowRight size={18} aria-hidden="true"/>}>Send sign-in code</Button>
     </form>
    :<div className="form-stack auth-form-stack">
-     <p className="form-notice" role="status">Check your inbox and spam folder. Use the newest email; older links may have expired.</p>
-     <Button variant="quiet" type="button" onClick={()=>{setStep("email");setNotice("");setError("");}}>Use a different email</Button>
+     <form className="form-stack auth-form-stack" onSubmit={verifyCode}>
+      <label htmlFor="email-otp">Six-digit verification code</label>
+      <div className="auth-input-wrap">
+       <ShieldCheck size={19} strokeWidth={1.8} aria-hidden="true"/>
+       <input
+        id="email-otp"
+        name="token"
+        type="text"
+        inputMode="numeric"
+        autoComplete="one-time-code"
+        pattern="[0-9]{6}"
+        maxLength={6}
+        required
+        value={code}
+        onChange={e=>setCode(e.target.value.replace(/\D/g,"").slice(0,6))}
+        placeholder="Enter 6-digit code"
+        aria-describedby="otp-help"
+       />
+      </div>
+      <p id="otp-help" className="form-notice" role="status">Check your inbox and spam folder. The newest code is the one to use.</p>
+      <Button className="button-wide auth-submit" type="submit" loading={busy} loadingLabel="Verifying code" disabled={code.length!==6} endIcon={<ArrowRight size={18} aria-hidden="true"/>}>Verify and sign in</Button>
+     </form>
+     <div className="form-button-group">
+      <Button variant="quiet" type="button" loading={busy} onClick={()=>sendCode()}>Resend code</Button>
+      <Button variant="quiet" type="button" disabled={busy} onClick={()=>{setStep("email");setCode("");setNotice("");setError("");}}>Use a different email</Button>
+     </div>
     </div>}
 
-  {notice&&step==="email"&&<p className="form-notice" role="status">{notice}</p>}
+  {notice&&<p className="form-notice" role="status">{notice}</p>}
   {error&&<p className="form-error" role="alert">{error}</p>}
 
-  <div className="auth-divider" aria-hidden="true"><span/>or<span/></div>
+  <div className="auth-divider" aria-hidden="true"><span/>secure email verification<span/></div>
   <div className="auth-security-note">
    <ShieldCheck size={25} strokeWidth={1.8} aria-hidden="true"/>
-   <p>We’ll send you a secure link to sign in — no password needed.</p>
+   <p>Your one-time code verifies your email without opening a sign-in link.</p>
   </div>
   <p className="auth-footnote">Browse Hygienic without an account. Your account keeps orders, saved care and consultations together.</p>
   <Link href="/discover" className="auth-browse-link">Continue browsing <ArrowRight size={15} aria-hidden="true"/></Link>
