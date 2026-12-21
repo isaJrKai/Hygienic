@@ -1,8 +1,18 @@
 import type {Metadata} from "next";
 import {Suspense} from "react";
 import {AuthForm} from "@/components/auth-form";
-import {ButtonLink} from "@/components/ui/button";
-import {ArrowUpRight} from "lucide-react";
-import {WasherMark} from "@/components/washer-mark";
+
 export const metadata:Metadata={title:"Sign in"};
-export default function SignInPage(){return <div className="auth-page"><div className="auth-aside"><span className="auth-aside-mark"><WasherMark/></span><p className="eyebrow">HYGIENIC, YOUR WAY</p><h2>Everyday care,<br/><em>all in one place.</em></h2><p>Keep your orders, saved care and conversations together.</p><ButtonLink href="/discover" variant="quiet" size="sm" endIcon={<ArrowUpRight size={15}/>}>Continue browsing</ButtonLink></div><div className="auth-form-side"><Suspense fallback={<div className="auth-card">Preparing your sign-in…</div>}><AuthForm/></Suspense></div></div>;}
+
+export default function SignInPage(){
+  return <div className="auth-page">
+    <section className="auth-aside" role="img" aria-label="Blue laundry storefront-inspired artwork with bold WASH lettering and a front-loading washing machine">
+      <span className="auth-aside-accessible">Clean clothes. Healthier you. Wash smart. Live better.</span>
+    </section>
+    <section className="auth-form-side" aria-label="Sign in to Hygienic">
+      <Suspense fallback={<div className="auth-card">Preparing your sign-in…</div>}>
+        <AuthForm/>
+      </Suspense>
+    </section>
+  </div>;
+}
