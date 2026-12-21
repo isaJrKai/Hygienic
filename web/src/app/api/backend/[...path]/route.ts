@@ -15,7 +15,7 @@ function addSignedClientIp(request:NextRequest,headers:Headers):void{
  const ip=raw?.trim();
  if(!ip||isIP(ip)===0)return;
  const timestamp=String(Math.floor(Date.now()/1000));
- const signature=createHmac("sha256",key).update(`${ip}:${timestamp}`).digest("base64url");
+ const signature=createHmac("sha256",key).update(`hygienic:proxy-ip:v1:${ip}:${timestamp}`).digest("base64url");
  headers.set("x-hygienic-client-ip",ip);
  headers.set("x-hygienic-client-timestamp",timestamp);
  headers.set("x-hygienic-client-signature",signature);
