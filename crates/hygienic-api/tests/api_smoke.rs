@@ -39,6 +39,7 @@ fn test_settings() -> Settings {
             jwt_issuer: None,
         },
         security: SecuritySettings {
+            proxy_signing_key: None,
             idempotency_ttl_hours: 24,
             quote_ttl_minutes: 10,
             pending_payment_expiry_minutes: 15,

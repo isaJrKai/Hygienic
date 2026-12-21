@@ -72,8 +72,9 @@ BEGIN
 
   IF has_table_privilege('anon','app.api_rate_limit_windows','SELECT')
      OR has_table_privilege('authenticated','app.api_rate_limit_windows','SELECT')
-     OR has_table_privilege('hygienic_worker','app.api_rate_limit_windows','SELECT') THEN
-    RAISE EXCEPTION 'rate-limit windows must remain private to the API role';
+     OR has_table_privilege('hygienic_worker','app.api_rate_limit_windows','SELECT')
+     OR has_table_privilege('hygienic_app','app.api_rate_limit_windows','DELETE') THEN
+    RAISE EXCEPTION 'rate-limit windows must remain private, and API role must not delete buckets';
   END IF;
 
   INSERT INTO app.api_rate_limit_windows
@@ -94,9 +95,6 @@ BEGIN
   IF v_count <> 2 THEN
     RAISE EXCEPTION 'API role rate-limit atomic counter did not work';
   END IF;
-
-  DELETE FROM app.api_rate_limit_windows
-   WHERE bucket = 'test.rate-limit' AND bucket_key = v_key;
 
   SELECT count(*) INTO v_count
     FROM pg_indexes
