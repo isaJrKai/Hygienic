@@ -168,7 +168,7 @@ SELECT
   s.provider_id, 'primary', 'Primary location', s.in_person_address,
   'UG', 'Africa/Kampala', true
 FROM app.specialists s
-WHERE NULLIF(trim(s.in_person_address), '') IS NOT NULL
+WHERE char_length(trim(s.in_person_address)) BETWEEN 3 AND 300
 ON CONFLICT (provider_id, slug) DO NOTHING;
 
 -- Mirror existing consultation services into the shared public offering catalogue.
@@ -185,7 +185,7 @@ SELECT
    WHERE l.provider_id = s.provider_id AND l.is_primary
    ORDER BY l.created_at LIMIT 1),
   cs.id,
-  ('consultation-' || substr(cs.id::text, 1, 8)),
+  ('consultation-' || replace(cs.id::text, '-', '')),
   cs.title,
   'appointment'::app.service_offering_kind,
   left(cs.description, 240),
@@ -210,7 +210,7 @@ ON CONFLICT (source_consult_service_id) DO NOTHING;
 
 -- RLS helper functions use a fixed search path and bypass membership-table RLS internally.
 CREATE OR REPLACE FUNCTION app.is_service_provider_member(p_provider_id uuid) RETURNS boolean
-LANGUAGE sql STABLE SECURITY DEFINER SET search_path = app, pg_temp AS $$
+LANGUAGE sql STABLE SECURITY DEFINER SET search_path = pg_catalog, app, pg_temp AS $$
   SELECT EXISTS (
     SELECT 1
     FROM app.service_provider_members m
@@ -221,7 +221,7 @@ LANGUAGE sql STABLE SECURITY DEFINER SET search_path = app, pg_temp AS $$
 $$;
 
 CREATE OR REPLACE FUNCTION app.can_manage_service_provider(p_provider_id uuid) RETURNS boolean
-LANGUAGE sql STABLE SECURITY DEFINER SET search_path = app, pg_temp AS $$
+LANGUAGE sql STABLE SECURITY DEFINER SET search_path = pg_catalog, app, pg_temp AS $$
   SELECT app.is_admin() OR app.is_system() OR EXISTS (
     SELECT 1
     FROM app.service_provider_members m
@@ -233,7 +233,7 @@ LANGUAGE sql STABLE SECURITY DEFINER SET search_path = app, pg_temp AS $$
 $$;
 
 CREATE OR REPLACE FUNCTION app.can_admin_service_provider(p_provider_id uuid) RETURNS boolean
-LANGUAGE sql STABLE SECURITY DEFINER SET search_path = app, pg_temp AS $$
+LANGUAGE sql STABLE SECURITY DEFINER SET search_path = pg_catalog, app, pg_temp AS $$
   SELECT app.is_admin() OR app.is_system() OR EXISTS (
     SELECT 1
     FROM app.service_provider_members m
@@ -246,7 +246,7 @@ $$;
 
 -- A specialist profile and its shared provider identity must stay aligned.
 CREATE OR REPLACE FUNCTION app.bind_specialist_service_provider() RETURNS trigger
-LANGUAGE plpgsql SECURITY DEFINER SET search_path = app, pg_temp AS $$
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog, app, pg_temp AS $$
 DECLARE
   v_provider_status app.service_provider_status;
 BEGIN
@@ -273,7 +273,7 @@ BEGIN
     INSERT INTO app.service_provider_members(provider_id, user_id, member_role, status)
     VALUES (NEW.id, NEW.user_id, 'owner', 'active');
 
-    IF NULLIF(trim(NEW.in_person_address), '') IS NOT NULL THEN
+    IF char_length(trim(NEW.in_person_address)) BETWEEN 3 AND 300 THEN
       INSERT INTO app.service_provider_locations (
         provider_id, slug, name, address_line, country_code, timezone, is_primary
       )
@@ -308,7 +308,7 @@ BEGIN
            deleted_at = NEW.deleted_at
      WHERE id = NEW.provider_id;
 
-    IF NULLIF(trim(NEW.in_person_address), '') IS NOT NULL THEN
+    IF char_length(trim(NEW.in_person_address)) BETWEEN 3 AND 300 THEN
       INSERT INTO app.service_provider_locations (
         provider_id, slug, name, address_line, country_code, timezone, is_primary
       )
@@ -343,7 +343,7 @@ CREATE TRIGGER specialists_service_provider_bind
   FOR EACH ROW EXECUTE FUNCTION app.bind_specialist_service_provider();
 
 CREATE OR REPLACE FUNCTION app.sync_consult_service_offering() RETURNS trigger
-LANGUAGE plpgsql SECURITY DEFINER SET search_path = app, pg_temp AS $$
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog, app, pg_temp AS $$
 DECLARE
   v_provider_id uuid;
   v_owner_user_id uuid;
@@ -385,7 +385,7 @@ BEGIN
       WHERE l.provider_id = v_provider_id AND l.is_primary
       ORDER BY l.created_at LIMIT 1),
     NEW.id,
-    ('consultation-' || substr(NEW.id::text, 1, 8)),
+    ('consultation-' || replace(NEW.id::text, '-', '')),
     NEW.title,
     'appointment',
     left(NEW.description, 240),
@@ -540,7 +540,7 @@ WITH CHECK (
 );
 
 CREATE OR REPLACE FUNCTION app.guard_service_offering_publication() RETURNS trigger
-LANGUAGE plpgsql SECURITY DEFINER SET search_path = app, pg_temp AS $pub$
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog, app, pg_temp AS $pub$
 BEGIN
   IF NEW.publication_status = 'published'
      AND NOT EXISTS (
@@ -561,7 +561,7 @@ CREATE TRIGGER service_offerings_publication_guard
 
 -- Protect provider ownership and review outcomes from self-service changes.
 CREATE OR REPLACE FUNCTION app.protect_service_provider_control_fields() RETURNS trigger
-LANGUAGE plpgsql AS $$
+LANGUAGE plpgsql SET search_path = pg_catalog, app, pg_temp AS $
 BEGIN
   IF NOT (app.is_admin() OR app.is_system()) THEN
     IF NEW.owner_user_id IS DISTINCT FROM OLD.owner_user_id THEN
@@ -588,7 +588,7 @@ CREATE TRIGGER service_providers_protect_control_fields
   FOR EACH ROW EXECUTE FUNCTION app.protect_service_provider_control_fields();
 
 CREATE OR REPLACE FUNCTION app.protect_service_provider_owner_membership() RETURNS trigger
-LANGUAGE plpgsql AS $member$
+LANGUAGE plpgsql SET search_path = pg_catalog, app, pg_temp AS $member$
 BEGIN
   IF NOT (app.is_admin() OR app.is_system())
      AND (
