@@ -47,8 +47,18 @@ class Settings:
         parsed = urlparse(database_url)
         if parsed.scheme not in {"postgres", "postgresql"}:
             raise ValueError("DATABASE_URL must be a PostgreSQL URL")
-        if parsed.username != "hygienic_worker":
-            raise ValueError("workers must connect as the restricted hygienic_worker role")
+        worker_user = parsed.username
+        direct_worker_role = worker_user == "hygienic_worker"
+        pooled_worker_role = (
+            worker_user.startswith("hygienic_worker.")
+            and len(worker_user.removeprefix("hygienic_worker.")) == 20
+            and (parsed.hostname or "").endswith(".pooler.supabase.com")
+        )
+        if not (direct_worker_role or pooled_worker_role):
+            raise ValueError(
+                "workers must connect as hygienic_worker (optionally with a Supabase "
+                "session-pooler project suffix)"
+            )
         allow_remote = os.environ.get("WORKER_ALLOW_REMOTE_DB", "false").lower() == "true"
         if parsed.hostname not in {"localhost", "127.0.0.1", "::1"} and not allow_remote:
             raise ValueError("remote database connections require WORKER_ALLOW_REMOTE_DB=true")
