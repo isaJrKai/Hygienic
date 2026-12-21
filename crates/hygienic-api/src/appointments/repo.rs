@@ -1,27 +1,23 @@
 use sqlx::{Postgres, Transaction};
 use uuid::Uuid;
 
-use crate::{
-    appointments::dto::*,
-    auth::context::RequestContext,
-    error::ApiError,
-};
+use crate::{appointments::dto::*, auth::context::RequestContext, error::ApiError};
 
 fn map_appointment_error(error: sqlx::Error) -> ApiError {
     match &error {
         sqlx::Error::Database(database) => match database.code().as_deref() {
-            Some("23P01") => ApiError::Conflict(
-                "that appointment time is no longer available".to_string(),
-            ),
+            Some("23P01") => {
+                ApiError::Conflict("that appointment time is no longer available".to_string())
+            }
             Some("22023") => ApiError::Validation(
                 "appointment time or availability range is invalid".to_string(),
             ),
-            Some("23514") => ApiError::Validation(
-                "that appointment change is not allowed".to_string(),
-            ),
-            Some("40001") => ApiError::Conflict(
-                "this appointment changed. Refresh and try again.".to_string(),
-            ),
+            Some("23514") => {
+                ApiError::Validation("that appointment change is not allowed".to_string())
+            }
+            Some("40001") => {
+                ApiError::Conflict("this appointment changed. Refresh and try again.".to_string())
+            }
             Some("42501") => ApiError::Forbidden,
             Some("P0002") => ApiError::NotFound,
             _ => ApiError::Database(error),
@@ -214,7 +210,10 @@ pub async fn add_availability_exception(
             !(0..=1439).contains(&start) || !(1..=1440).contains(&end) || end <= start
         })
         || !(5..=180).contains(&interval)
-        || payload.reason.as_ref().is_some_and(|reason| reason.len() > 200)
+        || payload
+            .reason
+            .as_ref()
+            .is_some_and(|reason| reason.len() > 200)
     {
         return Err(ApiError::Validation(
             "the availability exception has an invalid time window, interval or reason".to_string(),
@@ -254,7 +253,9 @@ pub async fn add_availability_exception(
 
     use sqlx::Row;
     Ok(CreatedAvailabilityExceptionDto {
-        id: row.try_get("id").map_err(|error| ApiError::Internal(anyhow::anyhow!(error)))?,
+        id: row
+            .try_get("id")
+            .map_err(|error| ApiError::Internal(anyhow::anyhow!(error)))?,
     })
 }
 
@@ -349,8 +350,13 @@ pub async fn update_status(
 ) -> Result<(), ApiError> {
     if !matches!(
         payload.status.as_str(),
-        "confirmed" | "declined" | "checked_in" | "in_progress" |
-        "completed" | "cancelled" | "no_show"
+        "confirmed"
+            | "declined"
+            | "checked_in"
+            | "in_progress"
+            | "completed"
+            | "cancelled"
+            | "no_show"
     ) {
         return Err(ApiError::Validation(
             "unsupported service appointment status".to_string(),

@@ -23,8 +23,8 @@ pub mod dto;
 pub mod repo;
 
 fn request_hash<T: serde::Serialize>(payload: &T) -> Result<Vec<u8>, ApiError> {
-    let bytes = serde_json::to_vec(payload)
-        .map_err(|error| ApiError::Internal(anyhow::anyhow!(error)))?;
+    let bytes =
+        serde_json::to_vec(payload).map_err(|error| ApiError::Internal(anyhow::anyhow!(error)))?;
     Ok(idempotency::request_hash(&bytes))
 }
 
@@ -86,7 +86,9 @@ pub async fn create(
     Json(payload): Json<CreateAppointmentRequest>,
 ) -> Result<Json<ApiOk<CreatedAppointmentDto>>, ApiError> {
     let key = key.ok_or_else(|| {
-        ApiError::Validation("an Idempotency-Key header is required for appointment requests".to_string())
+        ApiError::Validation(
+            "an Idempotency-Key header is required for appointment requests".to_string(),
+        )
     })?;
     let hash = request_hash(&payload)?;
 

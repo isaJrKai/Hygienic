@@ -17,8 +17,9 @@ use tower_http::{
 };
 
 use crate::{
-    addresses, admin, agentapi, appointments, cart, catalogue, checkout, config::Settings, consultations,
-    crypto::ContentCipher, health, orders, quote, service_providers, specialists, vendor, web,
+    addresses, admin, agentapi, appointments, cart, catalogue, checkout, config::Settings,
+    consultations, crypto::ContentCipher, health, orders, quote, service_providers, specialists,
+    vendor, web,
 };
 
 #[derive(Clone)]
@@ -117,14 +118,8 @@ pub fn build_router(settings: Settings, pool: PgPool) -> Router {
             "/v1/service-offerings/:offering_id/availability/exceptions",
             post(appointments::add_availability_exception),
         )
-        .route(
-            "/v1/service-appointments",
-            post(appointments::create),
-        )
-        .route(
-            "/v1/me/service-appointments",
-            get(appointments::list_mine),
-        )
+        .route("/v1/service-appointments", post(appointments::create))
+        .route("/v1/me/service-appointments", get(appointments::list_mine))
         .route(
             "/v1/service-providers/:provider_id/appointments",
             get(appointments::list_provider),

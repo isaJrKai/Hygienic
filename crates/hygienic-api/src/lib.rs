@@ -1,8 +1,8 @@
 pub mod addresses;
-pub mod appointments;
 pub mod admin;
 pub mod agentapi;
 pub mod app;
+pub mod appointments;
 pub mod auth;
 pub mod cart;
 pub mod catalogue;

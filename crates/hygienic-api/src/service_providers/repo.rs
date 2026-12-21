@@ -410,7 +410,10 @@ pub async fn create_offering(
     }
     validate_price(payload.price_ugx, payload.is_free)?;
     let booking_confirmation_mode = validate_booking_confirmation_mode(
-        payload.booking_confirmation_mode.as_deref().unwrap_or("provider_approval"),
+        payload
+            .booking_confirmation_mode
+            .as_deref()
+            .unwrap_or("provider_approval"),
     )?;
     if payload
         .capacity
