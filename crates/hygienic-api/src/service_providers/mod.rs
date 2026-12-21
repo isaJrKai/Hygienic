@@ -68,11 +68,11 @@ pub async fn create_workspace(
     offering_request.location_id = Some(location.id);
     let offering = repo::create_offering(&mut tx, &ctx, provider.id, offering_request).await?;
 
-    repo::replace_availability(
+    crate::appointments::repo::replace_availability(
         &mut tx,
         &ctx,
         offering.id,
-        ReplaceAvailabilityRequest {
+        crate::appointments::dto::ReplaceAvailabilityRequest {
             member_user_id: None,
             rules: payload.availability,
         },
