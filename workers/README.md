@@ -44,7 +44,7 @@ SMS/WhatsApp dispatch is disabled by default. The worker requires a per-channel 
 Part 4 supplies the backend worker runtime. Production scheduling, secret provisioning, provider credentials and deployment belong to Part 6.
 
 
-## ## Free production worker schedule
+## Free production worker schedule
 
 Hygienic does not need a paid, always-on Render worker for its current queue
 volume. The Python worker supports two execution modes:
