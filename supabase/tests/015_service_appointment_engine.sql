@@ -397,7 +397,7 @@ BEGIN
   END IF;
 
   IF (SELECT price_ugx FROM app.service_appointment_reservations WHERE id = v_replacement) <> 15000 THEN
-    RAISE EXCEPTION 'rescheduling must preserve the customer's original price snapshot';
+    RAISE EXCEPTION 'rescheduling must preserve the customer''s original price snapshot';
   END IF;
 
   IF NOT EXISTS (
