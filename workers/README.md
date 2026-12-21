@@ -44,51 +44,53 @@ SMS/WhatsApp dispatch is disabled by default. The worker requires a per-channel 
 Part 4 supplies the backend worker runtime. Production scheduling, secret provisioning, provider credentials and deployment belong to Part 6.
 
 
-## Part 6 production deployment
+## ## Free production worker schedule
 
-The production deployment uses a separate Render **background worker** service.
-The API remains a web service and exposes `/readyz` for the Render HTTP health
-check. The worker polls the transactional outbox and the appointment scheduler
-from its own process; it does not listen on an HTTP port.
+Hygienic does not need a paid, always-on Render worker for its current queue
+volume. The Python worker supports two execution modes:
 
-The root `render.yaml` defines both services in Frankfurt. The API is configured
-for the `0.5c-512mb` compute plan and `/readyz`; the worker uses the same
-compute plan, a 300-second graceful shutdown window, and the `workers/` root.
-Blueprint auto-deploy is off so a reviewed release can be deployed deliberately.
+- `hygienic-worker`: continuous polling for a dedicated always-on host.
+- `hygienic-worker --batch --max-jobs 25`: enqueue scheduled maintenance,
+  process up to 25 outbox records, and exit.
 
-### Worker database connection
+The repository is public, so GitHub-hosted standard Actions runners are free.
+`.github/workflows/hygienic-worker-batch.yml` runs the bounded mode every five
+minutes and also supports a manual `workflow_dispatch`. Each invocation uses a
+single concurrency group and a four-minute timeout. GitHub may delay scheduled
+runs during periods of high load, so this is suitable for low-volume,
+eventual-consistency work, not time-critical external payment settlement.
 
-Set the worker's `DATABASE_URL` in Render as a secret. Use the Supabase
-**session pooler** connection string, not the Supabase service-role key and not
-the `hygienic_app` runtime role. The username must be
-`hygienic_worker.<SUPABASE_PROJECT_REF>`, the hostname must be the project's
-`.pooler.supabase.com` host, and the connection must include
-`sslmode=verify-full`. The service's `WORKER_ALLOW_REMOTE_DB=true` setting
-allows that explicitly constrained remote connection.
+### One-time GitHub secret
 
-The worker must connect as the restricted `hygienic_worker` database role.
-Never put the password in this file, source control, or a chat message. Supply
-the secret directly in Render's Environment page or the Blueprint's manual
-environment-variable prompt.
+In GitHub, open **Settings → Secrets and variables → Actions → New repository
+secret** and add:
+
+- Name: `HYGIENIC_WORKER_DATABASE_URL`
+- Value: the Supabase **session pooler** PostgreSQL connection string for the
+  restricted `hygienic_worker` role.
+
+The username must be `hygienic_worker.<20-character-project-ref>`, the host
+must end in `.pooler.supabase.com`, and the URL must include
+`sslmode=verify-full`. Do not use `service_role`, `postgres`, or the
+`hygienic_app` credential. Keep the password only in the GitHub Actions
+secret; never commit it or paste it into source control.
+
+The workflow fails clearly when this secret is absent. After adding the secret
+and merging the workflow to the default branch, use **Actions → Hygienic worker
+batch → Run workflow** once to verify the connection; the five-minute schedule
+then takes over.
 
 ### Provider safety
 
-Production flags are set to false for payment collection, payouts, and
-SMS/WhatsApp dispatch. The current code rejects attempts to turn these flags
-on until the corresponding official provider adapter is implemented and
-configured. Do not enable them merely to clear queue items.
+Payment collection, payouts, SMS, and WhatsApp remain disabled. The scheduled
+worker only processes the existing database outbox handlers and performs
+scheduled maintenance/reminder enqueueing. Provider integrations remain
+fail-closed until official contracts and credentials exist.
 
-### Deployment sequence
+### Render
 
-1. Apply and verify the Part 6 Supabase migration.
-2. Review the Render Blueprint plan. It upgrades the API from Free to
-   `0.5c-512mb`, sets its `/readyz` health check, and creates a separate
-   `hygienic-worker` service on `0.5c-512mb`.
-3. Supply the restricted worker DSN as a Render secret, then approve the
-   Blueprint plan.
-4. Deploy the API and worker from the reviewed `main` commit. Verify the API
-   becomes healthy at `/readyz` and check worker startup/runtime logs.
-
-Both `0.5c-512mb` services are paid compute. Confirm the current service
-pricing and total monthly cost in the Render sync plan before approval. Do not
-approve the Blueprint until that recurring spend is accepted.
+The Render Blueprint keeps `hygienic-marketplace` on the `free` compute plan
+and configures `/readyz`. It does not define a Render background worker.
+Render Free web services can spin down after 15 minutes of inactivity; the API
+will wake on the next request. The GitHub Actions worker operates independently
+of Render's sleep cycle.
