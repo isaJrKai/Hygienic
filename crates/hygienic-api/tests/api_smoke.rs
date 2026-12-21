@@ -13,6 +13,7 @@ use sqlx::postgres::PgPoolOptions;
 use tower::ServiceExt;
 use url::Url;
 
+// CI supplies the DSN after rotating the local runtime role's password.
 fn test_database_url() -> String {
     std::env::var("DATABASE_URL")
         .unwrap_or_else(|_| "postgresql://hygienic_app:test@127.0.0.1:54322/postgres".to_owned())
