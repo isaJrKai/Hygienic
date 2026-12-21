@@ -21,19 +21,19 @@ export function ConfirmEmailLink(){
   const params=useSearchParams();
   const router=useRouter();
   const tokenHash=params.get("token_hash");
+  const code=params.get("code");
   const [busy,setBusy]=useState(false);
   const [error,setError]=useState("");
 
   async function completeSignIn(){
-    if(!tokenHash||busy)return;
+    if((!tokenHash&&!code)||busy)return;
     setBusy(true);
     setError("");
     try{
       const supabase=createClient();
-      const {data,error:verifyError}=await supabase.auth.verifyOtp({
-        token_hash:tokenHash,
-        type:"email"
-      });
+      const {data,error:verifyError}=tokenHash
+        ? await supabase.auth.verifyOtp({token_hash:tokenHash,type:"email"})
+        : await supabase.auth.exchangeCodeForSession(code!);
       if(verifyError)throw verifyError;
       if(!data.session)throw new Error("The sign-in session could not be established. Request a new link.");
       router.replace(getSafeNextPath(params.get("next")));
@@ -57,7 +57,7 @@ export function ConfirmEmailLink(){
       <h1 id="confirm-heading">Complete your sign-in.</h1>
       <p className="auth-copy">Your email link is ready. Continue below to securely open your Hygienic account.</p>
     </div>
-    {!tokenHash
+    {!tokenHash&&!code
       ? <p className="form-error" role="alert">This link is incomplete. Please request a fresh sign-in email.</p>
       : <Button className="button-wide auth-submit" disabled={busy} onClick={completeSignIn}>
           {busy?"Signing you in…":"Continue to Hygienic"} <ArrowRight size={18} aria-hidden="true"/>
