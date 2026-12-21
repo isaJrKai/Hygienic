@@ -623,19 +623,42 @@ CREATE TRIGGER service_provider_members_protect_owner
   BEFORE UPDATE OR DELETE ON app.service_provider_members
   FOR EACH ROW EXECUTE FUNCTION app.protect_service_provider_owner_membership();
 
--- Explicit grants: public browsing only; membership remains authenticated and tenant-scoped.
-GRANT SELECT ON
+-- Direct Supabase Data API access is read-only and limited to public fields.
+-- Internal ownership IDs and legacy consultation source links stay behind the Rust API.
+REVOKE ALL ON
   app.service_providers,
+  app.service_provider_members,
   app.service_provider_locations,
   app.service_offerings
-TO anon, authenticated, hygienic_app;
+FROM anon, authenticated;
 
+GRANT SELECT (
+  id, slug, provider_kind, display_name, summary, description, status,
+  public_phone_e164, public_email, logo_object_key, created_at, updated_at
+) ON app.service_providers TO anon, authenticated;
+
+GRANT SELECT ON app.service_provider_members TO authenticated;
+
+GRANT SELECT (
+  id, provider_id, slug, name, address_line, area, district, region,
+  country_code, latitude, longitude, public_phone_e164, timezone,
+  is_primary, is_active, created_at, updated_at
+) ON app.service_provider_locations TO anon, authenticated;
+
+GRANT SELECT (
+  id, provider_id, location_id, slug, title, offering_kind, summary,
+  description, delivery_mode, duration_minutes, price_ugx, is_free,
+  requires_booking, capacity, publication_status, created_at, updated_at,
+  published_at
+) ON app.service_offerings TO anon, authenticated;
+
+-- All provider writes and complete internal reads go through the restricted API role.
 GRANT SELECT, INSERT, UPDATE, DELETE ON
   app.service_providers,
   app.service_provider_members,
   app.service_provider_locations,
   app.service_offerings
-TO authenticated, hygienic_app;
+TO hygienic_app;
 
 GRANT EXECUTE ON FUNCTION
   app.is_service_provider_member(uuid),
