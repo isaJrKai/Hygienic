@@ -26,7 +26,7 @@ for (let attempt = 0; attempt < 30; attempt += 1) {
 }
 assert.ok(ready, "Next.js production server did not become ready");
 
-for (const path of ["/", "/sign-in"]) {
+for (const path of ["/", "/sign-in", "/discover", "/services", "/specialists", "/shop"]) {
   const response = await get(path);
   assert.equal(response.status, 200, `${path} should return HTTP 200`);
   assert.match(
@@ -51,4 +51,23 @@ for (const path of ["/", "/sign-in"]) {
     );
   }
 }
-console.log("Production smoke checks passed: /, /sign-in, and security headers.");
+for (const path of ["/account", "/cart", "/checkout", "/specialist/dashboard"]) {
+  const response = await fetch(new URL(path, base), {
+    redirect: "manual",
+    headers: { accept: "text/html" },
+    signal: AbortSignal.timeout(8_000),
+  });
+  assert.equal(
+    response.status,
+    307,
+    `${path} should redirect unauthenticated visitors to sign-in`,
+  );
+  assert.match(
+    response.headers.get("location") ?? "",
+    /\\/sign-in\\?next=/,
+    `${path} should retain its safe destination in the sign-in redirect`,
+  );
+}
+console.log(
+  "Production smoke checks passed: public routes, protected-route redirects, and security headers.",
+);
