@@ -29,7 +29,7 @@ export default async function ServicesPage({searchParams}:Props){
   </div>
   <div className="section-heading">
    <div><p className="eyebrow">LOCAL APPOINTMENTS</p><h2>Available in Kampala</h2></div>
-   <span className="result-count">{offerings.length} services</span>
+   <div className="specialist-heading-actions"><span className="result-count">{offerings.length} services</span><ButtonLink href="/services/manage" variant="outline">Offer a service</ButtonLink></div>
   </div>
   {offerings.length?<div className="service-list">
    {offerings.map(item=><article className="service-card" key={item.id}>
