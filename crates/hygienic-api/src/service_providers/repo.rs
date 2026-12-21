@@ -1,12 +1,7 @@
 use sqlx::{Postgres, Transaction};
 use uuid::Uuid;
 
-use crate::{
-    auth::context::RequestContext,
-    error::ApiError,
-    phone,
-    service_providers::dto::*,
-};
+use crate::{auth::context::RequestContext, error::ApiError, phone, service_providers::dto::*};
 
 fn normalise_slug(value: &str, maximum: usize) -> Result<String, ApiError> {
     let slug = value.trim().to_ascii_lowercase();
@@ -14,8 +9,14 @@ fn normalise_slug(value: &str, maximum: usize) -> Result<String, ApiError> {
         && slug
             .bytes()
             .all(|byte| byte.is_ascii_lowercase() || byte.is_ascii_digit() || byte == b'-')
-        && slug.as_bytes().first().is_some_and(u8::is_ascii_alphanumeric)
-        && slug.as_bytes().last().is_some_and(u8::is_ascii_alphanumeric)
+        && slug
+            .as_bytes()
+            .first()
+            .is_some_and(u8::is_ascii_alphanumeric)
+        && slug
+            .as_bytes()
+            .last()
+            .is_some_and(u8::is_ascii_alphanumeric)
         && !slug.contains("--");
     if !valid {
         return Err(ApiError::Validation(

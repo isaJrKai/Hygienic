@@ -77,8 +77,14 @@ pub fn build_router(settings: Settings, pool: PgPool) -> Router {
         .route("/v1/catalogue/categories", get(catalogue::list_categories))
         .route("/v1/catalogue/search", get(catalogue::search_products))
         .route("/v1/products/:product_id", get(catalogue::product_detail))
-        .route("/v1/service-providers", post(service_providers::create_provider))
-        .route("/v1/me/service-providers", get(service_providers::my_providers))
+        .route(
+            "/v1/service-providers",
+            post(service_providers::create_provider),
+        )
+        .route(
+            "/v1/me/service-providers",
+            get(service_providers::my_providers),
+        )
         .route(
             "/v1/service-providers/by-slug/:slug",
             get(service_providers::public_profile),
