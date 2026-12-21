@@ -15,7 +15,7 @@ async function signedClientIpHeaders():Promise<Record<string,string>>{
   const ip=raw?.trim();
   if(!ip||isIP(ip)===0)return {};
   const timestamp=String(Math.floor(Date.now()/1000));
-  const signature=createHmac("sha256",key).update(`${ip}:${timestamp}`).digest("base64url");
+  const signature=createHmac("sha256",key).update(`hygienic:proxy-ip:v1:${ip}:${timestamp}`).digest("base64url");
   return {
    "x-hygienic-client-ip":ip,
    "x-hygienic-client-timestamp":timestamp,
