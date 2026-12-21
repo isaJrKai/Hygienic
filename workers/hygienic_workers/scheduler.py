@@ -5,6 +5,7 @@ from datetime import UTC, datetime
 
 from .config import Settings
 from .db import connect, set_system_context
+from .lifecycle import pause_or_stop
 
 
 async def enqueue_scheduled_work(settings: Settings) -> None:
@@ -53,7 +54,11 @@ async def enqueue_scheduled_work(settings: Settings) -> None:
                 )
 
 
-async def scheduler_forever(settings: Settings) -> None:
-    while True:
+async def scheduler_forever(
+    settings: Settings,
+    stop_event: asyncio.Event | None = None,
+) -> None:
+    while stop_event is None or not stop_event.is_set():
         await enqueue_scheduled_work(settings)
-        await asyncio.sleep(60)
+        if await pause_or_stop(stop_event, 60):
+            return
