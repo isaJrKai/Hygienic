@@ -130,7 +130,7 @@ export function AuthForm(){
         maxLength={6}
         required
         value={code}
-        onChange={e=>setCode(e.target.value.replace(/\\D/g,"").slice(0,6))}
+        onChange={e=>setCode(e.target.value.replace(/\D/g,"").slice(0,6))}
         placeholder="Enter 6-digit code"
         aria-describedby="otp-help"
        />
