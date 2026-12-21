@@ -34,6 +34,7 @@ pub struct AuthSettings {
 }
 #[derive(Clone, Debug)]
 pub struct SecuritySettings {
+    pub proxy_signing_key: Option<SecretString>,
     pub idempotency_ttl_hours: i64,
     pub quote_ttl_minutes: i64,
     pub pending_payment_expiry_minutes: i64,
@@ -68,6 +69,11 @@ impl Settings {
         // Supabase projects using asymmetric signing keys do not expose a shared secret.
         // In that case, validate access tokens via the Supabase Auth user endpoint.
         // A legacy HS256 secret remains optional for local CI and older projects.
+        let proxy_signing_key = parse_proxy_signing_key(
+            &env,
+            std::env::var("HYG_PROXY_SIGNING_KEY").ok(),
+        )?;
+
         let jwt_secret = std::env::var("SUPABASE_JWT_SECRET")
             .ok()
             .filter(|value| !value.trim().is_empty())
@@ -96,6 +102,7 @@ impl Settings {
                     .filter(|value| !value.trim().is_empty()),
             },
             security: SecuritySettings {
+                proxy_signing_key,
                 idempotency_ttl_hours: read_env("IDEMPOTENCY_TTL_HOURS", 24)?,
                 quote_ttl_minutes: read_env("QUOTE_TTL_MINUTES", 10)?,
                 pending_payment_expiry_minutes: read_env("PENDING_PAYMENT_EXPIRY_MINUTES", 15)?,
@@ -107,6 +114,27 @@ impl Settings {
             },
         })
     }
+}
+
+
+/// The Vercel-to-Render IP attestation key is shared only by server runtimes.
+/// It must have at least 256 bits of high-entropy material.
+fn parse_proxy_signing_key(
+    app_env: &str,
+    value: Option<String>,
+) -> anyhow::Result<Option<SecretString>> {
+    let key = value.map(|value| value.trim().to_string())
+        .filter(|value| !value.is_empty());
+    if let Some(key) = key {
+        if key.len() < 64 || !key.bytes().all(|byte| byte.is_ascii_hexdigit()) {
+            anyhow::bail!("HYG_PROXY_SIGNING_KEY must be 64 hexadecimal characters");
+        }
+        return Ok(Some(SecretString::new(key.into())));
+    }
+    if app_env == "production" {
+        anyhow::bail!("HYG_PROXY_SIGNING_KEY is required in production");
+    }
+    Ok(None)
 }
 
 /// Validate the database trust boundary before creating a pool.
