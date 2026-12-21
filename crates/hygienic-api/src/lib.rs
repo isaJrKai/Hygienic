@@ -20,6 +20,7 @@ pub mod orders;
 pub mod pagination;
 pub mod phone;
 pub mod quote;
+pub mod service_providers;
 pub mod specialists;
 pub mod vendor;
 pub mod web;
