@@ -136,7 +136,17 @@ pub async fn upsert_item(
     qty: i32,
 ) -> Result<(), ApiError> {
     let available_qty = lock_available_qty(tx, variant_id).await?;
-    if available_qty < qty {
+    let existing_qty = sqlx::query_scalar::<_, i32>(
+        "SELECT qty FROM app.cart_items WHERE cart_id = $1 AND variant_id = $2 FOR UPDATE",
+    )
+    .bind(cart_id)
+    .bind(variant_id)
+    .fetch_optional(&mut **tx)
+    .await?
+    .unwrap_or(0);
+    // Always allow a customer to reduce an existing line, even when inventory
+    // has since fallen below the quantity already in the bag.
+    if qty > existing_qty && available_qty < qty {
         return Err(ApiError::Conflict("not enough stock available".into()));
     }
 
