@@ -15,7 +15,7 @@ pub struct SlotDto {
     pub slot_end: DateTime<Utc>,
 }
 
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Deserialize, Serialize)]
 pub struct AvailabilityRuleInput {
     pub weekday: i16,
     pub start_minute: i16,

@@ -7,9 +7,9 @@ use validator::Validate;
 
 use crate::{
     app::AppState,
-    db::rls::{enrich_user_context, set_request_context},
+    db::{idempotency, rls::{enrich_user_context, set_request_context}},
     error::ApiError,
-    http::{extract::Authenticated, response::ApiOk},
+    http::{extract::{Authenticated, IdempotencyKey}, response::ApiOk},
     service_providers::dto::*,
 };
 
@@ -33,6 +33,7 @@ pub async fn create_provider(
 pub async fn create_workspace(
     State(state): State<AppState>,
     Authenticated(ctx): Authenticated,
+    IdempotencyKey(key): IdempotencyKey,
     Json(payload): Json<CreateServiceProviderWorkspaceRequest>,
 ) -> Result<Json<ApiOk<ServiceProviderProfileDto>>, ApiError> {
     payload.validate()?;
@@ -41,10 +42,25 @@ pub async fn create_workspace(
             "add at least one weekly availability window before submitting".to_string(),
         ));
     }
+    let key = key.ok_or_else(|| {
+        ApiError::Validation(
+            "an Idempotency-Key header is required for provider setup".to_string(),
+        )
+    })?;
+    let bytes = serde_json::to_vec(&payload)
+        .map_err(|error| ApiError::Internal(anyhow::anyhow!(error)))?;
+    let hash = idempotency::request_hash(&bytes);
 
     let mut tx = state.pool.begin().await?;
     let ctx = enrich_user_context(&mut tx, &ctx).await?;
     set_request_context(&mut tx, &ctx).await?;
+
+    if let Some(saved) = idempotency::reserve(&mut tx, &ctx, &key, &hash).await? {
+        let response = serde_json::from_value(saved)
+            .map_err(|error| ApiError::Internal(anyhow::anyhow!(error)))?;
+        tx.commit().await?;
+        return Ok(Json(ApiOk::new(response)));
+    }
 
     let provider = repo::create_provider(&mut tx, &ctx, payload.provider).await?;
     let location = repo::create_location(&mut tx, &ctx, provider.id, payload.location).await?;
@@ -63,12 +79,22 @@ pub async fn create_workspace(
     )
     .await?;
 
-    tx.commit().await?;
-    Ok(Json(ApiOk::new(ServiceProviderProfileDto {
+    let response = ServiceProviderProfileDto {
         provider,
         locations: vec![location],
         offerings: vec![offering],
-    })))
+    };
+    idempotency::store_response(
+        &mut tx,
+        &ctx,
+        &key,
+        200,
+        &serde_json::to_value(&response)
+            .map_err(|error| ApiError::Internal(anyhow::anyhow!(error)))?,
+    )
+    .await?;
+    tx.commit().await?;
+    Ok(Json(ApiOk::new(response)))
 }
 
 pub async fn my_providers(

@@ -1,6 +1,6 @@
 "use client";
 
-import {useEffect,useState,type FormEvent} from "react";
+import {useEffect,useRef,useState,type FormEvent} from "react";
 import Link from "next/link";
 import {useRouter} from "next/navigation";
 import {CalendarDays} from "lucide-react";
@@ -19,6 +19,7 @@ function dateLabel(value:string){return new Intl.DateTimeFormat("en-UG",{weekday
 type DayChoice={weekday:number;label:string;enabled:boolean;start:string;end:string};
 export function ProviderSetupForm(){
  const router=useRouter();
+ const requestKey=useRef<string|null>(null);
  const [displayName,setDisplayName]=useState("");const [slug,setSlug]=useState("");const [slugEdited,setSlugEdited]=useState(false);
  const [providerKind,setProviderKind]=useState("organisation");const [summary,setSummary]=useState("");const [description,setDescription]=useState("");
  const [phone,setPhone]=useState("");const [email,setEmail]=useState("");const [locationName,setLocationName]=useState("Main location");const [address,setAddress]=useState("");const [area,setArea]=useState("");
@@ -38,7 +39,8 @@ export function ProviderSetupForm(){
   if(!isFree&&(!Number.isInteger(amount)||amount<1000)){setError("Paid appointments must be at least UGX 1,000.");return;}
   setBusy(true);
   try{
-   const response=await fetch("/api/backend/v1/service-providers/setup",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({
+   const key=requestKey.current??crypto.randomUUID();requestKey.current=key;
+   const response=await fetch("/api/backend/v1/service-providers/setup",{method:"POST",headers:{"content-type":"application/json","idempotency-key":key},body:JSON.stringify({
     provider:{slug:slugify(slug),provider_kind:providerKind,display_name:displayName.trim(),summary:summary.trim()||null,description:description.trim()||null,public_phone_e164:phone.trim()||null,public_email:email.trim()||null},
     location:{slug:"main",name:locationName.trim(),address_line:address.trim(),area:area.trim()||null,district:"Kampala",region:"Central Region",country_code:"UG",timezone:"Africa/Kampala",is_primary:true},
     offering:{slug:slugify(offeringTitle),title:offeringTitle.trim(),offering_kind:"appointment",summary:offeringSummary.trim()||null,description:offeringDescription.trim()||null,delivery_mode:deliveryMode,duration_minutes:Number(duration),price_ugx:amount,is_free:isFree,requires_booking:true,booking_confirmation_mode:"provider_approval"},
@@ -50,7 +52,7 @@ export function ProviderSetupForm(){
   }catch(reason){setError(reason instanceof Error?reason.message:"Please try again.");}
   finally{setBusy(false);}
  }
- return <form className="provider-setup" onSubmit={submit}>
+ return <form className="provider-setup" onSubmit={submit} onChange={()=>{requestKey.current=null;}}>
   <div className="provider-setup-card"><p className="eyebrow">STEP 01 · PROVIDER PROFILE</p><h2>Tell customers who they are booking.</h2><p className="provider-setup-intro">Create one profile for yourself or your organisation. Your profile is reviewed before appointments can be published.</p>
    <div className="provider-kind-row"><label className="provider-kind-choice"><input type="radio" name="provider-kind" value="individual" checked={providerKind==="individual"} onChange={()=>setProviderKind("individual")}/> Independent provider</label><label className="provider-kind-choice"><input type="radio" name="provider-kind" value="organisation" checked={providerKind==="organisation"} onChange={()=>setProviderKind("organisation")}/> Organisation or studio</label></div>
    <div className="provider-form-grid" style={{marginTop:16}}>

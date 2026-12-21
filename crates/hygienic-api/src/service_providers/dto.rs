@@ -168,8 +168,7 @@ pub struct ServiceOfferingDto {
     pub published_at: Option<chrono::DateTime<chrono::Utc>>,
 }
 
-#[derive(Debug, Serialize)]
-#[derive(Debug, Deserialize, Validate)]
+#[derive(Debug, Deserialize, Serialize, Validate)]
 pub struct CreateServiceProviderWorkspaceRequest {
     #[validate(nested)]
     pub provider: CreateServiceProviderRequest,
@@ -180,6 +179,7 @@ pub struct CreateServiceProviderWorkspaceRequest {
     pub availability: Vec<crate::appointments::dto::AvailabilityRuleInput>,
 }
 
+#[derive(Debug, Serialize)]
 pub struct ServiceProviderProfileDto {
     pub provider: ServiceProviderDto,
     pub locations: Vec<ServiceProviderLocationDto>,
