@@ -33,6 +33,16 @@ SELECT
 
 Empty context values are empty strings. The final parameter `true` means transaction-local. The API never runs tenant queries outside that transaction.
 
+## Service providers and service offerings
+
+Service providers are a distinct domain from commerce vendors. A vendor manages products and stock; an individual practitioner or organisation manages service identity, locations, membership and appointments/classes/activities. The two domains are not collapsed into one generic merchant table.
+
+Existing specialist profiles are the first provider type. Their provider ID is stable and matches the specialist ID, while the existing consultation service remains the authoritative booking/payment model. A database mirror places those services in the shared offering catalogue so later service types can use the same discovery model without duplicating specialist bookings today.
+
+Provider approval is an administrative decision. Owners and managers can edit their provider profile and draft offerings, but cannot self-approve or publish before approval. Membership checks are performed in the database, independent of UI controls. Public reads expose only approved, non-deleted provider profiles, active locations and published offerings.
+
+The foundation supports appointment, class and activity offering kinds. It does not yet implement scheduled group occurrences, seat reservations, waitlists, team invitation delivery, provider workbench screens, or a new booking flow for non-specialist offerings. These should be added as separate tested increments.
+
 ## Agentic commerce
 
 Agent clients authenticate with random 256-bit bearer tokens. Only SHA-256 token hashes are stored. The API resolves an agent under a system-scoped transaction, checks status, expiry and requested scope, then opens the delegated transaction with both `app.user_id` and `app.agent_id`.
