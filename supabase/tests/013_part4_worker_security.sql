@@ -1,6 +1,7 @@
 -- Part 4 worker boundary checks. This file runs as hygienic_worker.
 DO $$
 DECLARE
+  v_table text;
   v_super boolean;
   v_bypass boolean;
   v_rls boolean;
@@ -118,6 +119,65 @@ BEGIN
   ) THEN
     RAISE EXCEPTION 'outbox and notification idempotency indexes are required';
   END IF;
+
+  -- Internal queue, audit, settings and reference tables must all enforce RLS.
+  PERFORM set_config('app.role', 'system', true);
+  FOREACH v_table IN ARRAY ARRAY[
+    'audit_log','outbox','outbox_dead_letters','platform_settings',
+    'hygiene_domains','categories','delivery_zones',
+    'order_transitions','booking_transitions'
+  ] LOOP
+    SELECT c.relrowsecurity, c.relforcerowsecurity INTO v_rls, v_force
+      FROM pg_class c WHERE c.oid = format('app.%I', v_table)::regclass;
+    IF NOT COALESCE(v_rls, false) OR NOT COALESCE(v_force, false) THEN
+      RAISE EXCEPTION 'app.% must have RLS and FORCE RLS enabled', v_table;
+    END IF;
+  END LOOP;
+
+  IF NOT has_table_privilege(current_user, 'app.audit_log', 'SELECT')
+     OR NOT has_table_privilege(current_user, 'app.audit_log', 'INSERT')
+     OR has_table_privilege(current_user, 'app.audit_log', 'UPDATE')
+     OR has_table_privilege(current_user, 'app.audit_log', 'DELETE') THEN
+    RAISE EXCEPTION 'worker audit-log privileges must be read/append only';
+  END IF;
+  IF NOT has_table_privilege(current_user, 'app.platform_settings', 'SELECT')
+     OR has_table_privilege(current_user, 'app.platform_settings', 'INSERT')
+     OR has_table_privilege(current_user, 'app.platform_settings', 'UPDATE')
+     OR has_table_privilege(current_user, 'app.platform_settings', 'DELETE') THEN
+    RAISE EXCEPTION 'worker platform-settings privileges must be read only';
+  END IF;
+  IF NOT has_table_privilege(current_user, 'app.outbox_dead_letters', 'SELECT')
+     OR NOT has_table_privilege(current_user, 'app.outbox_dead_letters', 'INSERT')
+     OR NOT has_table_privilege(current_user, 'app.outbox_dead_letters', 'UPDATE')
+     OR has_table_privilege(current_user, 'app.outbox_dead_letters', 'DELETE') THEN
+    RAISE EXCEPTION 'worker dead-letter privileges are not least-privilege';
+  END IF;
+  IF has_table_privilege(current_user, 'app.api_rate_limit_windows', 'SELECT') THEN
+    RAISE EXCEPTION 'worker must not read API rate-limit client buckets';
+  END IF;
+
+  IF (SELECT count(*) FROM app.platform_settings) < 1
+     OR (SELECT count(*) FROM app.categories) < 1
+     OR (SELECT count(*) FROM app.hygiene_domains) < 1
+     OR (SELECT count(*) FROM app.delivery_zones) < 1
+     OR (SELECT count(*) FROM app.order_transitions) < 1
+     OR (SELECT count(*) FROM app.booking_transitions) < 1 THEN
+    RAISE EXCEPTION 'worker must retain read access to reference and settings tables';
+  END IF;
+
+  INSERT INTO app.audit_log(actor_role, action, entity_type)
+  VALUES ('system', 'test.part6.worker_append', 'test');
+
+  INSERT INTO app.outbox_dead_letters
+    (id, topic, aggregate_id, payload, attempts, last_error)
+  VALUES (
+    -(extract(epoch FROM clock_timestamp()) * 1000000)::bigint,
+    'test.part6.deadletter',
+    gen_random_uuid(),
+    '{}'::jsonb,
+    1,
+    'TestError'
+  );
 
   INSERT INTO app.outbox(topic, aggregate_id, payload)
   VALUES ('test.part4.identity', gen_random_uuid(), '{}'::jsonb)
