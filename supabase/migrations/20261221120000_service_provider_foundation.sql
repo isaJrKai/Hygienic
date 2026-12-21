@@ -244,6 +244,22 @@ LANGUAGE sql STABLE SECURITY DEFINER SET search_path = pg_catalog, app, pg_temp 
   )
 $$;
 
+-- A service-provider manager may update the linked specialist's public profile fields.
+-- Specialist verification, scope and payout fields remain protected by their own trigger.
+ALTER POLICY specialists_update ON app.specialists
+USING (
+  user_id = app.current_user_id()
+  OR app.is_admin()
+  OR app.is_system()
+  OR app.can_manage_service_provider(provider_id)
+)
+WITH CHECK (
+  user_id = app.current_user_id()
+  OR app.is_admin()
+  OR app.is_system()
+  OR app.can_manage_service_provider(provider_id)
+);
+
 -- A specialist profile and its shared provider identity must stay aligned.
 CREATE OR REPLACE FUNCTION app.bind_specialist_service_provider() RETURNS trigger
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog, app, pg_temp AS $$
