@@ -3,7 +3,7 @@ use std::net::IpAddr;
 use axum::{
     body::Body,
     extract::State,
-    http::{Method, Request, header},
+    http::{Method, Request},
     middleware::Next,
     response::{IntoResponse, Response},
 };
