@@ -128,13 +128,22 @@ BEGIN
     RAISE EXCEPTION 'expected 32 advisor-recommended FK indexes, found %', v_count;
   END IF;
 
+  WITH actions AS (
+    SELECT tablename,
+           CASE WHEN cmd = 'ALL'
+             THEN ARRAY['SELECT','INSERT','UPDATE','DELETE']::text[]
+             ELSE ARRAY[cmd]::text[]
+           END AS commands
+      FROM pg_policies
+     WHERE schemaname = 'app'
+       AND permissive = 'PERMISSIVE'
+  )
   SELECT count(*) INTO v_count
     FROM (
-      SELECT tablename, cmd
-        FROM pg_policies
-       WHERE schemaname = 'app'
-         AND permissive = 'PERMISSIVE'
-       GROUP BY tablename, cmd
+      SELECT tablename, action
+        FROM actions
+        CROSS JOIN LATERAL unnest(commands) AS action
+       GROUP BY tablename, action
       HAVING count(*) > 1
     ) AS overlapping;
 
