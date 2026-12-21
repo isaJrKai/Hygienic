@@ -307,6 +307,18 @@ CREATE POLICY payments_system_update ON app.payments
 CREATE POLICY payments_system_delete ON app.payments
   FOR DELETE USING (app.is_system() OR app.is_admin());
 
+-- Preserve the SELECT capability that the former FOR ALL policy granted
+-- to finance administrators while keeping the read policy as the single
+-- permissive SELECT policy on payouts.
+ALTER POLICY payouts_read ON app.payouts
+  USING (
+    vendor_id = app.current_vendor_id()
+    OR specialist_id = app.current_specialist_id()
+    OR app.is_admin()
+    OR app.is_system()
+    OR app.current_role_name() = ANY (ARRAY['finance_admin'::text, 'super_admin'::text])
+  );
+
 DROP POLICY IF EXISTS payouts_finance_write ON app.payouts;
 CREATE POLICY payouts_finance_insert ON app.payouts
   FOR INSERT WITH CHECK (
