@@ -5,7 +5,7 @@ use axum::{
     extract::State,
     http::{Method, Request, header},
     middleware::Next,
-    response::Response,
+    response::{IntoResponse, Response},
 };
 use hmac::{Hmac, Mac};
 use secrecy::ExposeSecret;
