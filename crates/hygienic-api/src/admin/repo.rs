@@ -68,7 +68,11 @@ pub async fn moderate_service_provider(
         "approve" => "approved",
         "reject" => "rejected",
         "suspend" => "suspended",
-        _ => return Err(ApiError::Validation("decision must be approve, reject or suspend".into())),
+        _ => {
+            return Err(ApiError::Validation(
+                "decision must be approve, reject or suspend".into(),
+            ))
+        }
     };
     let before = sqlx::query!(
         r#"SELECT status::text AS "status!" FROM app.service_providers
@@ -78,18 +82,29 @@ pub async fn moderate_service_provider(
              )
            FOR UPDATE"#,
         provider_id
-    ).fetch_optional(&mut **tx).await?.ok_or(ApiError::NotFound)?;
+    )
+    .fetch_optional(&mut **tx)
+    .await?
+    .ok_or(ApiError::NotFound)?;
     sqlx::query!(
         r#"UPDATE app.service_providers
               SET status = $2::text::app.service_provider_status
             WHERE id = $1"#,
         provider_id,
         status
-    ).execute(&mut **tx).await?;
+    )
+    .execute(&mut **tx)
+    .await?;
     audit_decision(
-        tx, "service_provider.moderated", "service_provider",
-        provider_id, &before.status, status, &payload.note,
-    ).await
+        tx,
+        "service_provider.moderated",
+        "service_provider",
+        provider_id,
+        &before.status,
+        status,
+        &payload.note,
+    )
+    .await
 }
 
 pub async fn moderate_specialist(

@@ -87,7 +87,10 @@ pub fn router(state: AppState) -> Router<AppState> {
         .route("/admin", get(admin_dashboard))
         .route("/admin/vendors", get(admin_queue_vendors))
         .route("/admin/specialists", get(admin_queue_specialists))
-        .route("/admin/service-providers", get(admin_queue_service_providers))
+        .route(
+            "/admin/service-providers",
+            get(admin_queue_service_providers),
+        )
         .route(
             "/admin/service-providers/:entity_id/decision",
             post(admin_service_provider_decision),
@@ -3074,7 +3077,10 @@ async fn admin_service_provider_decision(
     Path(entity_id): Path<uuid::Uuid>,
     Form(form): Form<AdminDecisionForm>,
 ) -> Result<Response, ApiError> {
-    let payload = crate::admin::dto::ModerationRequest { decision: form.decision, note: form.note };
+    let payload = crate::admin::dto::ModerationRequest {
+        decision: form.decision,
+        note: form.note,
+    };
     payload.validate()?;
     let mut tx = state.pool.begin().await?;
     let ctx = crate::db::rls::enrich_user_context(&mut tx, &ctx).await?;

@@ -7,9 +7,15 @@ use validator::Validate;
 
 use crate::{
     app::AppState,
-    db::{idempotency, rls::{enrich_user_context, set_request_context}},
+    db::{
+        idempotency,
+        rls::{enrich_user_context, set_request_context},
+    },
     error::ApiError,
-    http::{extract::{Authenticated, IdempotencyKey}, response::ApiOk},
+    http::{
+        extract::{Authenticated, IdempotencyKey},
+        response::ApiOk,
+    },
     service_providers::dto::*,
 };
 
@@ -43,12 +49,10 @@ pub async fn create_workspace(
         ));
     }
     let key = key.ok_or_else(|| {
-        ApiError::Validation(
-            "an Idempotency-Key header is required for provider setup".to_string(),
-        )
+        ApiError::Validation("an Idempotency-Key header is required for provider setup".to_string())
     })?;
-    let bytes = serde_json::to_vec(&payload)
-        .map_err(|error| ApiError::Internal(anyhow::anyhow!(error)))?;
+    let bytes =
+        serde_json::to_vec(&payload).map_err(|error| ApiError::Internal(anyhow::anyhow!(error)))?;
     let hash = idempotency::request_hash(&bytes);
 
     let mut tx = state.pool.begin().await?;
@@ -193,7 +197,6 @@ pub async fn update_offering(
     tx.commit().await?;
     Ok(Json(ApiOk::new(offering)))
 }
-
 
 pub async fn public_offerings(
     State(state): State<AppState>,

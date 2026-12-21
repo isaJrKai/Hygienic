@@ -186,7 +186,6 @@ pub struct ServiceProviderProfileDto {
     pub offerings: Vec<ServiceOfferingDto>,
 }
 
-
 #[derive(Debug, Deserialize)]
 pub struct ServiceOfferingSearchQuery {
     pub q: Option<String>,

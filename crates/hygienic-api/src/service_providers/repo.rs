@@ -626,7 +626,6 @@ pub async fn update_offering(
     Ok(row)
 }
 
-
 const PUBLIC_SERVICE_OFFERING_SELECT: &str = r#"
     SELECT o.id, o.provider_id,
            p.slug::text AS provider_slug,
@@ -670,7 +669,9 @@ pub async fn list_public_service_offerings(
         .filter(|value| !value.is_empty());
 
     if q.as_ref().is_some_and(|value| value.chars().count() > 100)
-        || area.as_ref().is_some_and(|value| value.chars().count() > 100)
+        || area
+            .as_ref()
+            .is_some_and(|value| value.chars().count() > 100)
     {
         return Err(ApiError::Validation(
             "service search text and area must be 100 characters or fewer".to_string(),

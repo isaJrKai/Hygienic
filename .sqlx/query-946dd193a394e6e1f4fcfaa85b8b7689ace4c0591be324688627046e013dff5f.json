@@ -1,0 +1,22 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT status::text AS \"status!\" FROM app.service_providers\n           WHERE id = $1 AND deleted_at IS NULL\n             AND NOT EXISTS (\n               SELECT 1 FROM app.specialists s WHERE s.provider_id = app.service_providers.id\n             )\n           FOR UPDATE",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "status!",
+        "type_info": "Text"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      null
+    ]
+  },
+  "hash": "946dd193a394e6e1f4fcfaa85b8b7689ace4c0591be324688627046e013dff5f"
+}
