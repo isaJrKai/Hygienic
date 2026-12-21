@@ -89,7 +89,6 @@ configured. Do not enable them merely to clear queue items.
 4. Deploy the API and worker from the reviewed `main` commit. Verify the API
    becomes healthy at `/readyz` and check worker startup/runtime logs.
 
-Each `0.5c-512mb` service is currently listed at US$7/month. The API and worker
-therefore total approximately US$14/month in compute before any usage-based
-charges or taxes. Do not approve the Blueprint until that recurring spend is
-accepted.
+Both `0.5c-512mb` services are paid compute. Confirm the current service
+pricing and total monthly cost in the Render sync plan before approval. Do not
+approve the Blueprint until that recurring spend is accepted.
