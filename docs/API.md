@@ -66,7 +66,7 @@ Current specialist consultations are mirrored into the shared catalogue but rema
 
 ### Provider workspace setup
 
-- `POST /v1/service-providers/setup` — atomically create the provider profile, first Kampala location, first appointment offering and its initial weekly availability. The operation is a single transaction: partial setup is rolled back if any part fails. New providers remain `pending_review`; the first offering remains a draft until provider approval.
+- `POST /v1/service-providers/setup` — requires an `Idempotency-Key` header so a retried setup request returns the original workspace instead of creating duplicates. Atomically create the provider profile, first Kampala location, first appointment offering and its initial weekly availability. The operation is a single transaction: partial setup is rolled back if any part fails. New providers remain `pending_review`; the first offering remains a draft until provider approval.
 - `GET /v1/service-providers/{provider_id}/workspace` — retrieve the authenticated provider member's profile, active locations and non-legacy offerings, including drafts and paused offerings. Membership is enforced server-side.
 
 The setup body contains `provider`, `location`, `offering` and `availability`. The initial location is expected to be in Kampala, Uganda. Availability uses Monday=0 through Sunday=6 and local wall-clock minute values in the location timezone. This endpoint exists to keep first-time provider setup atomic rather than leaving orphaned provider records when a later setup step fails.

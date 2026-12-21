@@ -1,5 +1,6 @@
 "use client";
 import {useEffect,useState} from "react";
+import Link from "next/link";
 import {useRouter} from "next/navigation";
 import {Button} from "@/components/ui/button";
 type Slot={slot_start:string;slot_end:string};
@@ -67,7 +68,7 @@ export function BookServiceAppointment({offeringId,confirmationMode,isFree}:{off
    <div className="slot-grid">{slots.map(slot=><Button key={slot.slot_start} type="button" variant="outline" className={"slot-choice"+(selected===slot.slot_start?" selected":"")} aria-pressed={selected===slot.slot_start} onClick={()=>setSelected(slot.slot_start)}>{slotLabel(slot.slot_start)}</Button>)}</div>:
    <p className="care-muted">{error?"We could not load availability.": "No available times on this date. Try another day."}</p>}
   {error&&<p className="form-error" role="alert">{error}</p>}
-  {notice&&<p className="form-notice" role="status">{notice}</p>}
+  {notice&&<><p className="form-notice" role="status">{notice}</p><Link className="text-link" href="/account/appointments">View your appointments →</Link></>}
   <Button type="button" className="button-wide" loading={busy} loadingLabel="Requesting appointment" disabled={loading||!selected} onClick={reserve}>Request appointment</Button>
   {confirmationMode==="provider_approval"&&<p className="care-muted">The provider will confirm your request before it becomes an appointment.</p>}
   {confirmationMode==="instant"&&<p className="care-muted">This provider confirms bookings automatically when a slot is still available.</p>}
