@@ -91,7 +91,7 @@ type AvailabilityRule={id:string;weekday:number;start_minute:number;end_minute:n
 type ScheduleDay={weekday:number;label:string;enabled:boolean;start:string;end:string};
 export function ServiceAvailabilityEditor({offeringId,initialRules}:{offeringId:string;initialRules:AvailabilityRule[]}){
  const router=useRouter();
- const [days,setDays]=useState<ScheduleDay[]>(()=>weekDays.map((label,weekday)=>{const rule=initialRules.find(item=>item.weekday===weekday);return {weekday,label,enabled:Boolean(rule),start:rule?timeValue(rule.start_minute):"09:00",end:rule?timeValue(rule.end_minute):"17:00"};}));
+ const [days,setDays]=useState<ScheduleDay[]>(()=>weekDays.map(({weekday,label})=>{const rule=initialRules.find(item=>item.weekday===weekday);return {weekday,label,enabled:Boolean(rule),start:rule?timeValue(rule.start_minute):"09:00",end:rule?timeValue(rule.end_minute):"17:00"};}));
  const [busy,setBusy]=useState(false);const [error,setError]=useState("");const [notice,setNotice]=useState("");
  function update(weekday:number,patch:Partial<ScheduleDay>){setDays(current=>current.map(day=>day.weekday===weekday?{...day,...patch}:day));}
  async function save(){
