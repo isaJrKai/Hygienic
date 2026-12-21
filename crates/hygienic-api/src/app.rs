@@ -18,7 +18,7 @@ use tower_http::{
 
 use crate::{
     addresses, admin, agentapi, cart, catalogue, checkout, config::Settings, consultations,
-    crypto::ContentCipher, health, orders, quote, specialists, vendor, web,
+    crypto::ContentCipher, health, orders, quote, service_providers, specialists, vendor, web,
 };
 
 #[derive(Clone)]
@@ -77,6 +77,28 @@ pub fn build_router(settings: Settings, pool: PgPool) -> Router {
         .route("/v1/catalogue/categories", get(catalogue::list_categories))
         .route("/v1/catalogue/search", get(catalogue::search_products))
         .route("/v1/products/:product_id", get(catalogue::product_detail))
+        .route("/v1/service-providers", post(service_providers::create_provider))
+        .route("/v1/me/service-providers", get(service_providers::my_providers))
+        .route(
+            "/v1/service-providers/by-slug/:slug",
+            get(service_providers::public_profile),
+        )
+        .route(
+            "/v1/service-providers/:provider_id",
+            patch(service_providers::update_provider),
+        )
+        .route(
+            "/v1/service-providers/:provider_id/locations",
+            post(service_providers::create_location),
+        )
+        .route(
+            "/v1/service-providers/:provider_id/offerings",
+            post(service_providers::create_offering),
+        )
+        .route(
+            "/v1/service-offerings/:offering_id",
+            patch(service_providers::update_offering),
+        )
         .route(
             "/v1/cart",
             get(cart::get_cart)
