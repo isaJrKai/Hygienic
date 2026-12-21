@@ -122,10 +122,10 @@ type Slot={slot_start:string;slot_end:string};
 function kampalaDate(){const parts=new Intl.DateTimeFormat("en-CA",{timeZone:"Africa/Kampala",year:"numeric",month:"2-digit",day:"2-digit"}).formatToParts(new Date());const get=(type:string)=>parts.find(part=>part.type===type)?.value||"";return get("year")+"-"+get("month")+"-"+get("day");}
 function slotLabel(value:string){return new Intl.DateTimeFormat("en-UG",{weekday:"short",day:"numeric",month:"short",hour:"numeric",minute:"2-digit",timeZone:"Africa/Kampala"}).format(new Date(value));}
 export function CustomerAppointmentActions({reservationId,offeringId,status,version}:{reservationId:string;offeringId:string;status:string;version:number}){
- const router=useRouter();const [showReschedule,setShowReschedule]=useState(false);const [date,setDate]=useState(kampalaDate);const [slots,setSlots]=useState<Slot[]>([]);const [selected,setSelected]=useState("");
+ const router=useRouter();const rescheduleKey=useRef<string|null>(null);const [showReschedule,setShowReschedule]=useState(false);const [date,setDate]=useState(kampalaDate);const [slots,setSlots]=useState<Slot[]>([]);const [selected,setSelected]=useState("");
  const [loadingSlots,setLoadingSlots]=useState(false);const [busy,setBusy]=useState(false);const [error,setError]=useState("");const [notice,setNotice]=useState("");
  useEffect(()=>{
-  if(!showReschedule)return;let active=true;setLoadingSlots(true);setSlots([]);setSelected("");setError("");
+  if(!showReschedule)return;let active=true;rescheduleKey.current=null;setLoadingSlots(true);setSlots([]);setSelected("");setError("");
   const query=new URLSearchParams({from:date,to:date});
   fetch("/api/backend/v1/service-offerings/"+encodeURIComponent(offeringId)+"/slots?"+query.toString())
    .then(async response=>{const body=await response.json().catch(()=>null);if(!response.ok)throw new Error(body?.error?.message||"Availability could not be loaded.");return (body?.data||[]) as Slot[];})
@@ -139,7 +139,7 @@ export function CustomerAppointmentActions({reservationId,offeringId,status,vers
  }
  async function reschedule(){
   if(!selected)return;setBusy(true);setError("");setNotice("");
-  try{const response=await fetch("/api/backend/v1/service-appointments/"+encodeURIComponent(reservationId)+"/reschedule",{method:"POST",headers:{"content-type":"application/json","idempotency-key":crypto.randomUUID()},body:JSON.stringify({scheduled_start:selected,expected_version:version})});const body=await response.json().catch(()=>null);if(!response.ok)throw new Error(body?.error?.message||"That time is no longer available. Choose another.");setNotice("Your appointment time has been updated.");setShowReschedule(false);router.refresh();}
+  try{const response=await fetch("/api/backend/v1/service-appointments/"+encodeURIComponent(reservationId)+"/reschedule",{method:"POST",headers:{"content-type":"application/json","idempotency-key":rescheduleKey.current??(rescheduleKey.current=crypto.randomUUID())},body:JSON.stringify({scheduled_start:selected,expected_version:version})});const body=await response.json().catch(()=>null);if(!response.ok)throw new Error(body?.error?.message||"That time is no longer available. Choose another.");rescheduleKey.current=null;setNotice("Your appointment time has been updated.");setShowReschedule(false);router.refresh();}
   catch(reason){setError(reason instanceof Error?reason.message:"Please try again.");}finally{setBusy(false);}
  }
  if(!["requested","confirmed"].includes(status))return null;

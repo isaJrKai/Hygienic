@@ -1,5 +1,5 @@
 "use client";
-import {useEffect,useState} from "react";
+import {useEffect,useRef,useState} from "react";
 import Link from "next/link";
 import {useRouter} from "next/navigation";
 import {Button} from "@/components/ui/button";
@@ -14,6 +14,7 @@ function slotLabel(value:string){
 }
 export function BookServiceAppointment({offeringId,confirmationMode,isFree}:{offeringId:string;confirmationMode:string;isFree:boolean}){
  const router=useRouter();
+ const bookingKey=useRef<string|null>(null);
  const [date,setDate]=useState(kampalaDate);
  const [slots,setSlots]=useState<Slot[]>([]);
  const [selected,setSelected]=useState("");
@@ -24,6 +25,7 @@ export function BookServiceAppointment({offeringId,confirmationMode,isFree}:{off
  useEffect(()=>{
   let active=true;
   setLoading(true);setSelected("");setError("");setNotice("");
+  bookingKey.current=null;
   const query=new URLSearchParams({from:date,to:date});
   fetch("/api/backend/v1/service-offerings/"+encodeURIComponent(offeringId)+"/slots?"+query.toString())
    .then(async response=>{
@@ -42,7 +44,7 @@ export function BookServiceAppointment({offeringId,confirmationMode,isFree}:{off
   try{
    const response=await fetch("/api/backend/v1/service-appointments",{
     method:"POST",
-    headers:{"content-type":"application/json","idempotency-key":crypto.randomUUID()},
+    headers:{"content-type":"application/json","idempotency-key":bookingKey.current??(bookingKey.current=crypto.randomUUID())},
     body:JSON.stringify({offering_id:offeringId,scheduled_start:selected})
    });
    const body=await response.json().catch(()=>null);
@@ -53,6 +55,7 @@ export function BookServiceAppointment({offeringId,confirmationMode,isFree}:{off
    if(!response.ok)throw new Error(body?.error?.message||"We couldn't place that booking. Choose another time.");
    const result=body.data;
    setNotice(result.status==="confirmed"?"Your appointment is confirmed.":"Your request has been sent. The provider needs to approve it.");
+   bookingKey.current=null;
    setSelected("");
    setSlots(current=>current.filter(slot=>slot.slot_start!==selected));
   }catch(reason){
