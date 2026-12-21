@@ -51,7 +51,19 @@ for (const path of ["/", "/sign-in", "/discover", "/services", "/specialists", "
     );
   }
 }
-for (const path of ["/account", "/cart", "/checkout", "/specialist/dashboard"]) {
+for (const path of [
+  "/account",
+  "/account/addresses",
+  "/account/appointments",
+  "/account/consultations",
+  "/cart",
+  "/checkout",
+  "/shop/dashboard",
+  "/shop/register",
+  "/specialist/dashboard",
+  "/specialists/apply",
+  "/services/manage",
+]) {
   const response = await fetch(new URL(path, base), {
     redirect: "manual",
     headers: { accept: "text/html" },
