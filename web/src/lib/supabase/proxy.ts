@@ -9,7 +9,7 @@ function requiresNonce(pathname:string):boolean{
  // Keep high-traffic public catalogue and marketing pages statically cacheable.
  // All other application routes receive a per-request nonce, including future
  // private routes, rather than depending on an ever-growing protected-route list.
- if(pathname==="/" || pathname==="/shop" || pathname==="/services" ||
+ if(pathname==="/" || pathname==="/services" ||
     pathname==="/specialists" || pathname.startsWith("/discover") ||
     pathname.startsWith("/product/")) return false;
  return true;
