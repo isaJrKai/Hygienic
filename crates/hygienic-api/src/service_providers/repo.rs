@@ -254,6 +254,24 @@ pub async fn update_provider(
     .await?
     .ok_or(ApiError::NotFound)?;
 
+    // Keep the existing specialist profile aligned while it remains the source
+    // for specialist discovery and the current consultation workflow.
+    sqlx::query(
+        r#"
+        UPDATE app.specialists
+           SET display_name = COALESCE($2, display_name),
+               headline = COALESCE($3, headline),
+               bio = COALESCE($4, bio)
+         WHERE provider_id = $1
+        "#,
+    )
+    .bind(provider_id)
+    .bind(payload.display_name.as_deref().map(str::trim))
+    .bind(payload.summary.as_deref())
+    .bind(payload.description.as_deref())
+    .execute(&mut **tx)
+    .await?;
+
     Ok(row)
 }
 
