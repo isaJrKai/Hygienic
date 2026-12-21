@@ -96,12 +96,6 @@ pub async fn create_provider(
         .map(phone::normalise_ug)
         .transpose()?;
 
-    let sql = format!(
-        "{} WHERE false RETURNING id",
-        provider_select()
-    );
-    drop(sql);
-
     let row = sqlx::query_as::<_, ServiceProviderDto>(
         r#"
         INSERT INTO app.service_providers (
@@ -129,14 +123,6 @@ pub async fn create_provider(
             if database.constraint() == Some("service_providers_slug_key") =>
         {
             ApiError::Conflict("that provider address is already taken".to_string())
-        }
-        sqlx::Error::Database(database)
-            if database.constraint() == Some("service_providers_one_individual_per_owner") =>
-        {
-            ApiError::Conflict(
-                "this account already has an individual provider profile; add another organisation to manage multiple people or locations"
-                    .to_string(),
-            )
         }
         _ => ApiError::Database(error),
     })?;
@@ -185,7 +171,7 @@ pub async fn get_public_profile(
     slug: &str,
 ) -> Result<Option<ServiceProviderProfileDto>, ApiError> {
     let provider = sqlx::query_as::<_, ServiceProviderDto>(&format!(
-        "{} WHERE slug = $1::citext AND status = 'approved' AND deleted_at IS NULL",
+        "{} WHERE slug::text = lower($1) AND status = 'approved' AND deleted_at IS NULL",
         provider_select()
     ))
     .bind(slug.trim())
@@ -251,7 +237,7 @@ pub async fn update_provider(
                summary = COALESCE($3, summary),
                description = COALESCE($4, description),
                public_phone_e164 = COALESCE($5, public_phone_e164),
-               public_email = COALESCE($6::text::citext, public_email)
+               public_email = COALESCE($6::text::extensions.citext, public_email)
          WHERE id = $1 AND deleted_at IS NULL
         RETURNING id, slug::text AS slug, provider_kind::text AS provider_kind,
                   display_name, summary, description, status::text AS status,
@@ -295,7 +281,7 @@ pub async fn create_location(
         ));
     }
 
-    let user_id = ctx.user_id().ok_or(ApiError::Unauthorized)?;
+    let _user_id = ctx.user_id().ok_or(ApiError::Unauthorized)?;
     let public_phone = payload
         .public_phone_e164
         .as_deref()
@@ -354,7 +340,6 @@ pub async fn create_location(
         _ => ApiError::Database(error),
     })?;
 
-    let _ = user_id;
     Ok(row)
 }
 
