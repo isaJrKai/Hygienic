@@ -61,6 +61,16 @@ fn validate_delivery_mode(value: &str) -> Result<&'static str, ApiError> {
     }
 }
 
+fn validate_booking_confirmation_mode(value: &str) -> Result<&'static str, ApiError> {
+    match value {
+        "instant" => Ok("instant"),
+        "provider_approval" => Ok("provider_approval"),
+        _ => Err(ApiError::Validation(
+            "booking_confirmation_mode must be instant or provider_approval".to_string(),
+        )),
+    }
+}
+
 fn validate_price(price_ugx: i64, is_free: bool) -> Result<(), ApiError> {
     if !(0..=50_000_000).contains(&price_ugx)
         || (is_free && price_ugx != 0)
@@ -189,7 +199,10 @@ pub async fn get_public_profile(
                area, district, region, country_code, latitude, longitude,
                public_phone_e164, timezone, is_primary
           FROM app.service_provider_locations
-         WHERE provider_id = $1 AND is_active
+         WHERE provider_id = $1
+           AND is_active
+           AND country_code = 'UG'
+           AND lower(trim(COALESCE(district, ''))) = 'kampala'
          ORDER BY is_primary DESC, name
         "#,
     )
@@ -202,10 +215,20 @@ pub async fn get_public_profile(
         SELECT id, provider_id, location_id, slug::text AS slug, title,
                offering_kind::text AS offering_kind, summary, description,
                delivery_mode::text AS delivery_mode, duration_minutes,
-               price_ugx, is_free, requires_booking, capacity,
+               price_ugx, is_free, requires_booking, booking_confirmation_mode, capacity,
                publication_status::text AS publication_status, published_at
           FROM app.service_offerings
-         WHERE provider_id = $1 AND publication_status = 'published'
+         WHERE provider_id = $1
+           AND publication_status = 'published'
+           AND EXISTS (
+             SELECT 1
+               FROM app.service_provider_locations l
+              WHERE l.provider_id = app.service_offerings.provider_id
+                AND l.id = app.service_offerings.location_id
+                AND l.is_active
+                AND l.country_code = 'UG'
+                AND lower(trim(COALESCE(l.district, ''))) = 'kampala'
+           )
          ORDER BY title
         "#,
     )
@@ -386,6 +409,9 @@ pub async fn create_offering(
         ));
     }
     validate_price(payload.price_ugx, payload.is_free)?;
+    let booking_confirmation_mode = validate_booking_confirmation_mode(
+        payload.booking_confirmation_mode.as_deref().unwrap_or("provider_approval"),
+    )?;
     if payload
         .capacity
         .is_some_and(|capacity| !(1..=10_000).contains(&capacity))
@@ -400,18 +426,18 @@ pub async fn create_offering(
         r#"
         INSERT INTO app.service_offerings (
           provider_id, location_id, slug, title, offering_kind, summary,
-          description, delivery_mode, duration_minutes, price_ugx, is_free,
-          requires_booking, capacity, publication_status, created_by_user_id
+          description, delivery_mode, booking_confirmation_mode, duration_minutes,
+          price_ugx, is_free, requires_booking, capacity, publication_status, created_by_user_id
         )
         VALUES (
           $1, $2, $3::text, $4, $5::text::app.service_offering_kind, $6,
-          $7, $8::text::app.service_delivery_mode, $9, $10, $11,
-          $12, $13, 'draft', $14
+          $7, $8::text::app.service_delivery_mode, $9, $10, $11, $12,
+          $13, $14, 'draft', $15
         )
         RETURNING id, provider_id, location_id, slug::text AS slug, title,
                   offering_kind::text AS offering_kind, summary, description,
                   delivery_mode::text AS delivery_mode, duration_minutes,
-                  price_ugx, is_free, requires_booking, capacity,
+                  price_ugx, is_free, requires_booking, booking_confirmation_mode, capacity,
                   publication_status::text AS publication_status, published_at
         "#,
     )
@@ -423,6 +449,7 @@ pub async fn create_offering(
     .bind(payload.summary.as_deref())
     .bind(payload.description.as_deref())
     .bind(delivery_mode)
+    .bind(booking_confirmation_mode)
     .bind(payload.duration_minutes)
     .bind(payload.price_ugx)
     .bind(payload.is_free)
@@ -451,6 +478,9 @@ pub async fn update_offering(
     if let Some(mode) = payload.delivery_mode.as_deref() {
         validate_delivery_mode(mode)?;
     }
+    if let Some(mode) = payload.booking_confirmation_mode.as_deref() {
+        validate_booking_confirmation_mode(mode)?;
+    }
     if let Some(status) = payload.publication_status.as_deref() {
         if !matches!(status, "draft" | "published" | "paused" | "archived") {
             return Err(ApiError::Validation(
@@ -475,7 +505,7 @@ pub async fn update_offering(
         SELECT id, provider_id, location_id, slug::text AS slug, title,
                offering_kind::text AS offering_kind, summary, description,
                delivery_mode::text AS delivery_mode, duration_minutes,
-               price_ugx, is_free, requires_booking, capacity,
+               price_ugx, is_free, requires_booking, booking_confirmation_mode, capacity,
                publication_status::text AS publication_status, published_at
           FROM app.service_offerings
          WHERE id = $1 AND source_consult_service_id IS NULL
@@ -504,9 +534,10 @@ pub async fn update_offering(
                requires_booking = COALESCE($9, requires_booking),
                capacity = COALESCE($10, capacity),
                location_id = COALESCE($11, location_id),
-               publication_status = COALESCE($12::text::app.service_offering_status, publication_status),
+               booking_confirmation_mode = COALESCE($12, booking_confirmation_mode),
+               publication_status = COALESCE($13::text::app.service_offering_status, publication_status),
                published_at = CASE
-                 WHEN COALESCE($12::text::app.service_offering_status, publication_status) = 'published'
+                 WHEN COALESCE($13::text::app.service_offering_status, publication_status) = 'published'
                    THEN COALESCE(published_at, now())
                  ELSE NULL
                END
@@ -514,7 +545,7 @@ pub async fn update_offering(
         RETURNING id, provider_id, location_id, slug::text AS slug, title,
                   offering_kind::text AS offering_kind, summary, description,
                   delivery_mode::text AS delivery_mode, duration_minutes,
-                  price_ugx, is_free, requires_booking, capacity,
+                  price_ugx, is_free, requires_booking, booking_confirmation_mode, capacity,
                   publication_status::text AS publication_status, published_at
         "#,
     )
@@ -529,6 +560,7 @@ pub async fn update_offering(
     .bind(payload.requires_booking)
     .bind(payload.capacity)
     .bind(payload.location_id)
+    .bind(payload.booking_confirmation_mode.as_deref())
     .bind(payload.publication_status.as_deref())
     .fetch_optional(&mut **tx)
     .await?

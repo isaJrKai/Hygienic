@@ -105,3 +105,91 @@ Every state-changing request should include an `Idempotency-Key` header (8–128
 - Never bypass RLS for shopper/vendor reads.
 - Provider network calls, webhook validation and payment reconciliation are intentionally out of scope for Part 2.
 - Never use production credentials in local tests; use a local Supabase stack and synthetic fixture data only.
+
+
+## Services & Experiences appointments
+
+Ordinary service appointments use the shared service-provider catalogue and a separate reservation lifecycle. They do not reuse the clinical \`app.bookings\` table, consultation messages or encounter data.
+
+New Services & Experiences listings can only be published at an active Uganda location whose district is Kampala during the initial launch. Public provider profiles and published offers expose only active Kampala locations. A published pilot location cannot subsequently be moved outside Kampala or deactivated until its new service offerings are unpublished. The location's IANA timezone (normally \`Africa/Kampala\`) determines local weekly availability. The public slot API returns UTC instants, does not reveal staff identities and returns up to 500 earliest slots in a requested range.
+
+Linked individual specialists share person-level calendar occupancy across the legacy clinical booking system and the new general-service appointment engine. Both booking paths use a common per-person transaction lock and cross-check active reservations, so a linked professional cannot be committed to overlapping clinical and ordinary service appointments. Clinical booking records, messages and encounters remain in their existing protected tables.
+
+### Public availability
+
+\`GET /v1/service-offerings/{offering_id}/slots?from=YYYY-MM-DD&to=YYYY-MM-DD\`
+
+Returns generated slots for a published, approved, Kampala appointment offering. The date range must be no longer than 30 days and within the booking horizon. Slots account for provider-member weekly windows, date exceptions, lead time and existing service appointments.
+
+### Provider availability
+
+\`GET /v1/service-offerings/{offering_id}/availability\`
+
+\`PUT /v1/service-offerings/{offering_id}/availability\`
+
+\`POST /v1/service-offerings/{offering_id}/availability/exceptions\`
+
+These routes require an authenticated active provider member. A member can maintain their own windows; an authorised provider manager can manage windows for other active team members.
+
+Example weekly replacement:
+
+\`\`\`json
+{
+  "member_user_id": null,
+  "rules": [
+    {
+      "weekday": 0,
+      "start_minute": 540,
+      "end_minute": 1020,
+      "slot_interval_minutes": 15
+    }
+  ]
+}
+\`\`\`
+
+\`weekday\` is Monday=0 through Sunday=6. Minute values are local wall-clock minutes in the provider location timezone. An omitted \`member_user_id\` means the current user's provider membership.
+
+An exception can close a whole date (\`is_available: false\`, no start/end window), block a specific window, or add an extra available window (\`is_available: true\` with start/end minutes).
+
+### Customer reservations
+
+\`POST /v1/service-appointments\`
+
+Requires authentication and an \`Idempotency-Key\` header (8–128 alphanumeric, hyphen or underscore characters).
+
+\`\`\`http
+Idempotency-Key: service-booking-01JABCDEF123
+Content-Type: application/json
+\`\`\`
+
+\`\`\`json
+{
+  "offering_id": "00000000-0000-0000-0000-000000000000",
+  "scheduled_start": "2027-01-10T07:00:00Z"
+}
+\`\`\`
+
+Provider offerings default to \`booking_confirmation_mode: "provider_approval"\` and create a \`requested\` reservation. Offers explicitly configured as \`instant\` create a \`confirmed\` reservation. Price, title, duration, delivery mode, location name, address and area are snapshotted when the reservation is created. Updating a provider's address does not rewrite the customer's existing booking. An offering cannot be moved to another location while it has active appointment reservations. Reservation creation does not initiate or imply payment.
+
+\`GET /v1/me/service-appointments\` lists the authenticated customer's reservations.
+
+### Provider reservation management
+
+\`GET /v1/service-providers/{provider_id}/appointments\`
+
+\`PATCH /v1/service-appointments/{reservation_id}/status\`
+
+\`POST /v1/service-appointments/{reservation_id}/reschedule\`
+
+Status updates include \`expected_version\` to reject stale changes. The allowed lifecycle is:
+
+- \`requested\` → \`confirmed\`, \`declined\` or \`cancelled\`
+- \`confirmed\` → \`checked_in\`, \`cancelled\` or \`no_show\`
+- \`checked_in\` → \`in_progress\`
+- \`in_progress\` → \`completed\`
+
+The customer or provider team can cancel a pending/confirmed reservation. Rescheduling atomically cancels the old reservation and creates a linked replacement; if the new time cannot be acquired, the transaction rolls back. Repeating a create or reschedule request with the same idempotency key returns its original response.
+
+Service reservation state changes are audited and written to the transactional outbox. Reminder jobs use recipient channel preferences, stable idempotency keys and the reservation's scheduled-time snapshot; a reminder is suppressed if the reservation is no longer confirmed at that time.
+
+Clinical consultations continue to use the existing \`/v1/bookings\` workflow.

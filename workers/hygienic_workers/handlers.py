@@ -34,6 +34,7 @@ class EventHandlers:
             "consult.message_created": self.consult_message_created,
             "consult.completed": self.consult_completed,
             "booking.status_changed": self.booking_status_changed,
+            "service_appointment.status_changed": self.service_appointment_status_changed,
             "vendor.registered": self.vendor_registered,
             "specialist.applied": self.specialist_applied,
             "payout.destination_change_requested": self.payout_destination_requested,
@@ -506,6 +507,41 @@ class EventHandlers:
             await self._in_app_notice(
                 str(row["specialist_user_id"]), "consultation_completed", booking_id,
                 {"booking_id": booking_id},
+            )
+
+    async def service_appointment_status_changed(self, payload: dict[str, Any]) -> None:
+        reservation_id = str(payload.get("reservation_id") or "")
+        status = str(payload.get("status") or "")
+        if not reservation_id or not status:
+            raise PermanentJobError(
+                "service_appointment.status_changed requires reservation_id and status"
+            )
+        async with connect(self.database_url) as conn:
+            async with conn.transaction():
+                await set_system_context(conn)
+                cur = await conn.execute(
+                    """
+                    SELECT r.customer_user_id, r.assigned_member_user_id, p.owner_user_id
+                      FROM app.service_appointment_reservations r
+                      JOIN app.service_providers p ON p.id = r.provider_id
+                     WHERE r.id = %s
+                    """,
+                    (reservation_id,),
+                )
+                row = await cur.fetchone()
+        if not row:
+            raise PermanentJobError("service appointment reservation does not exist")
+        recipients = {
+            str(row["customer_user_id"]),
+            str(row["assigned_member_user_id"]),
+            str(row["owner_user_id"]),
+        }
+        for user_id in sorted(recipients):
+            await self._in_app_notice(
+                user_id,
+                "service_appointment_update",
+                f"{reservation_id}:{status}",
+                {"reservation_id": reservation_id},
             )
 
     async def vendor_registered(self, payload: dict[str, Any]) -> None:

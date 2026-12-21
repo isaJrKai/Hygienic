@@ -74,6 +74,8 @@ pub struct CreateServiceOfferingRequest {
     pub is_free: bool,
     #[serde(default = "default_true")]
     pub requires_booking: bool,
+    #[serde(default)]
+    pub booking_confirmation_mode: Option<String>,
     pub capacity: Option<i32>,
     pub location_id: Option<Uuid>,
 }
@@ -95,6 +97,7 @@ pub struct UpdateServiceOfferingRequest {
     pub price_ugx: Option<i64>,
     pub is_free: Option<bool>,
     pub requires_booking: Option<bool>,
+    pub booking_confirmation_mode: Option<String>,
     pub capacity: Option<i32>,
     pub location_id: Option<Uuid>,
     pub publication_status: Option<String>,
@@ -159,6 +162,7 @@ pub struct ServiceOfferingDto {
     pub price_ugx: i64,
     pub is_free: bool,
     pub requires_booking: bool,
+    pub booking_confirmation_mode: String,
     pub capacity: Option<i32>,
     pub publication_status: String,
     pub published_at: Option<chrono::DateTime<chrono::Utc>>,

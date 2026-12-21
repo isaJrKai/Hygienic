@@ -17,7 +17,7 @@ use tower_http::{
 };
 
 use crate::{
-    addresses, admin, agentapi, cart, catalogue, checkout, config::Settings, consultations,
+    addresses, admin, agentapi, appointments, cart, catalogue, checkout, config::Settings, consultations,
     crypto::ContentCipher, health, orders, quote, service_providers, specialists, vendor, web,
 };
 
@@ -104,6 +104,38 @@ pub fn build_router(settings: Settings, pool: PgPool) -> Router {
         .route(
             "/v1/service-offerings/:offering_id",
             patch(service_providers::update_offering),
+        )
+        .route(
+            "/v1/service-offerings/:offering_id/slots",
+            get(appointments::slots),
+        )
+        .route(
+            "/v1/service-offerings/:offering_id/availability",
+            get(appointments::list_availability).put(appointments::replace_availability),
+        )
+        .route(
+            "/v1/service-offerings/:offering_id/availability/exceptions",
+            post(appointments::add_availability_exception),
+        )
+        .route(
+            "/v1/service-appointments",
+            post(appointments::create),
+        )
+        .route(
+            "/v1/me/service-appointments",
+            get(appointments::list_mine),
+        )
+        .route(
+            "/v1/service-providers/:provider_id/appointments",
+            get(appointments::list_provider),
+        )
+        .route(
+            "/v1/service-appointments/:reservation_id/status",
+            patch(appointments::update_status),
+        )
+        .route(
+            "/v1/service-appointments/:reservation_id/reschedule",
+            post(appointments::reschedule),
         )
         .route(
             "/v1/cart",

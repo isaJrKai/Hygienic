@@ -17,6 +17,8 @@ log = logging.getLogger("hygienic.workers.notifications")
 ALLOWED_TEMPLATES = {
     "order_status_update": "order_id",
     "consultation_new_message": "booking_id",
+    "service_appointment_reminder_24h": "reservation_id",
+    "service_appointment_reminder_1h": "reservation_id",
 }
 
 
@@ -49,6 +51,22 @@ class NotificationWorker:
         async with connect(self.settings.database_url) as conn:
             async with conn.transaction():
                 await set_system_context(conn)
+                await conn.execute(
+                    """
+                    UPDATE app.notifications n
+                       SET status = 'failed', last_error_code = 'appointment_no_longer_current',
+                           locked_until = NULL, claimed_by = NULL
+                     WHERE n.status = 'queued'
+                       AND n.template IN ('service_appointment_reminder_24h','service_appointment_reminder_1h')
+                       AND NOT EXISTS (
+                         SELECT 1
+                           FROM app.service_appointment_reservations r
+                          WHERE r.id::text = n.payload->>'reservation_id'
+                            AND r.status = 'confirmed'
+                            AND r.scheduled_start = n.reminder_for_start
+                       )
+                    """
+                )
                 await conn.execute(
                     """
                     UPDATE app.notifications n
@@ -91,6 +109,16 @@ class NotificationWorker:
                          AND n.channel IN ('sms','whatsapp')
                          AND n.next_attempt_at <= now()
                          AND (n.locked_until IS NULL OR n.locked_until < now())
+                         AND (
+                           n.template NOT IN ('service_appointment_reminder_24h','service_appointment_reminder_1h')
+                           OR EXISTS (
+                             SELECT 1
+                               FROM app.service_appointment_reservations r
+                              WHERE r.id::text = n.payload->>'reservation_id'
+                                AND r.status = 'confirmed'
+                                AND r.scheduled_start = n.reminder_for_start
+                           )
+                         )
                          AND p.phone_e164 IS NOT NULL AND p.status = 'active'
                          AND ((n.channel = 'sms' AND pref.sms_enabled)
                            OR (n.channel = 'whatsapp' AND pref.whatsapp_enabled))
@@ -160,6 +188,29 @@ class NotificationWorker:
                         (delay, code, job.id, self.settings.worker_name),
                     )
 
+    async def reminder_is_current(self, job: NotificationJob) -> bool:
+        async with connect(self.settings.database_url) as conn:
+            async with conn.transaction():
+                await set_system_context(conn)
+                cur = await conn.execute(
+                    """
+                    SELECT EXISTS (
+                      SELECT 1
+                        FROM app.notifications n
+                        JOIN app.service_appointment_reservations r
+                          ON r.id::text = n.payload->>'reservation_id'
+                       WHERE n.id = %s
+                         AND n.status = 'queued'
+                         AND n.claimed_by = %s
+                         AND r.status = 'confirmed'
+                         AND r.scheduled_start = n.reminder_for_start
+                    ) AS current
+                    """,
+                    (job.id, self.settings.worker_name),
+                )
+                row = await cur.fetchone()
+                return bool(row and row["current"])
+
     async def run_once(self) -> bool:
         await self.suppress_without_consent()
         job = await self.claim()
@@ -167,6 +218,17 @@ class NotificationWorker:
             return False
         try:
             validate_notification(job.template, job.payload)
+            if job.template in {
+                "service_appointment_reminder_24h",
+                "service_appointment_reminder_1h",
+            }:
+                if not await self.reminder_is_current(job):
+                    await self.fail(
+                        job,
+                        PermanentJobError("appointment reminder is stale"),
+                        permanent=True,
+                    )
+                    return True
             provider_ref = await self.provider.send(
                 channel=job.channel,
                 destination=job.destination,
