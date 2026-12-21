@@ -36,11 +36,14 @@ async fn consume(
     identity: &str,
     limit: u32,
 ) -> Result<(), ApiError> {
-    let key = digest_key(
-        state.settings.database.url.expose_secret(),
-        bucket,
-        identity,
-    )?;
+    let hmac_secret = state
+        .settings
+        .security
+        .proxy_signing_key
+        .as_ref()
+        .map(|key| key.expose_secret().as_str())
+        .unwrap_or_else(|| state.settings.database.url.expose_secret());
+    let key = digest_key(hmac_secret, bucket, identity)?;
 
     let (count, retry_after): (i32, i32) = sqlx::query_as(
         r#"
@@ -296,7 +299,7 @@ mod tests {
         let ip = "203.0.113.42";
         let timestamp = 1_800_000_000_i64;
         let mut mac = RateLimitMac::new_from_slice(key.as_bytes()).unwrap();
-        mac.update(format!("{ip}:{timestamp}").as_bytes());
+        mac.update(format!("hygienic:proxy-ip:v1:{ip}:{timestamp}").as_bytes());
         let signature = URL_SAFE_NO_PAD.encode(mac.finalize().into_bytes());
 
         assert!(verify_client_ip_attestation(
