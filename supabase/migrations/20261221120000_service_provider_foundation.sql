@@ -255,9 +255,9 @@ BEGIN
     v_provider_status := CASE
       WHEN NEW.deleted_at IS NOT NULL THEN 'closed'::app.service_provider_status
       WHEN NEW.status = 'approved' THEN 'approved'::app.service_provider_status
-      WHEN s.status = 'suspended' THEN 'suspended'::app.service_provider_status
-      WHEN s.status = 'rejected' THEN 'rejected'::app.service_provider_status
-      WHEN s.status = 'closed' THEN 'closed'::app.service_provider_status
+      WHEN NEW.status = 'suspended' THEN 'suspended'::app.service_provider_status
+      WHEN NEW.status = 'rejected' THEN 'rejected'::app.service_provider_status
+      WHEN NEW.status = 'closed' THEN 'closed'::app.service_provider_status
       ELSE 'pending_review'::app.service_provider_status
     END;
 
@@ -293,9 +293,9 @@ BEGIN
     v_provider_status := CASE
       WHEN NEW.deleted_at IS NOT NULL THEN 'closed'::app.service_provider_status
       WHEN NEW.status = 'approved' THEN 'approved'::app.service_provider_status
-      WHEN s.status = 'suspended' THEN 'suspended'::app.service_provider_status
-      WHEN s.status = 'rejected' THEN 'rejected'::app.service_provider_status
-      WHEN s.status = 'closed' THEN 'closed'::app.service_provider_status
+      WHEN NEW.status = 'suspended' THEN 'suspended'::app.service_provider_status
+      WHEN NEW.status = 'rejected' THEN 'rejected'::app.service_provider_status
+      WHEN NEW.status = 'closed' THEN 'closed'::app.service_provider_status
       ELSE 'pending_review'::app.service_provider_status
     END;
 
