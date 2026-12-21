@@ -24,6 +24,7 @@ type RateLimitMac = Hmac<Sha256>;
 fn digest_key(secret: &str, bucket: &str, identity: &str) -> Result<Vec<u8>, ApiError> {
     let mut mac = RateLimitMac::new_from_slice(secret.as_bytes())
         .map_err(|_| ApiError::Internal(anyhow::anyhow!("rate-limit key initialisation failed")))?;
+    mac.update(b"hygienic:rate-limit:v1:");
     mac.update(bucket.as_bytes());
     mac.update(&[0]);
     mac.update(identity.as_bytes());
@@ -87,7 +88,7 @@ fn verify_client_ip_attestation(
     signature: &str,
     now: i64,
 ) -> bool {
-    if ip.parse::<IpAddr>().is_err() || (now - timestamp).abs() > 120 {
+    if ip.parse::<IpAddr>().is_err() || now.abs_diff(timestamp) > 120 {
         return false;
     }
     let Ok(signature) = URL_SAFE_NO_PAD.decode(signature) else {
@@ -96,7 +97,7 @@ fn verify_client_ip_attestation(
     let Ok(mut mac) = RateLimitMac::new_from_slice(key.as_bytes()) else {
         return false;
     };
-    mac.update(format!("{ip}:{timestamp}").as_bytes());
+    mac.update(format!("hygienic:proxy-ip:v1:{ip}:{timestamp}").as_bytes());
     mac.verify_slice(&signature).is_ok()
 }
 
@@ -111,9 +112,6 @@ fn attested_client_ip(request: &Request<Body>, state: &AppState) -> Option<Strin
         .ok()?
         .parse::<i64>()
         .ok()?;
-    if (Utc::now().timestamp() - timestamp).abs() > 120 {
-        return None;
-    }
     let signature = request
         .headers()
         .get("x-hygienic-client-signature")?
@@ -134,17 +132,15 @@ fn trusted_client_ip(request: &Request<Body>, state: &AppState) -> String {
         return ip;
     }
 
-    // Render appends the address of the peer connecting to its ingress proxy
-    // to X-Forwarded-For. The right-most syntactically valid address therefore
-    // wins over caller-supplied entries. Browser traffic arriving via Vercel
-    // carries a signed end-user address above; direct API traffic uses this hop.
+    // Render's ingress provides the originating client address first in
+    // X-Forwarded-For. Do not choose later proxy hops or trust a right-most
+    // address that could be appended by a caller-controlled proxy.
     request
         .headers()
         .get(header::X_FORWARDED_FOR)
         .and_then(|value| value.to_str().ok())
-        .and_then(|value| value.split(',').rev().find_map(|candidate| {
-            candidate.trim().parse::<IpAddr>().ok()
-        }))
+        .and_then(|value| value.split(',').next())
+        .and_then(|candidate| candidate.trim().parse::<IpAddr>().ok())
         .map(|value| value.to_string())
         .unwrap_or_else(|| "unresolved-client".to_string())
 }
@@ -196,8 +192,15 @@ fn authenticated_route_policy(method: &Method, path: &str) -> (&'static str, u32
     if path.starts_with("/v1/admin/") {
         return ("admin-actions", 12);
     }
-    if path == "/v1/checkout" || path.starts_with("/v1/quotes") {
+    if path == "/v1/checkout" {
         return ("commerce-write", 12);
+    }
+    if path.starts_with("/v1/quotes") {
+        return if method == Method::GET {
+            ("quote-read", 60)
+        } else {
+            ("commerce-write", 12)
+        };
     }
     if path.contains("/messages") {
         return if method == Method::GET {
