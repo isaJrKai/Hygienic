@@ -34,7 +34,7 @@ impl FromRequestParts<AppState> for Authenticated {
 
         let user_id = verify_supabase_access_token(&token, &state.settings.auth).await?;
 
-        Ok(Self(RequestContext {
+        let context = RequestContext {
             request_id: request_id_from_headers(parts),
             actor: Actor::User {
                 user_id,
@@ -42,7 +42,15 @@ impl FromRequestParts<AppState> for Authenticated {
                 vendor_id: None,
                 specialist_id: None,
             },
-        }))
+        };
+        crate::http::middleware::authenticated_rate_limit(
+            state,
+            &context,
+            &parts.method,
+            parts.uri.path(),
+        )
+        .await?;
+        Ok(Self(context))
     }
 }
 
@@ -94,6 +102,13 @@ impl FromRequestParts<AppState> for AgentAuthenticated {
 
         let request_id = request_id_from_headers(parts);
         let agent = authenticate_agent(&state.pool, &token, request_id).await?;
+        crate::http::middleware::authenticated_rate_limit(
+            state,
+            &agent.ctx,
+            &parts.method,
+            parts.uri.path(),
+        )
+        .await?;
 
         Ok(agent)
     }
