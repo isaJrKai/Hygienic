@@ -64,7 +64,7 @@ for (const path of ["/account", "/cart", "/checkout", "/specialist/dashboard"]) 
   );
   assert.match(
     response.headers.get("location") ?? "",
-    /\\/sign-in\\?next=/,
+    /\/sign-in\?next=/,
     `${path} should retain its safe destination in the sign-in redirect`,
   );
 }
