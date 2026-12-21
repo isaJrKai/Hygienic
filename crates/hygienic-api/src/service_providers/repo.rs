@@ -292,7 +292,15 @@ pub async fn create_location(
         .unwrap_or_else(|| "UG".to_string())
         .to_ascii_uppercase();
 
-    if payload.is_primary {
+    let has_primary = sqlx::query_scalar::<_, bool>(
+        "SELECT EXISTS (SELECT 1 FROM app.service_provider_locations WHERE provider_id = $1 AND is_primary)",
+    )
+    .bind(provider_id)
+    .fetch_one(&mut **tx)
+    .await?;
+    let is_primary = payload.is_primary || !has_primary;
+
+    if is_primary {
         sqlx::query(
             "UPDATE app.service_provider_locations SET is_primary = false WHERE provider_id = $1 AND is_primary",
         )
@@ -328,7 +336,7 @@ pub async fn create_location(
     .bind(payload.longitude)
     .bind(public_phone)
     .bind(payload.timezone.as_deref())
-    .bind(payload.is_primary)
+    .bind(is_primary)
     .fetch_one(&mut **tx)
     .await
     .map_err(|error| match &error {
