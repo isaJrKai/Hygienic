@@ -72,7 +72,11 @@ pub async fn moderate_service_provider(
     };
     let before = sqlx::query!(
         r#"SELECT status::text AS "status!" FROM app.service_providers
-           WHERE id = $1 AND deleted_at IS NULL FOR UPDATE"#,
+           WHERE id = $1 AND deleted_at IS NULL
+             AND NOT EXISTS (
+               SELECT 1 FROM app.specialists s WHERE s.provider_id = app.service_providers.id
+             )
+           FOR UPDATE"#,
         provider_id
     ).fetch_optional(&mut **tx).await?.ok_or(ApiError::NotFound)?;
     sqlx::query!(

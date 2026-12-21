@@ -2948,7 +2948,8 @@ async fn admin_dashboard(
         "SELECT
           (SELECT COUNT(*) FROM app.vendors WHERE status = 'pending_review')::bigint AS vendors,
           (SELECT COUNT(*) FROM app.specialists WHERE status = 'pending_review')::bigint AS specialists,
-          (SELECT COUNT(*) FROM app.service_providers WHERE status = 'pending_review' AND deleted_at IS NULL)::bigint AS service_providers,
+          (SELECT COUNT(*) FROM app.service_providers p WHERE p.status = 'pending_review' AND p.deleted_at IS NULL
+             AND NOT EXISTS (SELECT 1 FROM app.specialists s WHERE s.provider_id = p.id))::bigint AS service_providers,
           (SELECT COUNT(*) FROM app.products WHERE status = 'pending_review')::bigint AS products,
           (SELECT COUNT(*) FROM app.payout_destination_changes WHERE status = 'pending')::bigint AS payouts"
     ).fetch_one(&mut *tx).await?;
@@ -2975,7 +2976,9 @@ async fn admin_queue(
     let sql = match entity_type {
         "vendor" => "SELECT id::text AS id, name, status::text AS status, created_at FROM app.vendors WHERE status = 'pending_review' ORDER BY created_at LIMIT 100",
         "specialist" => "SELECT id::text AS id, display_name AS name, status::text AS status, created_at FROM app.specialists WHERE status = 'pending_review' ORDER BY created_at LIMIT 100",
-        "service_provider" => "SELECT id::text AS id, display_name AS name, status::text AS status, created_at FROM app.service_providers WHERE status = 'pending_review' AND deleted_at IS NULL ORDER BY created_at LIMIT 100",
+        "service_provider" => "SELECT id::text AS id, display_name AS name, status::text AS status, created_at FROM app.service_providers p WHERE p.status = 'pending_review' AND p.deleted_at IS NULL
+          AND NOT EXISTS (SELECT 1 FROM app.specialists s WHERE s.provider_id = p.id)
+          ORDER BY p.created_at LIMIT 100",
         "product" => "SELECT id::text AS id, name, status::text AS status, created_at FROM app.products WHERE status = 'pending_review' ORDER BY created_at LIMIT 100",
         _ => return Err(ApiError::Validation("unknown moderation queue".into())),
     };
