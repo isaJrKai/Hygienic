@@ -49,10 +49,19 @@ for (const path of ["/", "/sign-in", "/discover", "/services", "/specialists", "
       html.includes(`nonce="${nonce}"`),
       "Next.js scripts should carry the same nonce as the sign-in CSP",
     );
+    const scriptSource = csp.split(";").find((item) => item.trim().startsWith("script-src")) ?? "";
     assert.ok(
-      !csp.includes("'unsafe-inline'") || csp.includes("style-src"),
+      !scriptSource.includes("'unsafe-inline'"),
       "sign-in script policy must not fall back to unsafe-inline",
     );
+  } else if (path === "/shop") {
+    const nonce = csp.match(/'nonce-([^']+)'/)?.[1];
+    assert.ok(nonce, "personalised shop landing should use a script nonce");
+    assert.ok(html.includes(`nonce="${nonce}"`),
+      "shop landing scripts should carry the response nonce");
+    const scriptSource = csp.split(";").find((item) => item.trim().startsWith("script-src")) ?? "";
+    assert.ok(!scriptSource.includes("'unsafe-inline'"),
+      "shop landing script policy must not allow unsafe-inline");
   } else if (path === "/") {
     assert.ok(csp.includes("script-src 'self' 'unsafe-inline'"),
       "static public routes should retain the deliberate non-nonce CSP fallback");
