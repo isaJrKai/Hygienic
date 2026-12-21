@@ -356,8 +356,9 @@ BEGIN
   END IF;
 
   SELECT s.provider_id, s.user_id,
-         CASE s.status
-           WHEN 'approved' THEN 'approved'::app.service_provider_status
+         CASE
+           WHEN s.deleted_at IS NOT NULL THEN 'closed'::app.service_provider_status
+           WHEN s.status = 'approved' THEN 'approved'::app.service_provider_status
            WHEN s.status = 'suspended' THEN 'suspended'::app.service_provider_status
            WHEN s.status = 'rejected' THEN 'rejected'::app.service_provider_status
            WHEN s.status = 'closed' THEN 'closed'::app.service_provider_status
@@ -539,7 +540,7 @@ WITH CHECK (
 );
 
 CREATE OR REPLACE FUNCTION app.guard_service_offering_publication() RETURNS trigger
-LANGUAGE plpgsql SECURITY DEFINER SET search_path = app, pg_temp AS $
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = app, pg_temp AS $pub$
 BEGIN
   IF NEW.publication_status = 'published'
      AND NOT EXISTS (
