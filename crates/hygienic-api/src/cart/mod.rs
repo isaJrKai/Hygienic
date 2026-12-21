@@ -38,7 +38,7 @@ pub async fn upsert_item(
     let ctx = enrich_user_context(&mut tx, &ctx).await?;
     set_request_context(&mut tx, &ctx).await?;
     let cart = repo::get_or_create_cart(&mut tx, &ctx).await?;
-    repo::upsert_item(&mut tx, cart, payload.variant_id, payload.qty).await?;
+    repo::add_item(&mut tx, cart, payload.variant_id, payload.qty).await?;
     let result = repo::cart_detail(&mut tx, cart).await?;
     tx.commit().await?;
     Ok(Json(ApiOk::new(result)))
