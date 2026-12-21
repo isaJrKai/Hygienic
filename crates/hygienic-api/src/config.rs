@@ -194,6 +194,17 @@ mod tests {
     use super::validate_database_url;
 
     #[test]
+    fn production_requires_a_high_entropy_proxy_signing_key() {
+        assert!(parse_proxy_signing_key("production", None).is_err());
+        assert!(parse_proxy_signing_key("production", Some("too-short".into())).is_err());
+        assert!(parse_proxy_signing_key(
+            "production",
+            Some("0123456789abcdef".repeat(4))
+        ).is_ok());
+        assert!(parse_proxy_signing_key("test", None).is_ok());
+    }
+
+    #[test]
     fn runtime_database_role_is_mandatory() {
         assert!(validate_database_url(
             "postgresql://postgres:secret@127.0.0.1:5432/postgres",
