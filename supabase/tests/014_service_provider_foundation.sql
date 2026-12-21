@@ -283,7 +283,7 @@ UPDATE app.specialists
    SET headline = 'Updated by the provider manager'
  WHERE provider_id = '50000000-0000-0000-0000-00000000000a';
 
-DO $
+DO $$
 BEGIN
   IF NOT EXISTS (
     SELECT 1 FROM app.service_providers
@@ -292,7 +292,7 @@ BEGIN
   ) THEN
     RAISE EXCEPTION 'manager changes to specialist profile were not reflected in the shared provider identity';
   END IF;
-END $;
+END $$;
 
 -- Consultation-service changes remain authoritative and are mirrored into the shared offering.
 SELECT set_config('app.user_id','',true);
