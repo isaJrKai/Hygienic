@@ -4,11 +4,22 @@ import {useRouter,useSearchParams} from "next/navigation";
 import {createClient} from "@/lib/supabase/client";
 import {Button} from "@/components/ui/button";
 import {WasherMark} from "@/components/washer-mark";
+
+function getAuthRedirectUrl(next:string|null){
+ const siteUrl=process.env.NEXT_PUBLIC_SITE_URL||window.location.origin;
+ const destination=new URL("/account",siteUrl);
+ if(next?.startsWith("/")){
+  const candidate=new URL(next,siteUrl);
+  if(candidate.origin===destination.origin)return candidate.toString();
+ }
+ return destination.toString();
+}
+
 export function AuthForm(){
  const router=useRouter();const params=useSearchParams();const [email,setEmail]=useState("");const [code,setCode]=useState("");const [step,setStep]=useState<"email"|"verify">("email");const [busy,setBusy]=useState(false);const [notice,setNotice]=useState("");const [error,setError]=useState("");
  async function requestCode(event:React.FormEvent<HTMLFormElement>){
   event.preventDefault();setBusy(true);setError("");setNotice("");
-  try{const supabase=createClient();const {error}=await supabase.auth.signInWithOtp({email:email.trim(),options:{shouldCreateUser:true}});if(error)throw error;setStep("verify");setNotice("Check your inbox. We sent a one-time sign-in code.");}
+  try{const supabase=createClient();const {error}=await supabase.auth.signInWithOtp({email:email.trim(),options:{shouldCreateUser:true,emailRedirectTo:getAuthRedirectUrl(params.get("next"))}});if(error)throw error;setStep("verify");setNotice("Check your inbox and follow the sign-in link. It will bring you back to Hygienic.");}
   catch(err){setError(err instanceof Error?err.message:"We couldn't send your code. Please try again.");}finally{setBusy(false);}
  }
  async function verifyCode(event:React.FormEvent<HTMLFormElement>){
