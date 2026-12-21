@@ -132,6 +132,7 @@ export function CustomerAppointmentActions({reservationId,offeringId,status,vers
    .then(value=>{if(active)setSlots(value);}).catch(reason=>{if(active)setError(reason instanceof Error?reason.message:"Availability could not be loaded.");}).finally(()=>{if(active)setLoadingSlots(false);});
   return ()=>{active=false;};
  },[showReschedule,date,offeringId]);
+ useEffect(()=>{rescheduleKey.current=null;},[selected]);
  async function cancel(){
   setBusy(true);setError("");setNotice("");
   try{const response=await fetch("/api/backend/v1/service-appointments/"+encodeURIComponent(reservationId)+"/status",{method:"PATCH",headers:{"content-type":"application/json"},body:JSON.stringify({status:"cancelled",expected_version:version,cancel_reason_code:"customer_cancelled"})});const body=await response.json().catch(()=>null);if(!response.ok)throw new Error(body?.error?.message||"We couldn't cancel this appointment.");setNotice("Your appointment has been cancelled.");router.refresh();}

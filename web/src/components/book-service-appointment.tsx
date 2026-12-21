@@ -38,6 +38,7 @@ export function BookServiceAppointment({offeringId,confirmationMode,isFree}:{off
    .finally(()=>{if(active)setLoading(false);});
   return ()=>{active=false;};
  },[offeringId,date]);
+ useEffect(()=>{bookingKey.current=null;},[selected]);
  async function reserve(){
   if(!selected)return;
   setBusy(true);setError("");setNotice("");
