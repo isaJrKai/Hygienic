@@ -36,6 +36,34 @@ Success responses use `{ "data": ... }`. Errors use `{ "error": { "code": ..., "
 - `GET /v1/catalogue/search?q=soap&category=soap-body-wash&limit=24&offset=0` — active product/variant listings, bounded pagination (1–50).
 - `GET /v1/products/{product_id}` — approved-vendor product detail, active variants and product images.
 
+### Service providers and offerings
+
+All management routes below require a signed-in Supabase user. Provider ownership and membership are enforced by PostgreSQL RLS; provider approval status is administrator-controlled.
+
+- `POST /v1/service-providers` — create an individual or organisation provider in `pending_review` status and establish its owner membership.
+  Example body:
+  ```json
+  {
+    "slug": "kampala-wellness-studio",
+    "provider_kind": "organisation",
+    "display_name": "Kampala Wellness Studio",
+    "summary": "Appointments and group wellbeing sessions",
+    "description": "A public provider description.",
+    "public_phone_e164": "+256700000001",
+    "public_email": "hello@example.ug"
+  }
+  ```
+- `GET /v1/me/service-providers` — list providers where the caller has an active membership.
+- `GET /v1/service-providers/by-slug/{slug}` — public profile for an approved provider, including active locations and published offerings.
+- `PATCH /v1/service-providers/{provider_id}` — update provider display name, summary, description and public contact details.
+- `POST /v1/service-providers/{provider_id}/locations` — add a location. The first location is primary automatically; setting a later location as primary replaces the existing primary in the same transaction.
+- `POST /v1/service-providers/{provider_id}/offerings` — create a draft appointment, class or activity offering.
+- `PATCH /v1/service-offerings/{offering_id}` — update a provider-owned non-legacy offering and its publication state. Publishing is rejected unless the provider is approved.
+
+Offering prices are integer UGX. Free offerings must have a zero price; paid offerings must be at least UGX 1,000. Delivery modes include in-person, phone, chat, voice and optional video. The presence of a capacity field does not yet imply group booking or seat inventory.
+
+Current specialist consultations are mirrored into the shared catalogue but remain backed by the existing specialist booking, payment and messaging endpoints. Do not write directly to mirrored legacy offerings.
+
 ### Shopper cart
 
 - `GET /v1/cart` — get or create the authenticated shopper's cart.
