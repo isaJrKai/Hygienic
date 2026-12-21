@@ -191,7 +191,7 @@ where
 
 #[cfg(test)]
 mod tests {
-    use super::validate_database_url;
+    use super::{parse_proxy_signing_key, validate_database_url};
 
     #[test]
     fn production_requires_a_high_entropy_proxy_signing_key() {
