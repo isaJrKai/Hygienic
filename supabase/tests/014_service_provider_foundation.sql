@@ -263,6 +263,37 @@ BEGIN
   END IF;
 END $$;
 
+-- A manager of an individual specialist-provider may maintain its public specialist profile.
+SELECT set_config('app.user_id','00000000-0000-0000-0000-00000000000c',true);
+SELECT set_config('app.role','specialist',true);
+SELECT set_config('app.specialist_id','50000000-0000-0000-0000-00000000000a',true);
+INSERT INTO app.service_provider_members(provider_id, user_id, member_role, status, invited_by)
+VALUES (
+  '50000000-0000-0000-0000-00000000000a',
+  '00000000-0000-0000-0000-00000000000b',
+  'manager',
+  'active',
+  '00000000-0000-0000-0000-00000000000c'
+);
+
+SELECT set_config('app.user_id','00000000-0000-0000-0000-00000000000b',true);
+SELECT set_config('app.role','shopper',true);
+SELECT set_config('app.specialist_id','',true);
+UPDATE app.specialists
+   SET headline = 'Updated by the provider manager'
+ WHERE provider_id = '50000000-0000-0000-0000-00000000000a';
+
+DO $
+BEGIN
+  IF NOT EXISTS (
+    SELECT 1 FROM app.service_providers
+    WHERE id = '50000000-0000-0000-0000-00000000000a'
+      AND summary = 'Updated by the provider manager'
+  ) THEN
+    RAISE EXCEPTION 'manager changes to specialist profile were not reflected in the shared provider identity';
+  END IF;
+END $;
+
 -- Consultation-service changes remain authoritative and are mirrored into the shared offering.
 SELECT set_config('app.user_id','',true);
 SELECT set_config('app.role','system',true);
