@@ -103,7 +103,7 @@ pub struct UpdateServiceOfferingRequest {
     pub publication_status: Option<String>,
 }
 
-#[derive(Debug, Clone, Serialize, FromRow)]
+#[derive(Debug, Clone, Deserialize, Serialize, FromRow)]
 pub struct ServiceProviderDto {
     pub id: Uuid,
     pub slug: String,
@@ -129,7 +129,7 @@ pub struct MyServiceProviderDto {
     pub created_at: chrono::DateTime<chrono::Utc>,
 }
 
-#[derive(Debug, Serialize, FromRow)]
+#[derive(Debug, Deserialize, Serialize, FromRow)]
 pub struct ServiceProviderLocationDto {
     pub id: Uuid,
     pub provider_id: Uuid,
@@ -147,7 +147,7 @@ pub struct ServiceProviderLocationDto {
     pub is_primary: bool,
 }
 
-#[derive(Debug, Serialize, FromRow)]
+#[derive(Debug, Deserialize, Serialize, FromRow)]
 pub struct ServiceOfferingDto {
     pub id: Uuid,
     pub provider_id: Uuid,
@@ -179,7 +179,7 @@ pub struct CreateServiceProviderWorkspaceRequest {
     pub availability: Vec<crate::appointments::dto::AvailabilityRuleInput>,
 }
 
-#[derive(Debug, Serialize)]
+#[derive(Debug, Deserialize, Serialize)]
 pub struct ServiceProviderProfileDto {
     pub provider: ServiceProviderDto,
     pub locations: Vec<ServiceProviderLocationDto>,
