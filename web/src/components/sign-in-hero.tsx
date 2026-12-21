@@ -42,9 +42,9 @@ export function SignInHero(){
     ))}
     <span className="auth-aside-accessible">{photos[active].alt}</span>
     <div className="auth-photo-credit">
-      Photo by <a href={photos[active].href} target="_blank" rel="noreferrer">{photos[active].credit} on Pexels</a>
-      <span aria-hidden="true"> · </span>
-      <a href="https://www.pexels.com/" target="_blank" rel="noreferrer">Photos provided by Pexels</a>
+      <a href={photos[active].href} target="_blank" rel="noreferrer" aria-label={`Photo by ${photos[active].credit} on Pexels`}>
+        Photo by {photos[active].credit} on Pexels
+      </a>
     </div>
   </section>;
 }
