@@ -57,7 +57,10 @@ class NotificationWorker:
                        SET status = 'failed', last_error_code = 'appointment_no_longer_current',
                            locked_until = NULL, claimed_by = NULL
                      WHERE n.status = 'queued'
-                       AND n.template IN ('service_appointment_reminder_24h','service_appointment_reminder_1h')
+                       AND n.template IN (
+                         'service_appointment_reminder_24h',
+                         'service_appointment_reminder_1h'
+                       )
                        AND NOT EXISTS (
                          SELECT 1
                            FROM app.service_appointment_reservations r
@@ -110,7 +113,10 @@ class NotificationWorker:
                          AND n.next_attempt_at <= now()
                          AND (n.locked_until IS NULL OR n.locked_until < now())
                          AND (
-                           n.template NOT IN ('service_appointment_reminder_24h','service_appointment_reminder_1h')
+                           n.template NOT IN (
+                             'service_appointment_reminder_24h',
+                             'service_appointment_reminder_1h'
+                           )
                            OR EXISTS (
                              SELECT 1
                                FROM app.service_appointment_reservations r
