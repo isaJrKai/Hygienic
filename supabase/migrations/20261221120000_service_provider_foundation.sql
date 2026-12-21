@@ -137,9 +137,9 @@ SELECT
   CASE
     WHEN s.deleted_at IS NOT NULL THEN 'closed'::app.service_provider_status
     WHEN s.status = 'approved' THEN 'approved'::app.service_provider_status
-    WHEN 'suspended' THEN 'suspended'::app.service_provider_status
-    WHEN 'rejected' THEN 'rejected'::app.service_provider_status
-    WHEN 'closed' THEN 'closed'::app.service_provider_status
+    WHEN s.status = 'suspended' THEN 'suspended'::app.service_provider_status
+    WHEN s.status = 'rejected' THEN 'rejected'::app.service_provider_status
+    WHEN s.status = 'closed' THEN 'closed'::app.service_provider_status
     ELSE 'pending_review'::app.service_provider_status
   END,
   s.created_at,
@@ -255,9 +255,9 @@ BEGIN
     v_provider_status := CASE
       WHEN NEW.deleted_at IS NOT NULL THEN 'closed'::app.service_provider_status
       WHEN NEW.status = 'approved' THEN 'approved'::app.service_provider_status
-      WHEN 'suspended' THEN 'suspended'::app.service_provider_status
-      WHEN 'rejected' THEN 'rejected'::app.service_provider_status
-      WHEN 'closed' THEN 'closed'::app.service_provider_status
+      WHEN s.status = 'suspended' THEN 'suspended'::app.service_provider_status
+      WHEN s.status = 'rejected' THEN 'rejected'::app.service_provider_status
+      WHEN s.status = 'closed' THEN 'closed'::app.service_provider_status
       ELSE 'pending_review'::app.service_provider_status
     END;
 
@@ -293,9 +293,9 @@ BEGIN
     v_provider_status := CASE
       WHEN NEW.deleted_at IS NOT NULL THEN 'closed'::app.service_provider_status
       WHEN NEW.status = 'approved' THEN 'approved'::app.service_provider_status
-      WHEN 'suspended' THEN 'suspended'::app.service_provider_status
-      WHEN 'rejected' THEN 'rejected'::app.service_provider_status
-      WHEN 'closed' THEN 'closed'::app.service_provider_status
+      WHEN s.status = 'suspended' THEN 'suspended'::app.service_provider_status
+      WHEN s.status = 'rejected' THEN 'rejected'::app.service_provider_status
+      WHEN s.status = 'closed' THEN 'closed'::app.service_provider_status
       ELSE 'pending_review'::app.service_provider_status
     END;
 
@@ -358,9 +358,9 @@ BEGIN
   SELECT s.provider_id, s.user_id,
          CASE s.status
            WHEN 'approved' THEN 'approved'::app.service_provider_status
-           WHEN 'suspended' THEN 'suspended'::app.service_provider_status
-           WHEN 'rejected' THEN 'rejected'::app.service_provider_status
-           WHEN 'closed' THEN 'closed'::app.service_provider_status
+           WHEN s.status = 'suspended' THEN 'suspended'::app.service_provider_status
+           WHEN s.status = 'rejected' THEN 'rejected'::app.service_provider_status
+           WHEN s.status = 'closed' THEN 'closed'::app.service_provider_status
            ELSE 'pending_review'::app.service_provider_status
          END
     INTO v_provider_id, v_owner_user_id, v_provider_status
@@ -538,6 +538,26 @@ WITH CHECK (
   AND app.can_manage_service_provider(provider_id)
 );
 
+CREATE OR REPLACE FUNCTION app.guard_service_offering_publication() RETURNS trigger
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = app, pg_temp AS $
+BEGIN
+  IF NEW.publication_status = 'published'
+     AND NOT EXISTS (
+       SELECT 1 FROM app.service_providers p
+       WHERE p.id = NEW.provider_id
+         AND p.status = 'approved'
+         AND p.deleted_at IS NULL
+     ) THEN
+    RAISE EXCEPTION 'a service provider must be approved before publishing offerings'
+      USING ERRCODE = '42501';
+  END IF;
+  RETURN NEW;
+END $;
+CREATE TRIGGER service_offerings_publication_guard
+  BEFORE INSERT OR UPDATE OF publication_status, provider_id
+  ON app.service_offerings
+  FOR EACH ROW EXECUTE FUNCTION app.guard_service_offering_publication();
+
 -- Protect provider ownership and review outcomes from self-service changes.
 CREATE OR REPLACE FUNCTION app.protect_service_provider_control_fields() RETURNS trigger
 LANGUAGE plpgsql AS $$
@@ -553,6 +573,10 @@ BEGIN
     END IF;
     IF NEW.status IS DISTINCT FROM OLD.status THEN
       RAISE EXCEPTION 'service provider approval status is administrator-controlled'
+        USING ERRCODE = '42501';
+    END IF;
+    IF NEW.deleted_at IS DISTINCT FROM OLD.deleted_at THEN
+      RAISE EXCEPTION 'service provider archival requires an administrator'
         USING ERRCODE = '42501';
     END IF;
   END IF;
