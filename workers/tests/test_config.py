@@ -70,3 +70,16 @@ def test_worker_limits_are_validated(
     monkeypatch.setenv(name, value)
     with pytest.raises(ValueError, match=message):
         Settings.from_env()
+
+
+def test_remote_supabase_session_pooler_accepts_scoped_worker_role(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setenv(
+        "DATABASE_URL",
+        "postgresql://hygienic_worker.rdivhgghjmrgvbyqxlff:secret@"
+        "aws-0-eu-west-2.pooler.supabase.com:5432/postgres?sslmode=verify-full",
+    )
+    monkeypatch.setenv("WORKER_ALLOW_REMOTE_DB", "true")
+    settings = Settings.from_env()
+    assert settings.allow_remote_db
