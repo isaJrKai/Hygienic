@@ -338,7 +338,7 @@ BEGIN
   RETURN NEW;
 END $$;
 CREATE TRIGGER specialists_service_provider_bind
-  BEFORE INSERT OR UPDATE OF slug, display_name, headline, bio, status, in_person_address, provider_id, deleted_at
+  BEFORE INSERT OR UPDATE
   ON app.specialists
   FOR EACH ROW EXECUTE FUNCTION app.bind_specialist_service_provider();
 
@@ -552,7 +552,7 @@ BEGIN
       USING ERRCODE = '42501';
   END IF;
   RETURN NEW;
-END $;
+END $pub$;
 CREATE TRIGGER service_offerings_publication_guard
   BEFORE INSERT OR UPDATE OF publication_status, provider_id
   ON app.service_offerings
@@ -587,7 +587,7 @@ CREATE TRIGGER service_providers_protect_control_fields
   FOR EACH ROW EXECUTE FUNCTION app.protect_service_provider_control_fields();
 
 CREATE OR REPLACE FUNCTION app.protect_service_provider_owner_membership() RETURNS trigger
-LANGUAGE plpgsql AS $$
+LANGUAGE plpgsql AS $member$
 BEGIN
   IF NOT (app.is_admin() OR app.is_system())
      AND (
@@ -601,7 +601,7 @@ BEGIN
     RETURN OLD;
   END IF;
   RETURN NEW;
-END $;
+END $member$;
 CREATE TRIGGER service_provider_members_protect_owner
   BEFORE UPDATE OR DELETE ON app.service_provider_members
   FOR EACH ROW EXECUTE FUNCTION app.protect_service_provider_owner_membership();
