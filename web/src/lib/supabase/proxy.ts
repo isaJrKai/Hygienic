@@ -6,15 +6,13 @@ const API_ORIGIN = "https://hygienic-marketplace.onrender.com";
 const SUPABASE_WS_ORIGIN = "wss://rdivhgghjmrgvbyqxlff.supabase.co";
 
 function requiresNonce(pathname:string):boolean{
- return pathname==="/sign-in"
-  || pathname.startsWith("/account")
-  || pathname==="/cart"
-  || pathname==="/checkout"
-  || pathname.startsWith("/shop/dashboard")
-  || pathname.startsWith("/shop/register")
-  || pathname.startsWith("/specialist/")
-  || pathname.startsWith("/specialists/apply")
-  || pathname.startsWith("/services/manage");
+ // Keep high-traffic public catalogue and marketing pages statically cacheable.
+ // All other application routes receive a per-request nonce, including future
+ // private routes, rather than depending on an ever-growing protected-route list.
+ if(pathname==="/" || pathname==="/shop" || pathname==="/services" ||
+    pathname==="/specialists" || pathname.startsWith("/discover") ||
+    pathname.startsWith("/product/")) return false;
+ return true;
 }
 
 function contentSecurityPolicy(nonce?:string):string{
