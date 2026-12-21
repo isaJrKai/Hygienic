@@ -13,11 +13,7 @@ use hmac::{Hmac, Mac};
 use secrecy::ExposeSecret;
 use sha2::Sha256;
 
-use crate::{
-    app::AppState,
-    auth::context::RequestContext,
-    error::ApiError,
-};
+use crate::{app::AppState, auth::context::RequestContext, error::ApiError};
 
 type RateLimitMac = Hmac<Sha256>;
 
@@ -103,7 +99,12 @@ fn verify_client_ip_attestation(
 
 fn attested_client_ip(request: &Request<Body>, state: &AppState) -> Option<String> {
     let key = state.settings.security.proxy_signing_key.as_ref()?;
-    let ip = request.headers().get("x-hygienic-client-ip")?.to_str().ok()?.trim();
+    let ip = request
+        .headers()
+        .get("x-hygienic-client-ip")?
+        .to_str()
+        .ok()?
+        .trim();
     ip.parse::<IpAddr>().ok()?;
     let timestamp = request
         .headers()
@@ -173,8 +174,7 @@ pub async fn anonymous_rate_limit(
     }
 
     let client_ip = trusted_client_ip(&request, &state);
-    let (route_bucket, route_limit) =
-        anonymous_route_policy(request.method(), path);
+    let (route_bucket, route_limit) = anonymous_route_policy(request.method(), path);
 
     let global = consume(&state, "anonymous:global", &client_ip, 1200).await;
     if let Err(error) = global {
@@ -209,9 +209,7 @@ fn authenticated_route_policy(method: &Method, path: &str) -> (&'static str, u32
             ("consultation-message-write", 24)
         };
     }
-    if path.starts_with("/v1/bookings")
-        || path.starts_with("/v1/service-appointments")
-    {
+    if path.starts_with("/v1/bookings") || path.starts_with("/v1/service-appointments") {
         return if method == Method::GET {
             ("booking-read", 120)
         } else {
@@ -306,16 +304,32 @@ mod tests {
         let signature = URL_SAFE_NO_PAD.encode(mac.finalize().into_bytes());
 
         assert!(verify_client_ip_attestation(
-            &key, ip, timestamp, &signature, timestamp + 60
+            &key,
+            ip,
+            timestamp,
+            &signature,
+            timestamp + 60
         ));
         assert!(!verify_client_ip_attestation(
-            &key, ip, timestamp, &signature, timestamp + 121
+            &key,
+            ip,
+            timestamp,
+            &signature,
+            timestamp + 121
         ));
         assert!(!verify_client_ip_attestation(
-            &key, "not-an-ip", timestamp, &signature, timestamp
+            &key,
+            "not-an-ip",
+            timestamp,
+            &signature,
+            timestamp
         ));
         assert!(!verify_client_ip_attestation(
-            &key, "203.0.113.43", timestamp, &signature, timestamp
+            &key,
+            "203.0.113.43",
+            timestamp,
+            &signature,
+            timestamp
         ));
     }
 

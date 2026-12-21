@@ -69,10 +69,8 @@ impl Settings {
         // Supabase projects using asymmetric signing keys do not expose a shared secret.
         // In that case, validate access tokens via the Supabase Auth user endpoint.
         // A legacy HS256 secret remains optional for local CI and older projects.
-        let proxy_signing_key = parse_proxy_signing_key(
-            &env,
-            std::env::var("HYG_PROXY_SIGNING_KEY").ok(),
-        )?;
+        let proxy_signing_key =
+            parse_proxy_signing_key(&env, std::env::var("HYG_PROXY_SIGNING_KEY").ok())?;
 
         let jwt_secret = std::env::var("SUPABASE_JWT_SECRET")
             .ok()
@@ -116,14 +114,14 @@ impl Settings {
     }
 }
 
-
 /// The Vercel-to-Render IP attestation key is shared only by server runtimes.
 /// It must have at least 256 bits of high-entropy material.
 fn parse_proxy_signing_key(
     app_env: &str,
     value: Option<String>,
 ) -> anyhow::Result<Option<SecretString>> {
-    let key = value.map(|value| value.trim().to_string())
+    let key = value
+        .map(|value| value.trim().to_string())
         .filter(|value| !value.is_empty());
     if let Some(key) = key {
         if key.len() < 64 || !key.bytes().all(|byte| byte.is_ascii_hexdigit()) {
@@ -197,10 +195,7 @@ mod tests {
     fn production_requires_a_high_entropy_proxy_signing_key() {
         assert!(parse_proxy_signing_key("production", None).is_err());
         assert!(parse_proxy_signing_key("production", Some("too-short".into())).is_err());
-        assert!(parse_proxy_signing_key(
-            "production",
-            Some("0123456789abcdef".repeat(4))
-        ).is_ok());
+        assert!(parse_proxy_signing_key("production", Some("0123456789abcdef".repeat(4))).is_ok());
         assert!(parse_proxy_signing_key("test", None).is_ok());
     }
 

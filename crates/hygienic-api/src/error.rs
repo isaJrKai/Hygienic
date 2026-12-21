@@ -22,7 +22,10 @@ pub enum ApiError {
     #[error("idempotency key was reused with a different request body")]
     IdempotencyConflict,
     #[error("too many requests; retry after {retry_after_seconds} seconds")]
-    RateLimited { retry_after_seconds: u64, limit: u32 },
+    RateLimited {
+        retry_after_seconds: u64,
+        limit: u32,
+    },
     #[error("payment provider is not configured")]
     PaymentProviderNotConfigured,
     #[error("database error")]
@@ -101,10 +104,9 @@ impl IntoResponse for ApiError {
             if let Ok(value) = HeaderValue::from_str(&limit.to_string()) {
                 response.headers_mut().insert("x-ratelimit-limit", value);
             }
-            response.headers_mut().insert(
-                "x-ratelimit-remaining",
-                HeaderValue::from_static("0"),
-            );
+            response
+                .headers_mut()
+                .insert("x-ratelimit-remaining", HeaderValue::from_static("0"));
         }
 
         response
