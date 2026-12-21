@@ -75,10 +75,10 @@ must end in `.pooler.supabase.com`, and the URL must include
 `hygienic_app` credential. Keep the password only in the GitHub Actions
 secret; never commit it or paste it into source control.
 
-The workflow fails clearly when this secret is absent. After adding the secret
-and merging the workflow to the default branch, use **Actions → Hygienic worker
-batch → Run workflow** once to verify the connection; the five-minute schedule
-then takes over.
+The scheduled workflow skips with a visible Actions notice while this secret
+is absent. After adding the secret and merging the workflow to the default
+branch, use **Actions → Hygienic worker batch → Run workflow** once to verify
+the connection; the five-minute schedule then takes over.
 
 ### Provider safety
 
