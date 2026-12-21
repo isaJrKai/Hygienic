@@ -58,6 +58,7 @@ jobs:
       MAX_CHECKOUT_LINES: 100
       MAX_ORDER_UGX_WITHOUT_AGENT_CONFIRMATION: 0
       CONTENT_ENCRYPTION_KEY_V1: BwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwc=
+      HYG_PROXY_SIGNING_KEY: 0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef
       RUST_LOG: hygienic_api=info,tower_http=info,sqlx=warn
       SQLX_OFFLINE: "true"
 
