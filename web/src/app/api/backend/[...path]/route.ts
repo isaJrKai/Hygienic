@@ -3,7 +3,7 @@ import {createClient} from "@/lib/supabase/server";
 export const dynamic="force-dynamic";
 const API_BASE=(process.env.HYG_API_BASE_URL||"https://hygienic-marketplace.onrender.com").replace(/\/$/,"");
 const UPSTREAM_TIMEOUT_MS=12_000;
-const ALLOWED=["v1/catalogue/", "v1/delivery-zones", "v1/addresses","v1/products/","v1/cart","v1/cart/","v1/quotes","v1/quotes/","v1/checkout","v1/orders","v1/orders/","v1/specialists","v1/specialists/","v1/services","v1/service-offerings/","v1/bookings","v1/bookings/","v1/vendors/register","v1/vendor","v1/vendor/"];
+const ALLOWED=["v1/catalogue/", "v1/delivery-zones", "v1/addresses","v1/products/","v1/cart","v1/cart/","v1/quotes","v1/quotes/","v1/checkout","v1/orders","v1/orders/","v1/specialists","v1/specialists/","v1/services","v1/service-offerings/","v1/service-appointments","v1/bookings","v1/bookings/","v1/vendors/register","v1/vendor","v1/vendor/"];
 async function forward(request:NextRequest,context:{params:Promise<{path:string[]}>}){
  const {path}=await context.params;const joined=path.join("/");
  if(!ALLOWED.some(prefix=>joined===prefix.replace(/\/$/,"")||joined.startsWith(prefix)))return NextResponse.json({error:{code:"not_found",message:"This route is not available."}},{status:404});
