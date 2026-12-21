@@ -13,6 +13,12 @@ use sqlx::postgres::PgPoolOptions;
 use tower::ServiceExt;
 use url::Url;
 
+fn test_database_url() -> String {
+    std::env::var("DATABASE_URL").unwrap_or_else(|_| {
+        "postgresql://hygienic_app:test@127.0.0.1:54322/postgres".to_owned()
+    })
+}
+
 fn test_settings() -> Settings {
     std::env::set_var(
         "CONTENT_ENCRYPTION_KEY_V1",
@@ -26,9 +32,7 @@ fn test_settings() -> Settings {
         },
         server: ServerSettings { port: 8080 },
         database: DatabaseSettings {
-            url: SecretString::new(
-                "postgresql://hygienic_app:test@127.0.0.1:54322/postgres".into(),
-            ),
+            url: SecretString::new(test_database_url().into()),
             max_connections: 1,
             acquire_timeout_seconds: 1,
         },
@@ -52,7 +56,7 @@ fn test_settings() -> Settings {
 #[tokio::test]
 async fn health_endpoint_returns_process_liveness() {
     let pool = PgPoolOptions::new()
-        .connect_lazy("postgresql://hygienic_app:test@127.0.0.1:54322/postgres")
+        .connect_lazy(&test_database_url())
         .unwrap();
     let app = build_router(test_settings(), pool);
     let response = app
@@ -74,7 +78,7 @@ async fn health_endpoint_returns_process_liveness() {
 #[tokio::test]
 async fn private_cart_route_rejects_anonymous_requests() {
     let pool = PgPoolOptions::new()
-        .connect_lazy("postgresql://hygienic_app:test@127.0.0.1:54322/postgres")
+        .connect_lazy(&test_database_url())
         .unwrap();
     let app = build_router(test_settings(), pool);
     let response = app
