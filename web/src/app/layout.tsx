@@ -5,11 +5,11 @@ import "./photo-assets.css";
 import {SiteHeader,SiteFooter} from "@/components/site-shell";
 const inter=Inter({subsets:["latin"],display:"swap",variable:"--font-inter"});
 export const metadata:Metadata={
- title:{default:"Hygienic — everyday care, thoughtfully found",template:"%s · Hygienic"},
- description:"A considered marketplace for hygiene, personal care and trusted specialist support in Kampala.",
+ title:{default:"Hygienic — care for everyday life",template:"%s · Hygienic"},
+ description:"Discover everyday hygiene and personal-care essentials, and connect with trusted specialists in Kampala.",
  applicationName:"Hygienic",
  metadataBase:new URL(process.env.NEXT_PUBLIC_SITE_URL||"http://localhost:3000"),
- openGraph:{title:"Hygienic — everyday care, thoughtfully found",description:"Everyday care, thoughtfully found in Kampala.",siteName:"Hygienic",type:"website"}
+ openGraph:{title:"Hygienic — care for everyday life",description:"Everyday essentials and specialist support in Kampala.",siteName:"Hygienic",type:"website"}
 };
 export default function RootLayout({children}:{children:React.ReactNode}){
  return <html lang="en"><body className={`${inter.className} ${inter.variable}`}><a className="skip-link" href="#main-content">Skip to content</a><SiteHeader/><main id="main-content">{children}</main><SiteFooter/></body></html>;

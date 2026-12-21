@@ -28,15 +28,15 @@ export default async function HomePage(){
     <section className="hero-section">
       <div className="shell hero-grid">
         <div className="hero-copy-block">
-          <p className="eyebrow hero-eyebrow"><span className="eyebrow-dot"/> EVERYDAY CARE, THOUGHTFULLY FOUND</p>
-          <h1>Make room for <em>feeling good.</em></h1>
-          <p className="hero-description">Shop hygiene and personal-care essentials from local businesses.</p>
+          <h1>Care for <em>everyday life.</em></h1>
+          <p className="hero-description">Find everyday essentials and connect with trusted specialists in Kampala.</p>
           <form className="search-form search-form-large" action="/discover" role="search">
             <Search size={18} aria-hidden="true"/>
             <label className="sr-only" htmlFor="home-search">Search everyday care</label>
-            <input id="home-search" name="q" placeholder="What are you looking for today?"/>
+            <input id="home-search" name="q" placeholder="Search products and brands"/>
             <Button type="submit" size="md">Search</Button>
           </form>
+          <Link className="hero-specialist-link" href="/specialists">Explore specialist care <ArrowUpRight size={14} aria-hidden="true"/></Link>
         </div>
         <div className="hero-photo">
           <Image
