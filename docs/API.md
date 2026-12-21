@@ -64,6 +64,10 @@ Offering prices are integer UGX. Free offerings must have a zero price; paid off
 
 Current specialist consultations are mirrored into the shared catalogue but remain backed by the existing specialist booking, payment and messaging endpoints. Do not write directly to mirrored legacy offerings.
 
+### Service provider moderation
+
+- `POST /v1/admin/service-providers/{provider_id}/moderate` — admin-only approval, rejection or suspension with a required reason recorded in the audit trail. Providers cannot approve or suspend their own profiles. A suspended provider is removed from public discovery without deleting appointment history.
+
 ### Provider workspace setup
 
 - `POST /v1/service-providers/setup` — requires an `Idempotency-Key` header so a retried setup request returns the original workspace instead of creating duplicates. Atomically create the provider profile, first Kampala location, first appointment offering and its initial weekly availability. The operation is a single transaction: partial setup is rolled back if any part fails. New providers remain `pending_review`; the first offering remains a draft until provider approval.

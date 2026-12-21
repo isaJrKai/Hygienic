@@ -262,6 +262,10 @@ pub fn build_router(settings: Settings, pool: PgPool) -> Router {
             post(admin::moderate_specialist),
         )
         .route(
+            "/v1/admin/service-providers/:provider_id/moderate",
+            post(admin::moderate_service_provider),
+        )
+        .route(
             "/v1/admin/products/:product_id/moderate",
             post(admin::moderate_product),
         )
