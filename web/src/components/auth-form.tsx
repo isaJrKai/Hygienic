@@ -26,7 +26,7 @@ function getAuthRedirectUrl(next:string|null){
  const siteUrl=configuredSiteUrl?.startsWith("https://")
   ? configuredSiteUrl.replace(/\/+$/, "")
   : PRODUCTION_SITE_URL;
- const redirect=new URL("/auth/callback",siteUrl);
+ const redirect=new URL("/auth/confirm",siteUrl);
  redirect.searchParams.set("next",getSafeNextPath(next,siteUrl));
  return redirect.toString();
 }
