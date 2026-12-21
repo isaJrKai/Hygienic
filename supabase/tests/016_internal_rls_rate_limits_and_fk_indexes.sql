@@ -127,4 +127,18 @@ BEGIN
   IF v_count <> 32 THEN
     RAISE EXCEPTION 'expected 32 advisor-recommended FK indexes, found %', v_count;
   END IF;
+
+  SELECT count(*) INTO v_count
+    FROM (
+      SELECT tablename, cmd
+        FROM pg_policies
+       WHERE schemaname = 'app'
+         AND permissive = 'PERMISSIVE'
+       GROUP BY tablename, cmd
+      HAVING count(*) > 1
+    ) AS overlapping;
+
+  IF v_count <> 0 THEN
+    RAISE EXCEPTION 'found % tables with multiple permissive policies for the same command', v_count;
+  END IF;
 END $$;
