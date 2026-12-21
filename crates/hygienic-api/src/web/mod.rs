@@ -87,6 +87,14 @@ pub fn router(state: AppState) -> Router<AppState> {
         .route("/admin", get(admin_dashboard))
         .route("/admin/vendors", get(admin_queue_vendors))
         .route("/admin/specialists", get(admin_queue_specialists))
+        .route(
+            "/admin/service-providers",
+            get(admin_queue_service_providers),
+        )
+        .route(
+            "/admin/service-providers/:entity_id/decision",
+            post(admin_service_provider_decision),
+        )
         .route("/admin/products", get(admin_queue_products))
         .route(
             "/admin/vendors/:entity_id/decision",
@@ -2943,6 +2951,8 @@ async fn admin_dashboard(
         "SELECT
           (SELECT COUNT(*) FROM app.vendors WHERE status = 'pending_review')::bigint AS vendors,
           (SELECT COUNT(*) FROM app.specialists WHERE status = 'pending_review')::bigint AS specialists,
+          (SELECT COUNT(*) FROM app.service_providers p WHERE p.status = 'pending_review' AND p.deleted_at IS NULL
+             AND NOT EXISTS (SELECT 1 FROM app.specialists s WHERE s.provider_id = p.id))::bigint AS service_providers,
           (SELECT COUNT(*) FROM app.products WHERE status = 'pending_review')::bigint AS products,
           (SELECT COUNT(*) FROM app.payout_destination_changes WHERE status = 'pending')::bigint AS payouts"
     ).fetch_one(&mut *tx).await?;
@@ -2952,6 +2962,7 @@ async fn admin_dashboard(
         description: "Moderation and sensitive-access queues.".into(),
         vendors_pending: row.get::<i64, _>("vendors").to_string(),
         specialists_pending: row.get::<i64, _>("specialists").to_string(),
+        service_providers_pending: row.get::<i64, _>("service_providers").to_string(),
         products_pending: row.get::<i64, _>("products").to_string(),
         payout_changes_pending: row.get::<i64, _>("payouts").to_string(),
     })
@@ -2968,6 +2979,9 @@ async fn admin_queue(
     let sql = match entity_type {
         "vendor" => "SELECT id::text AS id, name, status::text AS status, created_at FROM app.vendors WHERE status = 'pending_review' ORDER BY created_at LIMIT 100",
         "specialist" => "SELECT id::text AS id, display_name AS name, status::text AS status, created_at FROM app.specialists WHERE status = 'pending_review' ORDER BY created_at LIMIT 100",
+        "service_provider" => "SELECT id::text AS id, display_name AS name, status::text AS status, created_at FROM app.service_providers p WHERE p.status = 'pending_review' AND p.deleted_at IS NULL
+          AND NOT EXISTS (SELECT 1 FROM app.specialists s WHERE s.provider_id = p.id)
+          ORDER BY p.created_at LIMIT 100",
         "product" => "SELECT id::text AS id, name, status::text AS status, created_at FROM app.products WHERE status = 'pending_review' ORDER BY created_at LIMIT 100",
         _ => return Err(ApiError::Validation("unknown moderation queue".into())),
     };
@@ -2992,6 +3006,7 @@ async fn admin_queue(
     let title = match entity_type {
         "vendor" => "Vendor review",
         "specialist" => "Specialist review",
+        "service_provider" => "Service provider review",
         _ => "Product review",
     };
     render_admin(AdminQueuePage {
@@ -3015,6 +3030,13 @@ async fn admin_queue_specialists(
     crate::http::extract::Authenticated(ctx): crate::http::extract::Authenticated,
 ) -> Result<Response, ApiError> {
     admin_queue(state, ctx, "specialist").await
+}
+
+async fn admin_queue_service_providers(
+    State(state): State<AppState>,
+    crate::http::extract::Authenticated(ctx): crate::http::extract::Authenticated,
+) -> Result<Response, ApiError> {
+    admin_queue(state, ctx, "service_provider").await
 }
 
 async fn admin_queue_products(
@@ -3047,6 +3069,25 @@ async fn admin_vendor_decision(
     crate::admin::repo::moderate_vendor(&mut tx, &actor, entity_id, payload).await?;
     tx.commit().await?;
     Ok(Redirect::to("/admin/vendors").into_response())
+}
+
+async fn admin_service_provider_decision(
+    State(state): State<AppState>,
+    crate::http::extract::Authenticated(ctx): crate::http::extract::Authenticated,
+    Path(entity_id): Path<uuid::Uuid>,
+    Form(form): Form<AdminDecisionForm>,
+) -> Result<Response, ApiError> {
+    let payload = crate::admin::dto::ModerationRequest {
+        decision: form.decision,
+        note: form.note,
+    };
+    payload.validate()?;
+    let mut tx = state.pool.begin().await?;
+    let ctx = crate::db::rls::enrich_user_context(&mut tx, &ctx).await?;
+    let actor = crate::db::rls::resolve_admin_actor(&mut tx, &ctx).await?;
+    crate::admin::repo::moderate_service_provider(&mut tx, &actor, entity_id, payload).await?;
+    tx.commit().await?;
+    Ok(Redirect::to("/admin/service-providers").into_response())
 }
 
 async fn admin_specialist_decision(

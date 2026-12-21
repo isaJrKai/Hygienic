@@ -8,13 +8,12 @@ from .db import connect, set_system_context
 
 
 async def enqueue_scheduled_work(settings: Settings) -> None:
-    """Enqueue only provider-backed work whose adapter has been deliberately enabled."""
+    """Queue service reminders every cycle; gate payment and payout work by provider flags."""
     bucket = datetime.now(UTC).strftime("%Y%m%d%H%M")
-    if not settings.payment_provider_enabled and not settings.payout_provider_enabled:
-        return
     async with connect(settings.database_url) as conn:
         async with conn.transaction():
             await set_system_context(conn)
+            await conn.execute("SELECT app.enqueue_service_appointment_reminders()")
             if settings.payment_provider_enabled:
                 await conn.execute(
                     """

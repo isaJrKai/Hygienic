@@ -31,6 +31,21 @@ pub async fn moderate_vendor(
     Ok(Json(ApiOk::new(serde_json::json!({ "updated": true }))))
 }
 
+pub async fn moderate_service_provider(
+    State(state): State<AppState>,
+    Authenticated(ctx): Authenticated,
+    Path(provider_id): Path<Uuid>,
+    Json(payload): Json<ModerationRequest>,
+) -> Result<Json<ApiOk<serde_json::Value>>, ApiError> {
+    payload.validate()?;
+    let mut tx = state.pool.begin().await?;
+    let ctx = enrich_user_context(&mut tx, &ctx).await?;
+    let actor = resolve_admin_actor(&mut tx, &ctx).await?;
+    repo::moderate_service_provider(&mut tx, &actor, provider_id, payload).await?;
+    tx.commit().await?;
+    Ok(Json(ApiOk::new(serde_json::json!({ "updated": true }))))
+}
+
 pub async fn moderate_specialist(
     State(state): State<AppState>,
     Authenticated(ctx): Authenticated,

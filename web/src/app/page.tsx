@@ -37,6 +37,7 @@ export default async function HomePage(){
             <input id="home-search" name="q" placeholder="What are you looking for today?"/>
             <Button type="submit" size="md">Search</Button>
           </form>
+          <p><Link className="text-link" href="/services">Browse local services and appointments</Link></p>
         </div>
         <div className="hero-photo">
           <Image

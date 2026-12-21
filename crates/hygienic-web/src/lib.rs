@@ -564,6 +564,7 @@ pub struct AdminDashboardPage {
     pub description: String,
     pub vendors_pending: String,
     pub specialists_pending: String,
+    pub service_providers_pending: String,
     pub products_pending: String,
     pub payout_changes_pending: String,
 }

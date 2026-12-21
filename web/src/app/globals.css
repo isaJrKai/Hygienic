@@ -425,3 +425,49 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 
 .add-icon-button.button-quiet{background:var(--ice-soft);border:1px solid var(--line);color:var(--navy)}
 .add-icon-button.button-quiet:hover{background:var(--navy);border-color:var(--navy);color:#fff}
+
+
+/* Services & Experiences provider workspace */
+.provider-setup{max-width:900px;margin:0 auto}
+.provider-setup-card{background:#fff;border:1px solid var(--line);border-radius:18px;padding:24px;margin:24px 0}
+.provider-setup-card h2{font-size:16px;color:var(--navy);margin:0 0 14px}
+.provider-setup-intro{max-width:650px;color:var(--muted);font-size:12px;line-height:1.8;margin:8px 0 22px}
+.provider-form-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 16px}
+.provider-form-grid label{display:grid;gap:6px;font-size:11px;font-weight:750;color:var(--navy)}
+.provider-form-grid input,.provider-form-grid select,.provider-form-grid textarea{width:100%;border:1px solid #dce2e6;border-radius:10px;background:#fafcfd;padding:12px 13px;outline:0;font:inherit;font-size:12px;color:var(--ink)}
+.provider-form-grid textarea{min-height:88px;resize:vertical}
+.provider-form-grid input:focus,.provider-form-grid select:focus,.provider-form-grid textarea:focus{border-color:#7392a5;box-shadow:0 0 0 3px #e7eef2}
+.provider-form-wide{grid-column:1/-1}
+.provider-kind-row{display:flex;gap:10px;flex-wrap:wrap}
+.provider-kind-choice{display:flex;align-items:center;gap:8px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:#f8fafb;color:var(--navy);font-size:11px}
+.provider-kind-choice input{accent-color:var(--water)}
+.provider-day-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+.provider-day-row{display:grid;grid-template-columns:minmax(100px,1fr) 1fr 1fr;gap:8px;align-items:center;padding:10px;border:1px solid var(--line);border-radius:11px}
+.provider-day-row label{display:flex;align-items:center;gap:7px;font-size:11px;color:var(--navy)}
+.provider-day-row input[type=time]{width:100%;min-width:0;border:1px solid #dce2e6;border-radius:8px;padding:8px;background:#fff;color:var(--ink);font-size:11px}
+.provider-day-row input[type=checkbox]{accent-color:var(--water)}
+.provider-provider-list{display:grid;gap:12px;margin-top:22px}
+.provider-provider-card{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:18px 20px;background:#fff;border:1px solid var(--line);border-radius:14px}
+.provider-provider-card strong{display:block;font-size:14px;color:var(--navy)}
+.provider-provider-card p{font-size:11px;color:var(--muted);margin:5px 0}
+.provider-status{font-size:10px;font-weight:800;text-transform:uppercase;letter-spacing:.08em;color:#53758b}
+.provider-offering-row{border:1px solid var(--line);border-radius:14px;padding:17px;margin:13px 0;background:#fff}
+.provider-offering-head{display:flex;align-items:start;justify-content:space-between;gap:12px}
+.provider-offering-head h3{font-size:14px;color:var(--navy);margin:4px 0}
+.provider-offering-head p{font-size:11px;color:var(--muted);margin:0}
+.provider-action-buttons{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.provider-schedule{margin-top:16px;padding-top:14px;border-top:1px solid var(--line)}
+.provider-schedule h4{font-size:12px;color:var(--navy);margin:0 0 10px}
+.provider-schedule-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.provider-schedule-day{display:grid;grid-template-columns:minmax(84px,1fr) 1fr 1fr;align-items:center;gap:8px;border:1px solid var(--line);border-radius:9px;padding:8px}
+.provider-schedule-day label{font-size:10px;color:var(--navy);display:flex;align-items:center;gap:6px}
+.provider-schedule-day input[type=time]{width:100%;min-width:0;border:1px solid #dce2e6;border-radius:7px;padding:7px;font-size:10px}
+.provider-schedule-day input[type=checkbox]{accent-color:var(--water)}
+.provider-customer-name{font-size:11px;color:var(--navy);font-weight:750}
+.provider-appointment-location{font-size:10px;color:var(--muted);margin-top:4px}
+@media(max-width:700px){
+ .provider-setup-card{padding:17px}
+ .provider-form-grid,.provider-day-grid,.provider-schedule-grid{grid-template-columns:1fr}
+ .provider-day-row{grid-template-columns:minmax(88px,1fr) 1fr 1fr}
+ .provider-provider-card,.provider-offering-head{align-items:flex-start;flex-direction:column}
+}

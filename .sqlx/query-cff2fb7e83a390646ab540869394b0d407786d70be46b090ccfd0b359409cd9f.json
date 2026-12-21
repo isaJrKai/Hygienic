@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE app.service_providers\n              SET status = $2::text::app.service_provider_status\n            WHERE id = $1",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "cff2fb7e83a390646ab540869394b0d407786d70be46b090ccfd0b359409cd9f"
+}

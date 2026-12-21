@@ -21,3 +21,23 @@ def test_notification_rejects_health_or_message_content() -> None:
 def test_notification_rejects_unknown_templates() -> None:
     with pytest.raises(PermanentJobError):
         validate_notification("freeform", {"body": "arbitrary content"})
+
+
+
+def test_service_appointment_reminders_accept_only_opaque_reservation_id() -> None:
+    validate_notification(
+        "service_appointment_reminder_24h",
+        {"reservation_id": "reservation-123"},
+    )
+    validate_notification(
+        "service_appointment_reminder_1h",
+        {"reservation_id": "reservation-123"},
+    )
+
+
+def test_service_appointment_reminder_rejects_extra_or_sensitive_payload() -> None:
+    with pytest.raises(PermanentJobError):
+        validate_notification(
+            "service_appointment_reminder_1h",
+            {"reservation_id": "reservation-123", "reason": "private health information"},
+        )
