@@ -181,3 +181,35 @@ CREATE INDEX IF NOT EXISTS service_provider_members_invited_by_fk_idx
   ON app.service_provider_members(invited_by);
 CREATE INDEX IF NOT EXISTS specialist_categories_category_id_fk_idx
   ON app.specialist_categories(category_id);
+
+
+-- Expiry cleanup is performed by the restricted worker through this bounded
+-- SECURITY DEFINER function. The worker cannot read rate-limit identities.
+CREATE OR REPLACE FUNCTION app.prune_api_rate_limit_windows(p_batch integer DEFAULT 1000)
+RETURNS integer
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = pg_catalog, app
+AS $$
+DECLARE
+  v_deleted integer := 0;
+BEGIN
+  DELETE FROM app.api_rate_limit_windows AS target
+   USING (
+     SELECT ctid
+       FROM app.api_rate_limit_windows
+      WHERE expires_at < now()
+      ORDER BY expires_at
+      LIMIT LEAST(GREATEST(COALESCE(p_batch, 1000), 1), 5000)
+   ) AS expired
+   WHERE target.ctid = expired.ctid;
+
+  GET DIAGNOSTICS v_deleted = ROW_COUNT;
+  RETURN v_deleted;
+END;
+$$;
+
+REVOKE ALL ON FUNCTION app.prune_api_rate_limit_windows(integer)
+  FROM PUBLIC, anon, authenticated, hygienic_app;
+GRANT EXECUTE ON FUNCTION app.prune_api_rate_limit_windows(integer)
+  TO hygienic_worker;
