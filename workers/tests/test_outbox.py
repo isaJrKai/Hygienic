@@ -4,6 +4,7 @@ import pytest
 
 from hygienic_workers.errors import PermanentJobError
 from hygienic_workers.handlers import EventHandlers
+from hygienic_workers.outbox import OutboxWorker
 from hygienic_workers.providers import UnconfiguredPaymentProvider, UnconfiguredPayoutProvider
 
 
@@ -50,3 +51,48 @@ def test_handlers_cover_database_outbox_topics() -> None:
         "payout.destination_change_decided",
     }
     assert expected.issubset(registry)
+
+
+
+class StubOutboxWorker(OutboxWorker):
+    def __init__(self, outcomes: list[bool]) -> None:
+        self.outcomes = outcomes
+        self.calls = 0
+
+    async def run_once(self) -> bool:
+        self.calls += 1
+        return self.outcomes.pop(0) if self.outcomes else False
+
+
+@pytest.mark.asyncio
+async def test_run_batch_respects_maximum_job_count() -> None:
+    worker = StubOutboxWorker([True, True, True, True])
+    processed = await worker.run_batch(max_jobs=3)
+    assert processed == 3
+    assert worker.calls == 3
+
+
+@pytest.mark.asyncio
+async def test_run_batch_stops_when_queue_is_empty() -> None:
+    worker = StubOutboxWorker([True, False, True])
+    processed = await worker.run_batch(max_jobs=10)
+    assert processed == 1
+    assert worker.calls == 2
+
+
+@pytest.mark.asyncio
+async def test_run_batch_uses_configured_batch_size_by_default() -> None:
+    worker = StubOutboxWorker([True] * 12)
+    worker.settings = type("SettingsStub", (), {"batch_size": 4})()
+    processed = await worker.run_batch()
+    assert processed == 4
+    assert worker.calls == 4
+
+
+@pytest.mark.asyncio
+async def test_run_batch_rejects_unbounded_or_invalid_limits() -> None:
+    worker = StubOutboxWorker([])
+    with pytest.raises(ValueError, match="max_jobs"):
+        await worker.run_batch(max_jobs=0)
+    with pytest.raises(ValueError, match="max_jobs"):
+        await worker.run_batch(max_jobs=101)

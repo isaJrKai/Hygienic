@@ -6,7 +6,7 @@ on:
     branches: [main]
     paths: ["web/**", ".github/workflows/web-frontend.yml"]
 permissions:
-  contents: read
+  contents: write
 jobs:
   web:
     runs-on: ubuntu-latest
@@ -20,8 +20,31 @@ jobs:
           node-version: 22
           cache: npm
           cache-dependency-path: web/package.json
-      - name: Install exact dependencies
-        run: npm install --no-audit --no-fund
+      - name: Generate or consume the npm lockfile
+        run: |
+          if [ ! -f package-lock.json ]; then
+            npm install --package-lock-only --ignore-scripts --no-audit --no-fund
+          fi
+          npm ci --no-audit --no-fund
+      - name: Checkout PR branch for lockfile commit
+        if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.head_ref }}
+          path: .lockfile-commit
+          persist-credentials: true
+      - name: Commit generated lockfile to same-repository PR
+        if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
+        run: |
+          mkdir -p ../.lockfile-commit/web
+          cp package-lock.json ../.lockfile-commit/web/package-lock.json
+          git -C ../.lockfile-commit config user.name "github-actions[bot]"
+          git -C ../.lockfile-commit config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git -C ../.lockfile-commit add web/package-lock.json
+          if ! git -C ../.lockfile-commit diff --cached --quiet; then
+            git -C ../.lockfile-commit commit -m "chore(web): commit reproducible npm lockfile"
+            git -C ../.lockfile-commit push origin "HEAD:${GITHUB_HEAD_REF}"
+          fi
       - name: Type check
         run: npm run typecheck
       - name: Production build
@@ -31,15 +54,25 @@ jobs:
           NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: sb_publishable_16SIQIUC0zbuq3bocFtMeA_Sb8pEsMD
           HYG_API_BASE_URL: https://hygienic-marketplace.onrender.com
           NEXT_PUBLIC_SITE_URL: https://hygienic-web.vercel.app
+          HYG_PROXY_SIGNING_KEY: 0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef
       - name: Smoke-test production storefront routes and headers
         env:
           NEXT_PUBLIC_SUPABASE_URL: https://rdivhgghjmrgvbyqxlff.supabase.co
           NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: sb_publishable_16SIQIUC0zbuq3bocFtMeA_Sb8pEsMD
           HYG_API_BASE_URL: https://hygienic-marketplace.onrender.com
           NEXT_PUBLIC_SITE_URL: https://hygienic-web.vercel.app
+          HYG_PROXY_SIGNING_KEY: 0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef
           SMOKE_BASE_URL: http://127.0.0.1:3030
         run: |
           npm run start -- --hostname 127.0.0.1 --port 3030 > /tmp/hygienic-web.log 2>&1 &
           server_pid=$!
           trap 'kill "$server_pid" 2>/dev/null || true; cat /tmp/hygienic-web.log' EXIT
           npm run test:smoke
+      - name: Publish generated npm lockfile for repository commit
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: hygienic-web-package-lock
+          path: web/package-lock.json
+          if-no-files-found: error
+          retention-days: 2

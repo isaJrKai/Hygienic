@@ -4,6 +4,7 @@ import {Suspense} from "react";
 import {AuthForm} from "@/components/auth-form";
 import {SignInHero} from "@/components/sign-in-hero";
 
+export const dynamic="force-dynamic";
 export const metadata:Metadata={title:"Sign in"};
 
 export default function SignInPage(){

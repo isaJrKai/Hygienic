@@ -3,6 +3,7 @@ import Link from "next/link";
 import {redirect} from "next/navigation";
 import {createClient} from "@/lib/supabase/server";
 import {VendorRegisterForm} from "@/components/vendor-register-form";
+export const dynamic="force-dynamic";
 export const metadata:Metadata={title:"Register your shop"};
 export default async function VendorRegisterPage(){
  const supabase=await createClient();const {data}=await supabase.auth.getClaims();if(!data?.claims)redirect("/sign-in?next=%2Fshop%2Fregister");

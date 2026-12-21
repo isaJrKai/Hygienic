@@ -1,0 +1,14 @@
+# Keep the existing Hygienic API on Render Free.
+# The outbox worker runs in short GitHub Actions batches instead of a paid service.
+services:
+  - type: web
+    name: hygienic-marketplace
+    repo: https://github.com/isaJrKai/Hygienic
+    branch: main
+    runtime: rust
+    region: frankfurt
+    plan: free
+    buildCommand: cargo build --locked --release -p hygienic-api
+    startCommand: ./target/release/hygienic-api
+    healthCheckPath: /readyz
+    autoDeployTrigger: 'off'

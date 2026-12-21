@@ -42,3 +42,55 @@ SMS/WhatsApp dispatch is disabled by default. The worker requires a per-channel 
 - All worker DB operations set transaction-local `app.role=system`; table privileges remain restricted to `hygienic_worker`.
 
 Part 4 supplies the backend worker runtime. Production scheduling, secret provisioning, provider credentials and deployment belong to Part 6.
+
+
+## Free production worker schedule
+
+Hygienic does not need a paid, always-on Render worker for its current queue
+volume. The Python worker supports two execution modes:
+
+- `hygienic-worker`: continuous polling for a dedicated always-on host.
+- `hygienic-worker --batch --max-jobs 25`: enqueue scheduled maintenance,
+  process up to 25 outbox records, and exit.
+
+The repository is public, so GitHub-hosted standard Actions runners are free.
+`.github/workflows/hygienic-worker-batch.yml` runs the bounded mode every five
+minutes and also supports a manual `workflow_dispatch`. Each invocation uses a
+single concurrency group and a four-minute timeout. GitHub may delay scheduled
+runs during periods of high load, so this is suitable for low-volume,
+eventual-consistency work, not time-critical external payment settlement.
+
+### One-time GitHub secret
+
+In GitHub, open **Settings → Secrets and variables → Actions → New repository
+secret** and add:
+
+- Name: `HYGIENIC_WORKER_DATABASE_URL`
+- Value: the Supabase **session pooler** PostgreSQL connection string for the
+  restricted `hygienic_worker` role.
+
+The username must be `hygienic_worker.<20-character-project-ref>`, the host
+must end in `.pooler.supabase.com`, and the URL must include
+`sslmode=verify-full`. Do not use `service_role`, `postgres`, or the
+`hygienic_app` credential. Keep the password only in the GitHub Actions
+secret; never commit it or paste it into source control.
+
+The scheduled workflow skips with a visible Actions notice while this secret
+is absent. After adding the secret and merging the workflow to the default
+branch, use **Actions → Hygienic worker batch → Run workflow** once to verify
+the connection; the five-minute schedule then takes over.
+
+### Provider safety
+
+Payment collection, payouts, SMS, and WhatsApp remain disabled. The scheduled
+worker only processes the existing database outbox handlers and performs
+scheduled maintenance/reminder enqueueing. Provider integrations remain
+fail-closed until official contracts and credentials exist.
+
+### Render
+
+The Render Blueprint keeps `hygienic-marketplace` on the `free` compute plan
+and configures `/readyz`. It does not define a Render background worker.
+Render Free web services can spin down after 15 minutes of inactivity; the API
+will wake on the next request. The GitHub Actions worker operates independently
+of Render's sleep cycle.

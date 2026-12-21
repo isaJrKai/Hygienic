@@ -38,6 +38,35 @@ for (const path of ["/", "/sign-in", "/discover", "/services", "/specialists", "
   const html = await response.text();
   assert.match(html, /<!doctype html>/i, `${path} should render a document`);
 
+  const csp = response.headers.get("content-security-policy") ?? "";
+  assert.ok(csp.includes("default-src 'self'"), `${path} should send a restrictive CSP`);
+  assert.ok(csp.includes("frame-ancestors 'none'"), `${path} should block framing`);
+  assert.ok(csp.includes("object-src 'none'"), `${path} should disable plug-in content`);
+  if (path === "/sign-in") {
+    const nonce = csp.match(/'nonce-([^']+)'/)?.[1];
+    assert.ok(nonce, "sign-in CSP should contain a fresh script nonce");
+    assert.ok(
+      html.includes(`nonce="${nonce}"`),
+      "Next.js scripts should carry the same nonce as the sign-in CSP",
+    );
+    const scriptSource = csp.split(";").find((item) => item.trim().startsWith("script-src")) ?? "";
+    assert.ok(
+      !scriptSource.includes("'unsafe-inline'"),
+      "sign-in script policy must not fall back to unsafe-inline",
+    );
+  } else if (path === "/shop") {
+    const nonce = csp.match(/'nonce-([^']+)'/)?.[1];
+    assert.ok(nonce, "personalised shop landing should use a script nonce");
+    assert.ok(html.includes(`nonce="${nonce}"`),
+      "shop landing scripts should carry the response nonce");
+    const scriptSource = csp.split(";").find((item) => item.trim().startsWith("script-src")) ?? "";
+    assert.ok(!scriptSource.includes("'unsafe-inline'"),
+      "shop landing script policy must not allow unsafe-inline");
+  } else if (path === "/") {
+    assert.ok(csp.includes("script-src 'self' 'unsafe-inline'"),
+      "static public routes should retain the deliberate non-nonce CSP fallback");
+  }
+
   for (const [header, expected] of [
     ["strict-transport-security", "max-age=31536000"],
     ["x-content-type-options", "nosniff"],
@@ -78,6 +107,10 @@ for (const path of [
     response.headers.get("location") ?? "",
     /\/sign-in\?next=/,
     `${path} should retain its safe destination in the sign-in redirect`,
+  );
+  assert.ok(
+    (response.headers.get("content-security-policy") ?? "").includes("frame-ancestors 'none'"),
+    `${path} should send CSP even when redirecting an unauthenticated visitor`,
   );
 }
 console.log(

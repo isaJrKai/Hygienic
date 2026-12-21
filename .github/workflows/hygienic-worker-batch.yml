@@ -1,0 +1,68 @@
+name: Hygienic worker batch
+
+on:
+  # GitHub-hosted standard runners are free for this public repository.
+  # GitHub schedules can be delayed under load; this is best-effort batch work.
+  schedule:
+    - cron: "*/5 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: hygienic-worker-batch
+  cancel-in-progress: false
+
+jobs:
+  check-worker-secret:
+    runs-on: ubuntu-24.04
+    outputs:
+      configured: ${{ steps.check.outputs.configured }}
+    steps:
+      - name: Check whether the restricted worker DSN is configured
+        id: check
+        shell: bash
+        env:
+          WORKER_DSN: ${{ secrets.HYGIENIC_WORKER_DATABASE_URL }}
+        run: |
+          if [[ -n "${WORKER_DSN:-}" ]]; then
+            echo "configured=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "configured=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::Worker batch skipped. Add HYGIENIC_WORKER_DATABASE_URL to repository Actions secrets to enable it."
+          fi
+
+  process-outbox:
+    needs: check-worker-secret
+    if: needs.check-worker-secret.outputs.configured == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 4
+    env:
+      DATABASE_URL: ${{ secrets.HYGIENIC_WORKER_DATABASE_URL }}
+      WORKER_ALLOW_REMOTE_DB: "true"
+      WORKER_NAME: hygienic-github-actions
+      WORKER_POLL_SECONDS: "0.1"
+      WORKER_BATCH_SIZE: "25"
+      WORKER_LEASE_SECONDS: "240"
+      WORKER_MAX_ATTEMPTS: "12"
+      PAYMENT_PROVIDER_ENABLED: "false"
+      PAYOUT_PROVIDER_ENABLED: "false"
+      NOTIFICATION_PROVIDER_ENABLED: "false"
+
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: workers/pyproject.toml
+
+      - name: Install worker
+        run: python -m pip install ./workers
+
+      - name: Process scheduled maintenance and outbox batch
+        run: hygienic-worker --batch --max-jobs 25

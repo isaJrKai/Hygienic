@@ -3,6 +3,7 @@ import Link from "next/link";
 import {redirect} from "next/navigation";
 import {createClient} from "@/lib/supabase/server";
 import {SpecialistApplyForm} from "@/components/specialist-apply-form";
+export const dynamic="force-dynamic";
 export const metadata:Metadata={title:"Apply as a specialist"};
 export default async function SpecialistApplyPage(){
  const supabase=await createClient();const {data}=await supabase.auth.getClaims();if(!data?.claims)redirect("/sign-in?next=%2Fspecialists%2Fapply");
