@@ -471,3 +471,28 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
  .provider-day-row{grid-template-columns:minmax(88px,1fr) 1fr 1fr}
  .provider-provider-card,.provider-offering-head{align-items:flex-start;flex-direction:column}
 }
+
+/* Clear pressed and disabled feedback across shared actions. */
+.button:not(:disabled):active,[data-slot="button-link"]:active{
+  transform:translateY(1px);
+}
+.button-primary:not(:disabled):active{background:#1A536D}
+.button-outline:not(:disabled):active{
+  border-color:#AFC5D2;
+  background:#EAF2F6;
+}
+.button-light:not(:disabled):hover{background:#E1ECF3}
+.button-light:not(:disabled):active{background:#D6E5EF}
+.button-quiet:not(:disabled):hover{
+  border-radius:9px;
+  background:rgba(36,107,137,.075);
+  color:var(--navy);
+}
+.button-danger:not(:disabled):active{background:#F7E2E2}
+.button:disabled,[data-slot="button-link"][aria-disabled="true"]{
+  cursor:not-allowed;
+  user-select:none;
+}
+@media(prefers-reduced-motion:reduce){
+  .button,[data-slot="button-link"]{transition:none}
+}

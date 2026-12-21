@@ -44,3 +44,46 @@
 .auth-photo-credit a{color:#fff;text-decoration:underline;text-underline-offset:2px}
 .auth-photo-credit a:hover{color:#BDE7FF}
 @media(prefers-reduced-motion:reduce){.auth-hero-photo{transition:none}}
+
+
+/* Restrained translucent sign-in surface: matte blue-white, clear hierarchy. */
+.auth-form-side{
+  position:relative;
+  isolation:isolate;
+  overflow:hidden;
+  background:#EEF4F8;
+}
+.auth-form-side::before{
+  content:"";
+  position:absolute;
+  z-index:-1;
+  width:260px;
+  height:260px;
+  top:12%;
+  right:8%;
+  border-radius:50%;
+  background:rgba(205,226,239,.52);
+  filter:blur(52px);
+  pointer-events:none;
+}
+.auth-card{
+  position:relative;
+  z-index:1;
+  width:min(100%,460px);
+  padding:clamp(24px,3.2vw,38px);
+  border:1px solid rgba(255,255,255,.86);
+  border-radius:22px;
+  background:rgba(255,255,255,.80);
+  box-shadow:0 18px 44px rgba(12,48,79,.075),inset 0 1px 0 rgba(255,255,255,.9);
+  -webkit-backdrop-filter:blur(16px) saturate(1.05);
+  backdrop-filter:blur(16px) saturate(1.05);
+}
+@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
+  .auth-card{background:rgba(255,255,255,.96)}
+}
+@media(max-width:680px){
+  .auth-card{padding:26px 22px;border-radius:19px}
+}
+@media(max-width:380px){
+  .auth-card{padding:23px 18px;border-radius:17px}
+}
