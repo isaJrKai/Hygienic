@@ -6,7 +6,7 @@ on:
     branches: [main]
     paths: ["web/**", ".github/workflows/web-frontend.yml"]
 permissions:
-  contents: read
+  contents: write
 jobs:
   web:
     runs-on: ubuntu-latest
@@ -26,6 +26,18 @@ jobs:
             npm install --package-lock-only --ignore-scripts --no-audit --no-fund
           fi
           npm ci --no-audit --no-fund
+      - name: Commit generated lockfile to same-repository PR
+        if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if ! git ls-files --error-unmatch package-lock.json >/dev/null 2>&1; then
+            git add package-lock.json
+            if ! git diff --cached --quiet; then
+              git commit -m "chore(web): commit reproducible npm lockfile"
+              git push origin "HEAD:${GITHUB_HEAD_REF}"
+            fi
+          fi
       - name: Type check
         run: npm run typecheck
       - name: Production build
