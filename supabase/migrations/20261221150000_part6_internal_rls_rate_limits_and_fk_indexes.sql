@@ -213,3 +213,219 @@ REVOKE ALL ON FUNCTION app.prune_api_rate_limit_windows(integer)
   FROM PUBLIC, anon, authenticated, hygienic_app;
 GRANT EXECUTE ON FUNCTION app.prune_api_rate_limit_windows(integer)
   TO hygienic_worker;
+
+-- The policies below previously used FOR ALL alongside distinct SELECT
+-- policies. Their predicates were sound, but FOR ALL caused unnecessary
+-- permissive SELECT overlap. Keep read scope in the read policies and restrict
+-- these predicates to the write commands they were designed to protect.
+DROP POLICY IF EXISTS agent_spend_system_write ON app.agent_daily_spend;
+CREATE POLICY agent_spend_system_insert ON app.agent_daily_spend
+  FOR INSERT WITH CHECK (app.is_system());
+CREATE POLICY agent_spend_system_update ON app.agent_daily_spend
+  FOR UPDATE USING (app.is_system()) WITH CHECK (app.is_system());
+CREATE POLICY agent_spend_system_delete ON app.agent_daily_spend
+  FOR DELETE USING (app.is_system());
+
+DROP POLICY IF EXISTS agents_owner_write ON app.agents;
+CREATE POLICY agents_owner_insert ON app.agents
+  FOR INSERT WITH CHECK (
+    owner_user_id = app.current_user_id() OR app.is_admin() OR app.is_system()
+  );
+CREATE POLICY agents_owner_update ON app.agents
+  FOR UPDATE USING (
+    owner_user_id = app.current_user_id() OR app.is_admin() OR app.is_system()
+  ) WITH CHECK (
+    owner_user_id = app.current_user_id() OR app.is_admin() OR app.is_system()
+  );
+CREATE POLICY agents_owner_delete ON app.agents
+  FOR DELETE USING (
+    owner_user_id = app.current_user_id() OR app.is_admin() OR app.is_system()
+  );
+
+DROP POLICY IF EXISTS outcomes_specialist_write ON app.consult_outcomes;
+CREATE POLICY outcomes_specialist_insert ON app.consult_outcomes
+  FOR INSERT WITH CHECK (
+    EXISTS (
+      SELECT 1 FROM app.bookings b
+      WHERE b.id = consult_outcomes.booking_id
+        AND (b.specialist_id = app.current_specialist_id() OR app.is_system())
+    )
+  );
+CREATE POLICY outcomes_specialist_update ON app.consult_outcomes
+  FOR UPDATE USING (
+    EXISTS (
+      SELECT 1 FROM app.bookings b
+      WHERE b.id = consult_outcomes.booking_id
+        AND (b.specialist_id = app.current_specialist_id() OR app.is_system())
+    )
+  ) WITH CHECK (
+    EXISTS (
+      SELECT 1 FROM app.bookings b
+      WHERE b.id = consult_outcomes.booking_id
+        AND (b.specialist_id = app.current_specialist_id() OR app.is_system())
+    )
+  );
+CREATE POLICY outcomes_specialist_delete ON app.consult_outcomes
+  FOR DELETE USING (
+    EXISTS (
+      SELECT 1 FROM app.bookings b
+      WHERE b.id = consult_outcomes.booking_id
+        AND (b.specialist_id = app.current_specialist_id() OR app.is_system())
+    )
+  );
+
+DROP POLICY IF EXISTS consult_services_write ON app.consult_services;
+CREATE POLICY consult_services_insert ON app.consult_services
+  FOR INSERT WITH CHECK (
+    specialist_id = app.current_specialist_id() OR app.is_admin() OR app.is_system()
+  );
+CREATE POLICY consult_services_update ON app.consult_services
+  FOR UPDATE USING (
+    specialist_id = app.current_specialist_id() OR app.is_admin() OR app.is_system()
+  ) WITH CHECK (
+    specialist_id = app.current_specialist_id() OR app.is_admin() OR app.is_system()
+  );
+CREATE POLICY consult_services_delete ON app.consult_services
+  FOR DELETE USING (
+    specialist_id = app.current_specialist_id() OR app.is_admin() OR app.is_system()
+  );
+
+DROP POLICY IF EXISTS notifications_system_write ON app.notifications;
+CREATE POLICY notifications_system_insert ON app.notifications
+  FOR INSERT WITH CHECK (app.is_system());
+CREATE POLICY notifications_system_update ON app.notifications
+  FOR UPDATE USING (app.is_system()) WITH CHECK (app.is_system());
+CREATE POLICY notifications_system_delete ON app.notifications
+  FOR DELETE USING (app.is_system());
+
+DROP POLICY IF EXISTS payments_system_write ON app.payments;
+CREATE POLICY payments_system_insert ON app.payments
+  FOR INSERT WITH CHECK (app.is_system() OR app.is_admin());
+CREATE POLICY payments_system_update ON app.payments
+  FOR UPDATE USING (app.is_system() OR app.is_admin())
+  WITH CHECK (app.is_system() OR app.is_admin());
+CREATE POLICY payments_system_delete ON app.payments
+  FOR DELETE USING (app.is_system() OR app.is_admin());
+
+DROP POLICY IF EXISTS payouts_finance_write ON app.payouts;
+CREATE POLICY payouts_finance_insert ON app.payouts
+  FOR INSERT WITH CHECK (
+    app.current_role_name() = ANY (ARRAY['finance_admin'::text, 'super_admin'::text])
+    OR app.is_system()
+  );
+CREATE POLICY payouts_finance_update ON app.payouts
+  FOR UPDATE USING (
+    app.current_role_name() = ANY (ARRAY['finance_admin'::text, 'super_admin'::text])
+    OR app.is_system()
+  ) WITH CHECK (
+    app.current_role_name() = ANY (ARRAY['finance_admin'::text, 'super_admin'::text])
+    OR app.is_system()
+  );
+CREATE POLICY payouts_finance_delete ON app.payouts
+  FOR DELETE USING (
+    app.current_role_name() = ANY (ARRAY['finance_admin'::text, 'super_admin'::text])
+    OR app.is_system()
+  );
+
+DROP POLICY IF EXISTS product_images_write ON app.product_images;
+CREATE POLICY product_images_insert ON app.product_images
+  FOR INSERT WITH CHECK (
+    vendor_id = app.current_vendor_id() OR app.is_admin() OR app.is_system()
+  );
+CREATE POLICY product_images_update ON app.product_images
+  FOR UPDATE USING (
+    vendor_id = app.current_vendor_id() OR app.is_admin() OR app.is_system()
+  ) WITH CHECK (
+    vendor_id = app.current_vendor_id() OR app.is_admin() OR app.is_system()
+  );
+CREATE POLICY product_images_delete ON app.product_images
+  FOR DELETE USING (
+    vendor_id = app.current_vendor_id() OR app.is_admin() OR app.is_system()
+  );
+
+DROP POLICY IF EXISTS variants_write ON app.product_variants;
+CREATE POLICY variants_insert ON app.product_variants
+  FOR INSERT WITH CHECK (
+    vendor_id = app.current_vendor_id() OR app.is_admin() OR app.is_system()
+  );
+CREATE POLICY variants_update ON app.product_variants
+  FOR UPDATE USING (
+    vendor_id = app.current_vendor_id() OR app.is_admin() OR app.is_system()
+  ) WITH CHECK (
+    vendor_id = app.current_vendor_id() OR app.is_admin() OR app.is_system()
+  );
+CREATE POLICY variants_delete ON app.product_variants
+  FOR DELETE USING (
+    vendor_id = app.current_vendor_id() OR app.is_admin() OR app.is_system()
+  );
+
+DROP POLICY IF EXISTS products_write ON app.products;
+CREATE POLICY products_insert ON app.products
+  FOR INSERT WITH CHECK (
+    vendor_id = app.current_vendor_id() OR app.is_admin() OR app.is_system()
+  );
+CREATE POLICY products_update ON app.products
+  FOR UPDATE USING (
+    vendor_id = app.current_vendor_id() OR app.is_admin() OR app.is_system()
+  ) WITH CHECK (
+    vendor_id = app.current_vendor_id() OR app.is_admin() OR app.is_system()
+  );
+CREATE POLICY products_delete ON app.products
+  FOR DELETE USING (
+    vendor_id = app.current_vendor_id() OR app.is_admin() OR app.is_system()
+  );
+
+DROP POLICY IF EXISTS service_offerings_manage ON app.service_offerings;
+CREATE POLICY service_offerings_insert ON app.service_offerings
+  FOR INSERT WITH CHECK (
+    source_consult_service_id IS NULL
+    AND app.can_manage_service_provider(provider_id)
+  );
+CREATE POLICY service_offerings_update ON app.service_offerings
+  FOR UPDATE USING (
+    source_consult_service_id IS NULL
+    AND app.can_manage_service_provider(provider_id)
+  ) WITH CHECK (
+    source_consult_service_id IS NULL
+    AND app.can_manage_service_provider(provider_id)
+  );
+CREATE POLICY service_offerings_delete ON app.service_offerings
+  FOR DELETE USING (
+    source_consult_service_id IS NULL
+    AND app.can_manage_service_provider(provider_id)
+  );
+
+DROP POLICY IF EXISTS service_provider_locations_manage ON app.service_provider_locations;
+CREATE POLICY service_provider_locations_insert ON app.service_provider_locations
+  FOR INSERT WITH CHECK (app.can_manage_service_provider(provider_id));
+CREATE POLICY service_provider_locations_update ON app.service_provider_locations
+  FOR UPDATE USING (app.can_manage_service_provider(provider_id))
+  WITH CHECK (app.can_manage_service_provider(provider_id));
+CREATE POLICY service_provider_locations_delete ON app.service_provider_locations
+  FOR DELETE USING (app.can_manage_service_provider(provider_id));
+
+DROP POLICY IF EXISTS specialist_categories_admin_write ON app.specialist_categories;
+CREATE POLICY specialist_categories_admin_insert ON app.specialist_categories
+  FOR INSERT WITH CHECK (app.is_admin() OR app.is_system());
+CREATE POLICY specialist_categories_admin_update ON app.specialist_categories
+  FOR UPDATE USING (app.is_admin() OR app.is_system())
+  WITH CHECK (app.is_admin() OR app.is_system());
+CREATE POLICY specialist_categories_admin_delete ON app.specialist_categories
+  FOR DELETE USING (app.is_admin() OR app.is_system());
+
+DROP POLICY IF EXISTS vendor_members_manage ON app.vendor_members;
+CREATE POLICY vendor_members_insert ON app.vendor_members
+  FOR INSERT WITH CHECK (
+    vendor_id = app.current_vendor_id() OR app.is_admin() OR app.is_system()
+  );
+CREATE POLICY vendor_members_update ON app.vendor_members
+  FOR UPDATE USING (
+    vendor_id = app.current_vendor_id() OR app.is_admin() OR app.is_system()
+  ) WITH CHECK (
+    vendor_id = app.current_vendor_id() OR app.is_admin() OR app.is_system()
+  );
+CREATE POLICY vendor_members_delete ON app.vendor_members
+  FOR DELETE USING (
+    vendor_id = app.current_vendor_id() OR app.is_admin() OR app.is_system()
+  );
+
