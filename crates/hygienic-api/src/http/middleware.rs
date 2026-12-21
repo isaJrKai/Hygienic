@@ -42,7 +42,7 @@ async fn consume(
         .security
         .proxy_signing_key
         .as_ref()
-        .map(|key| key.expose_secret().as_str())
+        .map(|key| key.expose_secret())
         .unwrap_or_else(|| state.settings.database.url.expose_secret());
     let key = digest_key(hmac_secret, bucket, identity)?;
 
@@ -137,7 +137,7 @@ fn trusted_client_ip(request: &Request<Body>, state: &AppState) -> String {
     // address that could be appended by a caller-controlled proxy.
     request
         .headers()
-        .get(header::X_FORWARDED_FOR)
+        .get("x-forwarded-for")
         .and_then(|value| value.to_str().ok())
         .and_then(|value| value.split(',').next())
         .and_then(|candidate| candidate.trim().parse::<IpAddr>().ok())
