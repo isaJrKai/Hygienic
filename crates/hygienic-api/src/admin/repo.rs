@@ -60,7 +60,7 @@ pub async fn moderate_vendor(
 
 pub async fn moderate_service_provider(
     tx: &mut Transaction<'_, Postgres>,
-    actor: &AdminActor,
+    _actor: &AdminActor,
     provider_id: Uuid,
     payload: ModerationRequest,
 ) -> Result<(), ApiError> {
