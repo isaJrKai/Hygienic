@@ -174,3 +174,38 @@ pub struct ServiceProviderProfileDto {
     pub locations: Vec<ServiceProviderLocationDto>,
     pub offerings: Vec<ServiceOfferingDto>,
 }
+
+
+#[derive(Debug, Deserialize)]
+pub struct ServiceOfferingSearchQuery {
+    pub q: Option<String>,
+    pub area: Option<String>,
+    pub limit: Option<i64>,
+    pub offset: Option<i64>,
+}
+
+#[derive(Debug, Serialize, FromRow)]
+pub struct PublicServiceOfferingDto {
+    pub id: Uuid,
+    pub provider_id: Uuid,
+    pub provider_slug: String,
+    pub provider_name: String,
+    pub provider_kind: String,
+    pub offering_slug: String,
+    pub title: String,
+    pub offering_kind: String,
+    pub summary: Option<String>,
+    pub description: Option<String>,
+    pub delivery_mode: String,
+    pub duration_minutes: i32,
+    pub price_ugx: i64,
+    pub is_free: bool,
+    pub requires_booking: bool,
+    pub booking_confirmation_mode: String,
+    pub location_id: Uuid,
+    pub location_name: String,
+    pub address_line: String,
+    pub area: Option<String>,
+    pub district: String,
+    pub timezone: String,
+}

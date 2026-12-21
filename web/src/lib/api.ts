@@ -23,3 +23,40 @@ export type PublicService={id:string;title:string;mode:string;duration_min:numbe
 export async function getSpecialistServices(specialistId:string):Promise<PublicService[]>{
  return (await api<PublicService[]>("/v1/specialists/"+encodeURIComponent(specialistId)+"/services"))??[];
 }
+
+
+export type ServiceOffering={
+  id:string;
+  provider_id:string;
+  provider_slug:string;
+  provider_name:string;
+  provider_kind:string;
+  offering_slug:string;
+  title:string;
+  offering_kind:string;
+  summary?:string|null;
+  description?:string|null;
+  delivery_mode:string;
+  duration_minutes:number;
+  price_ugx:number;
+  is_free:boolean;
+  requires_booking:boolean;
+  booking_confirmation_mode:string;
+  location_id:string;
+  location_name:string;
+  address_line:string;
+  area?:string|null;
+  district:string;
+  timezone:string;
+};
+export async function getServiceOfferings(input:{q?:string;area?:string;limit?:number;offset?:number}={}):Promise<ServiceOffering[]>{
+ const q=new URLSearchParams();
+ if(input.q?.trim())q.set("q",input.q.trim());
+ if(input.area?.trim())q.set("area",input.area.trim());
+ q.set("limit",String(input.limit??24));
+ q.set("offset",String(input.offset??0));
+ return (await api<ServiceOffering[]>("/v1/services?"+q.toString()))??[];
+}
+export async function getServiceOffering(id:string):Promise<ServiceOffering|null>{
+ return api<ServiceOffering>("/v1/service-offerings/"+encodeURIComponent(id));
+}

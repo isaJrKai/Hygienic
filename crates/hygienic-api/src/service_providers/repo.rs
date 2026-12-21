@@ -571,3 +571,94 @@ pub async fn update_offering(
 
     Ok(row)
 }
+
+
+const PUBLIC_SERVICE_OFFERING_SELECT: &str = r#"
+    SELECT o.id, o.provider_id,
+           p.slug::text AS provider_slug,
+           p.display_name AS provider_name,
+           p.provider_kind::text AS provider_kind,
+           o.slug::text AS offering_slug,
+           o.title,
+           o.offering_kind::text AS offering_kind,
+           o.summary, o.description,
+           o.delivery_mode::text AS delivery_mode,
+           o.duration_minutes, o.price_ugx, o.is_free,
+           o.requires_booking, o.booking_confirmation_mode,
+           l.id AS location_id, l.name AS location_name,
+           l.address_line, l.area, l.district, l.timezone
+      FROM app.service_offerings o
+      JOIN app.service_providers p ON p.id = o.provider_id
+      JOIN app.service_provider_locations l
+        ON l.provider_id = o.provider_id AND l.id = o.location_id
+     WHERE o.offering_kind = 'appointment'
+       AND o.requires_booking
+       AND o.source_consult_service_id IS NULL
+       AND o.publication_status = 'published'
+       AND p.status = 'approved'
+       AND p.deleted_at IS NULL
+       AND l.is_active
+       AND l.country_code = 'UG'
+       AND lower(trim(COALESCE(l.district, ''))) = 'kampala'
+"#;
+
+pub async fn list_public_service_offerings(
+    pool: &sqlx::PgPool,
+    query: ServiceOfferingSearchQuery,
+) -> Result<Vec<PublicServiceOfferingDto>, ApiError> {
+    let q = query
+        .q
+        .map(|value| value.trim().to_string())
+        .filter(|value| !value.is_empty());
+    let area = query
+        .area
+        .map(|value| value.trim().to_string())
+        .filter(|value| !value.is_empty());
+
+    if q.as_ref().is_some_and(|value| value.chars().count() > 100)
+        || area.as_ref().is_some_and(|value| value.chars().count() > 100)
+    {
+        return Err(ApiError::Validation(
+            "service search text and area must be 100 characters or fewer".to_string(),
+        ));
+    }
+
+    let limit = query.limit.unwrap_or(24).clamp(1, 50);
+    let offset = query.offset.unwrap_or(0).max(0);
+
+    let rows = sqlx::query_as::<_, PublicServiceOfferingDto>(&format!(
+        "{PUBLIC_SERVICE_OFFERING_SELECT}
+         AND (
+           $1::text IS NULL
+           OR o.title ILIKE '%' || $1 || '%'
+           OR p.display_name ILIKE '%' || $1 || '%'
+           OR COALESCE(o.summary, '') ILIKE '%' || $1 || '%'
+           OR COALESCE(l.area, '') ILIKE '%' || $1 || '%'
+         )
+         AND ($2::text IS NULL OR lower(trim(COALESCE(l.area, ''))) = lower(trim($2)))
+         ORDER BY o.published_at DESC NULLS LAST, o.title, p.display_name
+         LIMIT $3 OFFSET $4"
+    ))
+    .bind(q)
+    .bind(area)
+    .bind(limit)
+    .bind(offset)
+    .fetch_all(pool)
+    .await?;
+
+    Ok(rows)
+}
+
+pub async fn get_public_service_offering(
+    pool: &sqlx::PgPool,
+    offering_id: Uuid,
+) -> Result<Option<PublicServiceOfferingDto>, ApiError> {
+    let row = sqlx::query_as::<_, PublicServiceOfferingDto>(&format!(
+        "{PUBLIC_SERVICE_OFFERING_SELECT} AND o.id = $1"
+    ))
+    .bind(offering_id)
+    .fetch_optional(pool)
+    .await?;
+
+    Ok(row)
+}

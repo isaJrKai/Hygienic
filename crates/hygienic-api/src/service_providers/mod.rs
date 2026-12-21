@@ -1,5 +1,5 @@
 use axum::{
-    extract::{Path, State},
+    extract::{Path, Query, State},
     Json,
 };
 use uuid::Uuid;
@@ -109,5 +109,24 @@ pub async fn update_offering(
     set_request_context(&mut tx, &ctx).await?;
     let offering = repo::update_offering(&mut tx, offering_id, payload).await?;
     tx.commit().await?;
+    Ok(Json(ApiOk::new(offering)))
+}
+
+
+pub async fn public_offerings(
+    State(state): State<AppState>,
+    Query(query): Query<ServiceOfferingSearchQuery>,
+) -> Result<Json<ApiOk<Vec<PublicServiceOfferingDto>>>, ApiError> {
+    let offerings = repo::list_public_service_offerings(&state.pool, query).await?;
+    Ok(Json(ApiOk::new(offerings)))
+}
+
+pub async fn public_offering(
+    State(state): State<AppState>,
+    Path(offering_id): Path<Uuid>,
+) -> Result<Json<ApiOk<PublicServiceOfferingDto>>, ApiError> {
+    let offering = repo::get_public_service_offering(&state.pool, offering_id)
+        .await?
+        .ok_or(ApiError::NotFound)?;
     Ok(Json(ApiOk::new(offering)))
 }
