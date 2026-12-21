@@ -3,7 +3,7 @@ use sqlx::FromRow;
 use uuid::Uuid;
 use validator::Validate;
 
-#[derive(Debug, Deserialize, Validate)]
+#[derive(Debug, Deserialize, Serialize, Validate)]
 pub struct CreateServiceProviderRequest {
     #[validate(length(min = 3, max = 50))]
     pub slug: String,
@@ -32,7 +32,7 @@ pub struct UpdateServiceProviderRequest {
     pub public_email: Option<String>,
 }
 
-#[derive(Debug, Deserialize, Validate)]
+#[derive(Debug, Deserialize, Serialize, Validate)]
 pub struct CreateServiceProviderLocationRequest {
     #[validate(length(min = 3, max = 50))]
     pub slug: String,
@@ -57,7 +57,7 @@ pub struct CreateServiceProviderLocationRequest {
     pub is_primary: bool,
 }
 
-#[derive(Debug, Deserialize, Validate)]
+#[derive(Debug, Deserialize, Serialize, Validate)]
 pub struct CreateServiceOfferingRequest {
     #[validate(length(min = 3, max = 60))]
     pub slug: String,
