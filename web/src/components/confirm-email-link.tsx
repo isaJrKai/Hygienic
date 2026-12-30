@@ -2,6 +2,7 @@
 
 import {useState} from "react";
 import {useRouter,useSearchParams} from "next/navigation";
+import type {EmailOtpType} from "@supabase/supabase-js";
 import {ArrowRight,ShieldCheck} from "lucide-react";
 import {createClient} from "@/lib/supabase/client";
 import {Button} from "@/components/ui/button";
@@ -22,6 +23,8 @@ export function ConfirmEmailLink(){
   const router=useRouter();
   const tokenHash=params.get("token_hash");
   const code=params.get("code");
+  const requestedType=params.get("type");
+  const otpType:EmailOtpType=requestedType==="signup"?"signup":"email";
   const [busy,setBusy]=useState(false);
   const [error,setError]=useState("");
 
@@ -32,16 +35,17 @@ export function ConfirmEmailLink(){
     try{
       const supabase=createClient();
       const {data,error:verifyError}=tokenHash
-        ? await supabase.auth.verifyOtp({token_hash:tokenHash,type:"email"})
+        ? await supabase.auth.verifyOtp({token_hash:tokenHash,type:otpType})
         : await supabase.auth.exchangeCodeForSession(code!);
       if(verifyError)throw verifyError;
       if(!data.session)throw new Error("The sign-in session could not be established. Request a new link.");
       router.replace(getSafeNextPath(params.get("next")));
       router.refresh();
     }catch(err){
-      setError(err instanceof Error
-        ? err.message
-        : "This sign-in link is invalid or has expired. Request a new one.");
+      const message=err instanceof Error?err.message:"This sign-in link is invalid or has expired. Request a new one.";
+      setError(/pkce code verifier not found/i.test(message)
+        ? "This email contains an older sign-in link that requires the original browser session. Request a fresh link. If this keeps happening, the Supabase Magic Link and Confirm Signup email templates need to use the token-hash link."
+        : message);
     }finally{
       setBusy(false);
     }
